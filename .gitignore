@@ -1,0 +1,11 @@
+.DS_Store
+.coverage_artifacts
+.coverage_contracts
+
+build
+coverage
+node_modules
+migration-data
+mcore_*
+crytic-export
+.vscode

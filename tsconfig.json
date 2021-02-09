@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "lib": ["ES2018", "DOM"],
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "target": "es2018",
+    "esModuleInterop": true,
+    "strict": true,
+    "noImplicitThis": true,
+    "alwaysStrict": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "forceConsistentCasingInFileNames": true,
+    "noImplicitAny": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "typeRoots": ["./node_modules/@types", "./types"],
+    "types": ["node", "mocha", "chai", "truffle-contracts"]
+  },
+  // "include": ["**/*.ts"],
+  // "exclude": ["example", "build", "migration-data"]
+}
