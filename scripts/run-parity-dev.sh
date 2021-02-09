@@ -17,7 +17,7 @@ mkdir -p "$TMPDIR"
 
 echo "Starting Parity-Ethereum..."
 
-parity --chain "$DIR/../chainspec/dev-spec.json" \
+openethereum --chain "$DIR/../chainspec/dev-spec.json" \
     -d "$TMPDIR" \
     --reseal-min-period 0 \
     --no-persistent-txqueue \
