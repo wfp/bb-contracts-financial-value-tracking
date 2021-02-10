@@ -6,7 +6,7 @@ import { async_batch } from "../../utils";
 import { FileDb } from "../../../bb-client/db";
 import { BuildingBlocksClientConfig, BuildingBlocksClient } from "../../../bb-client";
 import { BuildingBlocksCluster } from "../../../bb-client/models";
-import Config from "../config";
+import Config from "../../config";
 
 async function get_account_balances(client: BuildingBlocksClient, params: LedgerParameters, account_address: string) {
     const balances: Tokens = {};

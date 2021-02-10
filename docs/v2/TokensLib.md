@@ -107,7 +107,7 @@ has enough funds
 
 ### `update_validity(struct TokensLib.TokenGroups self, bytes32 cluster_id, uint128 valid_from, uint128 valid_until)` (internal)
 
-**************************************
+
 
 
 

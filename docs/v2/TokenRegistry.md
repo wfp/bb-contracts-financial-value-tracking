@@ -67,7 +67,7 @@ it fails with and `INACTIVE_TOKEN` or `NOT_AGENCY_ADMIN` error.
 
 ### `TokenEdited(string token_id, string name, uint256 base)`
 
-*****************************
+
 
 
 

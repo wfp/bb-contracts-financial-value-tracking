@@ -1,7 +1,7 @@
 import fs from "fs-extra";
 import path from "path";
 
-import Config from "../config";
+import Config from "../../config";
 import { async_batch } from "../../utils";
 
 if (!process.argv[2]) {

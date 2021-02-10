@@ -1,4 +1,4 @@
-import Config from "../config";
+import Config from "../../config";
 
 async function main () {
     const sender = Config.provider.getAddress(0);

@@ -6,7 +6,7 @@ import inquirer from "inquirer";
 import { LedgerParameters } from "../types";
 import { async_batch } from "../../utils";
 import { MIGRATION_BASE_DIRPATH, get_params, get_authorities, get_vendor, get_beneficiary } from "../utils";
-import Config from "../config";
+import Config from "../../config";
 
 export async function import_data (
     params: LedgerParameters,

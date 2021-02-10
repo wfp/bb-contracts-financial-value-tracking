@@ -1,4 +1,4 @@
-import Config from "../config";
+import Config from "../../config";
 import { FileDb } from "../../../bb-client/db";
 import { BuildingBlocksClientConfig, BuildingBlocksClient } from "../../../bb-client";
 

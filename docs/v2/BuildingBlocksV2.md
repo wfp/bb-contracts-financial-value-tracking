@@ -54,12 +54,6 @@ Checks that the transfer is valid, according to the sender and recipient
 
 
 
-### `constructor()` (public)
-
-****************************
-
-
-
 ### `getTime() → uint256 o_time` (public)
 
 Useful function returns the current time according to the node.
@@ -167,7 +161,7 @@ cluster ids
 
 ### `adjustUp(address original_sender, address original_recipient, uint128 amount, string token_id, bytes32 tx_id, struct TokensLib.AdjustmentLookup lookup)` (public)
 
-***********************************
+
 
 
 
@@ -211,7 +205,7 @@ all Beneficiary/Other
 
 ### `addAuthorised(address account)` (external)
 
-*************************************
+
 
 
 
@@ -259,7 +253,7 @@ Unlock an account
 
 ### `updateTokenValidity(address account, string token_id, bytes32 cluster_id, uint128 valid_from, uint128 valid_until)` (public)
 
-******************************
+
 
 
 
@@ -311,7 +305,7 @@ Only the owner can call this method
 
 ### `_get_none_check() → struct TokensLib.TokenCheck` (internal)
 
-*********************************
+
 
 
 

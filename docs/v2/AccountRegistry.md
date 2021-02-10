@@ -81,7 +81,7 @@ it can fails with and `ERROR_NOT_ACTIVE`.
 
 ### `AccountEdited(string account_type, string account_id, address proxy)`
 
-***********************
+
 
 
 

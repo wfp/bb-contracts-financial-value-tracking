@@ -8,9 +8,9 @@ import Web3 from "web3";
 import { HttpProvider } from "web3-core";
 import { AbiItem } from "web3-utils";
 
-import { BuildingBlocksV1 } from "../../types/web3-v1-contracts/BuildingBlocksV1.js";
-import { BuildingBlocksV2 } from "../../types/web3-v1-contracts/BuildingBlocksV2.js";
-import { World } from "../../types/web3-v1-contracts/World.js";
+import { BuildingBlocksV1 } from "../types/web3-v1-contracts/BuildingBlocksV1.js";
+import { BuildingBlocksV2 } from "../types/web3-v1-contracts/BuildingBlocksV2.js";
+import { World } from "../types/web3-v1-contracts/World.js";
 
 interface BuiltContract {
     abi: AbiItem[];
@@ -18,16 +18,16 @@ interface BuiltContract {
 }
 
 const BuildingBlocksV1Contract = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../../build/contracts/BuildingBlocksV1.json")).toString()
+    fs.readFileSync(path.resolve(__dirname, "../build/contracts/BuildingBlocksV1.json")).toString()
 ) as BuiltContract;
 const BuildingBlocksV2Contract = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../../build/contracts/BuildingBlocksV2.json")).toString()
+    fs.readFileSync(path.resolve(__dirname, "../build/contracts/BuildingBlocksV2.json")).toString()
 ) as BuiltContract;
 const WorldContract = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../../build/contracts/World.json")).toString()
+    fs.readFileSync(path.resolve(__dirname, "../build/contracts/World.json")).toString()
 ) as BuiltContract;
 const BeneficiaryProxyContract = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../../build/contracts/BeneficiaryProxy.json")).toString()
+    fs.readFileSync(path.resolve(__dirname, "../build/contracts/BeneficiaryProxy.json")).toString()
 ) as BuiltContract;
 
 const ENV_KEY = "NODE_ENV";
@@ -45,7 +45,7 @@ if (!env || !ENVS[env]) {
 }
 
 const env_filename = ".env." + ENVS[env];
-const env_filepath = path.resolve(__dirname, "../../", env_filename);
+const env_filepath = path.resolve(__dirname, "../", env_filename);
 
 const result = dotenv.config({ path: env_filepath });
 

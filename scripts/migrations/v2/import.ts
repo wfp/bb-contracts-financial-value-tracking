@@ -4,7 +4,7 @@ import { get_params, get_authorities, get_vendor, get_beneficiary, get_import_di
 import { get_account_version } from "../api";
 import { BuildingBlocksClient, BuildingBlocksClientConfig } from "../../../bb-client";
 import { FileDb } from "../../../bb-client/db";
-import Config from "../config";
+import Config from "../../config";
 
 const BeneficiaryProxyAbi = Config.BeneficiaryProxyContract.abi;
 const BeneficiaryProxyBytecode = Config.BeneficiaryProxyContract.bytecode;

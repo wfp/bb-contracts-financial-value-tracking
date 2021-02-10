@@ -4,7 +4,7 @@ import Web3 from "web3";
 import { get_params, create_migration_dir, get_authorities_filepath, get_beneficiary_filepath, get_vendor_filepath, get_clusters_filepath } from "../utils";
 import { LedgerParameters, LedgerAccount, LedgerCluster } from "../types";
 import { async_batch } from "../../utils";
-import Config from "../config";
+import Config from "../../config";
 
 function get_cluster_id(token_id: string, valid_from: number, valid_until: number) {
     return Web3.utils.sha3(`token::${token_id}::cluster::${valid_from}::${valid_until}`) as string;

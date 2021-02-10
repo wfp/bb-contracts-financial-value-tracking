@@ -9,3 +9,4 @@ migration-data
 mcore_*
 crytic-export
 .vscode
+*.sqlite

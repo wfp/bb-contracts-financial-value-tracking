@@ -80,7 +80,7 @@ it fails with and `INACTIVE_AGENCY` or `NOT_AGENCY_ADMIN` error.
 
 ### `AgencyEdited(string agency_id, address ledger, string name)`
 
-******************************
+
 
 
 

@@ -67,7 +67,7 @@ it can fails with and `ERROR_NOT_ACTIVE`.
 
 ### `BeneficiaryEdited(string beneficiary_id, address proxy)`
 
-***********************************
+
 
 
 
