@@ -1,9 +1,9 @@
-import {Entity, Column, PrimaryColumn, Connection} from "typeorm";
+import { Entity, Column, PrimaryColumn, Connection } from "typeorm";
 import Web3 from "web3";
 
 @Entity()
 export class ContractCreation {
-    @PrimaryColumn()
+	@PrimaryColumn()
 	address!: string;
 
 	@Column()
@@ -18,7 +18,7 @@ export class ContractCreation {
 
 		let minBN = 0;
 		let maxBN = await web3.eth.getBlockNumber();
-		while (true) {
+		while (maxBN - minBN > 1) {
 			console.log(`> Getting code between ${minBN.toLocaleString()} and ${maxBN.toLocaleString()}`);
 			const bn = minBN + Math.floor((maxBN - minBN) / 2);
 			const code = await web3.eth.getCode(contractAddress, bn);
@@ -28,10 +28,6 @@ export class ContractCreation {
 				minBN = bn;
 			} else {
 				maxBN = bn;
-			}
-
-			if (maxBN - minBN <=1) {
-				break;
 			}
 		}
 

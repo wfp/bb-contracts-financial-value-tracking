@@ -14,37 +14,37 @@ import run_reclaim from "./reclaim";
 import { HttpProvider } from "web3-core";
 
 async function main() {
-    const web3 = get_web3();
-    const last_block = await web3.eth.getBlock("latest");
-    console.log(`Last block: #${last_block.number} ; ${num_to_str(last_block.gasLimit, "gas")}`);
+	const web3 = get_web3();
+	const last_block = await web3.eth.getBlock("latest");
+	console.log(`Last block: #${last_block.number} ; ${num_to_str(last_block.gasLimit, "gas")}`);
 
-    await setup_contract();
+	await setup_contract();
 
-    await run_reclaim();
+	await run_reclaim();
 
-    await run_topup();
-    await run_spend();
+	await run_topup();
+	await run_spend();
 
-    await run_clean();
-    await run_reset();
+	await run_clean();
+	await run_reset();
 
-    await run_adjust_up();
-    await run_adjust_down();
+	await run_adjust_up();
+	await run_adjust_down();
 
-    await run_balance();
+	await run_balance();
 
-    await run_full();
+	await run_full();
 
-    console.log("Benchmarks suite is done");
-    (web3.currentProvider as HttpProvider).disconnect();
+	console.log("Benchmarks suite is done");
+	(web3.currentProvider as HttpProvider).disconnect();
 
-    // Forces to exit the script
-    setTimeout(() => {
-        process.exit(0);
-    }, 1_500);
+	// Forces to exit the script
+	setTimeout(() => {
+		process.exit(0);
+	}, 1_500);
 }
 
 main().catch((e) => {
-    console.error(e);
-    process.exit(1);
+	console.error(e);
+	process.exit(1);
 });

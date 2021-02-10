@@ -1,13 +1,13 @@
-import {Entity, Column, PrimaryColumn, Connection} from "typeorm";
+import { Entity, Column, PrimaryColumn, Connection } from "typeorm";
 
 const CONFIG_ID = "0";
 
 @Entity()
 export class ChainConfig {
-    @PrimaryColumn()
-    id!: string;
+	@PrimaryColumn()
+	id!: string;
 
-    @Column()
+	@Column()
 	chainId!: number;
 
 	static async getChainId(db: Connection): Promise<number | null> {

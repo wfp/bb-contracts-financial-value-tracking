@@ -4,7 +4,7 @@ export const STATS_DIRPATH = path.resolve("/tmp/bb-data/stats/" + new Date().toI
 export const CLIENT_DB_DIRPATH = path.join(STATS_DIRPATH, "../../db");
 export const PROC_STATS_FILEPATH = path.join(STATS_DIRPATH, "proc.csv");
 
-const RUNNING_FULL = (!!process.env["FULL"]) || false;
+const RUNNING_FULL = !!process.env["FULL"] || false;
 
 export const NUM_VENDORS = 20;
 // const NUM_WEEKS = 52 * 2;
