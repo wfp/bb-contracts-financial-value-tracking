@@ -106,6 +106,10 @@ export async function async_batch<T, U>(
 	let failed = false;
 	let failure: Error | null = null;
 
+	if (progress_bar) {
+		progress_bar.render();
+	}
+
 	async function execute(i: number): Promise<U | void> {
 		try {
 			const result = await async_fn(items[i], i);

@@ -9,7 +9,12 @@ export class ContractCreation {
 	@Column()
 	blockNumber!: number;
 
-	static async findOne(db: Connection, web3: Web3, contractAddress: string): Promise<ContractCreation> {
+	/**
+	 * Given an archive node, finds the block where the given contract address was deployed
+	 * (assuming it has code, and is never destroyed)
+	 */
+	static async findOne(db: Connection, web3: Web3, _contractAddress: string): Promise<ContractCreation> {
+		const contractAddress = Web3.utils.toChecksumAddress(_contractAddress);
 		const repo = db.getRepository(ContractCreation);
 		const saved = await repo.findOne({ where: { address: contractAddress } });
 		if (saved) {

@@ -5,7 +5,6 @@ import fetch from "node-fetch";
 import HDWalletProvider from "@truffle/hdwallet-provider";
 import dotenv from "dotenv";
 import Web3 from "web3";
-import { HttpProvider } from "web3-core";
 import { AbiItem } from "web3-utils";
 
 import { BuildingBlocksV1 } from "../types/web3-v1-contracts/BuildingBlocksV1.js";
@@ -58,11 +57,11 @@ const keys = {
 	BUILDING_BLOCKS_V1_CONTRACT: true,
 	BUILDING_BLOCKS_V2_CONTRACT: true,
 	WOLRD_CONTRACT: true,
-	RPC_URI: true,
+	RPC_URL: true,
 	OWNER_KEY_FILEPATH: true,
 };
 
-const required_keys: (keyof typeof keys)[] = ["RPC_URI", "OWNER_KEY_FILEPATH"];
+const required_keys: (keyof typeof keys)[] = ["RPC_URL", "OWNER_KEY_FILEPATH"];
 
 for (const key of required_keys) {
 	if (!result.parsed[key]) {
@@ -72,12 +71,6 @@ for (const key of required_keys) {
 }
 
 const parsed_env = result.parsed as { [key in keyof typeof keys]: string };
-const NODE_URL = `http://${parsed_env.RPC_URI}`;
-
-fetch(NODE_URL).catch((err) => {
-	console.error("Failed to query RPC:", err.message);
-	process.exit(1);
-});
 
 const owner_key_filepath = path.resolve(parsed_env.OWNER_KEY_FILEPATH);
 const owner_key = fs.readFileSync(owner_key_filepath).toString().split("\n")[0];
@@ -87,10 +80,18 @@ if (!owner_key) {
 	process.exit(1);
 }
 
-const provider = new HDWalletProvider(owner_key, NODE_URL);
-console.log(`Using owner: ${provider.getAddress(0)}`);
+const web3Provider = /^wss?/.test(parsed_env.RPC_URL)
+	? new Web3.providers.WebsocketProvider(parsed_env.RPC_URL, { timeout: 60_000 })
+	: new Web3.providers.HttpProvider(parsed_env.RPC_URL, { timeout: 60_000 });
+// const provider = new HDWalletProvider({
+// 	mnemonic: { phrase: owner_key },
+// 	providerOrUrl: httpProvider,
+// });
+// // const provider = new HDWalletProvider(owner_key, NODE_URL);
+// console.log(`Using owner: ${provider.getAddress(0)}`);
 
-const web3 = new Web3((provider as unknown) as HttpProvider);
+// const web3 = new Web3((provider as unknown) as any);
+const web3 = new Web3(web3Provider);
 
 const bb_v1_instance = (new web3.eth.Contract(
 	BuildingBlocksV1Contract.abi,
@@ -112,7 +113,7 @@ interface ConfigI {
 	BuildingBlocksV2Contract: typeof BuildingBlocksV2Contract;
 	WorldContract: typeof WorldContract;
 
-	provider: HDWalletProvider;
+	// provider: HDWalletProvider;
 	web3: Web3;
 }
 
@@ -126,7 +127,7 @@ const Config: ConfigI = {
 	BuildingBlocksV2Contract,
 	WorldContract,
 
-	provider,
+	// provider: httpProvider,
 	web3,
 };
 
