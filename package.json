@@ -25,6 +25,9 @@
   "author": "Parity Team <admin@parity.io>",
   "license": "ISC",
   "dependencies": {
+    "@ensdomains/ens": "github:ensdomains/ens#ff0f41747c05f1598973b0fe7ad0d9e09565dfcd",
+    "@ensdomains/resolvers": "github:ensdomains/resolvers#f7d62ab04bfe1692a4344f6f1d31ff81315a98c3",
+    "@openzeppelin/contracts": "github:OpenZeppelin/openzeppelin-contracts#v3.4.0",
     "@truffle/contract": "^4.2.22",
     "@truffle/hdwallet-provider": "^1.1.0",
     "async-mutex": "^0.3.0",
