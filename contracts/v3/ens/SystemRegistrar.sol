@@ -7,7 +7,7 @@ import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
 
 import "../SystemAccessControl.sol";
 import "./RestrictedResolver.sol";
-import "./SystemENS.sol";
+import "./ISystemRegistrar.sol";
 
 contract SystemRegistrar {
 }
@@ -15,7 +15,7 @@ contract SystemRegistrar {
 /**
  * The System ENS registry contract.
  */
-contract SystemRegistry is SystemENS, SystemRoles {
+contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
 	// namehash("access-control.contracts")
@@ -36,7 +36,7 @@ contract SystemRegistry is SystemENS, SystemRoles {
 	constructor(address _accessControl) {
 		ens = new ENSRegistry();
 
-		// Create a new AccessControlled Resolver for the `contracts` domain
+		// Create a new RestrictedResolver for the `contracts` domain
 		RestrictedResolver contractsResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
 		ens.setSubnodeRecord(0x0, CONTRACTS_LABEL, address(this), address(contractsResolver), 0);
 
@@ -45,6 +45,7 @@ contract SystemRegistry is SystemENS, SystemRoles {
 
 	/**
      * @dev Register a contract at the specified address with the specified label
+	 * The contract address will be available at `label.contracts`
      * @param label The hash of the label specifying the subnode.
      * @param contractAddress The address of the contract to register.
      */
