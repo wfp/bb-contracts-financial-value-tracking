@@ -6,10 +6,9 @@ import "@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol";
 import "@ensdomains/resolvers/contracts/profiles/NameResolver.sol";
 import "@ensdomains/resolvers/contracts/profiles/TextResolver.sol";
 
-import "@openzeppelin/contracts/contracts/access/AccessControl.sol";
-
 import "./ISystemRegistrar.sol";
 import "./RoleResolver.sol";
+
 
 /**
  * A simple resolver for address, interface, name, text and role;
