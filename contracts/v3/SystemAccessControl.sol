@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2
 pragma solidity ^0.7.0;
 
-import "@openzeppelin/contracts/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts/access/AccessControl.sol";
 
 
 contract SystemRoles {

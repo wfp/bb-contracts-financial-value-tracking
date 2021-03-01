@@ -39,9 +39,19 @@ interface IOrganization {
 	 */
 	event TokenRemoved(address indexed token, bytes32 indexed id);
 
+	/**
+	 * @dev Emitted when a new transfer direction is authorized
+	 */
+	event AuthorizedTransfer(bytes32 indexed fromRole, bytes32 indexed toRole);
+
+	/**
+	 * @dev Emitted when a transfer direction is revoked
+	 */
+	event RevokedTransfer(bytes32 indexed fromRole, bytes32 indexed toRole);
+
     /**
      * @dev Returns the number of tokens registered. Can be used
-     * together with {getToken} to enumerate all tokens.
+     * together with {getTokenAt} to enumerate all tokens.
      */
 	function getTokensCount() external view returns (uint256);
 
@@ -52,17 +62,17 @@ interface IOrganization {
      * Tokens are not sorted in any particular way, and their ordering may
      * change at any point.
      *
-     * WARNING: When using {getToken} and {getTokensCount}, make sure
+     * WARNING: When using {getTokenAt} and {getTokensCount}, make sure
      * you perform all queries on the same block. See the following
      * https://forum.openzeppelin.com/t/iterating-over-elements-on-enumerableset-in-openzeppelin-contracts/2296[forum post]
      * for more information.
      */
-	function getToken(uint256 index) external view returns (bytes32 id, bytes32 category, address token);
+	function getTokenAt(uint256 index) external view returns (bytes32 id, bytes32 category, address token);
 
 	/**
-	 * Returns the address of the given token ID
+	 * Returns the address and category of the given token ID
 	 */
-	function token(bytes32 id) external view returns (address token);
+	function getToken(bytes32 id) external view returns (uint256 index, bytes32 category, address token);
 
     /**
      * @dev Batched version of {balanceOf}
@@ -70,7 +80,7 @@ interface IOrganization {
      * Requirements:
      * - `accounts` and `ids` must have the same length.
      */
-    function balanceOf(address[] calldata accounts, uint256[] calldata ids) external view returns (uint256[] memory);
+    function balanceOf(address account, uint256[] calldata ids) external view returns (uint256[] memory);
 
 	/**
 	 * @dev Register a new token with the specified `id` of the given `category` (eg. `keccak256("food")`)
@@ -78,10 +88,10 @@ interface IOrganization {
      * Emits a {TokenAdded} event.
      *
      * Requirements:
-     * - the caller must have the `ORG_ADMIN_ROLE`.
+     * - the caller must have the `ORG_ADMIN_ROLE` or be the system's `TokenFactory` (which checks the ORG_ADMIN_ROLE sender).
 	 * - the `token` must be a `IToken` token, implementing this interface
 	 */
-	function registerToken(bytes32 id, bytes32 category, address token) external;
+	function registerToken(bytes32 id, address token) external;
 
 	/**
 	 * @dev Removes a token with the specified `id`.
@@ -101,8 +111,9 @@ interface IOrganization {
      * Requirements:
      * - `ids` and `amounts` must have the same length.
 	 * - `txid` must be unique (haven't been used before)
+	 * - all token `ids` *must* have the same `category`
      */
-    function transfer(address to, bytes32[] calldata ids, uint256[] calldata amounts, bytes32 txid) external;
+    function transfer(bytes32 txid, address to, bytes32[] calldata ids, uint256[] calldata amounts) external;
 
 	/**
 	 * @dev Adjust a previously sent transaction, given its `txid`, with the specified adjustments.
@@ -115,29 +126,29 @@ interface IOrganization {
 	 * - `txid` must already be set
 	 * - `from` or `to` accounts must have enough balance in each token to perform the adjustment
 	 */
-	function adjust(address from, address to, bytes32[] calldata ids, int256[] calldata adjustments, bytes32 txid) external;
+	function adjust(bytes32 txid, address from, address to, bytes32[] calldata ids, int256[] calldata adjustments) external;
 
 	/**
 	 * @dev Batched version of mint. Mint new tokens
-	 * for the specified ids to the specified account.
+	 * for the specified accounts to the specified id
      *
-     * Emits a {Burned} event.
+     * Emits a {Minted} event.
      *
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE`.
 	 */
-    function mint(address to, bytes32[] memory ids, uint256[] memory values) external;
+    function mint(bytes32 id, address[] memory to, uint256[] memory values) external;
 
 	/**
 	 * @dev Batched version of burn. Burns tokens
-	 * for the specified ids from the specified account.
+	 * for the specified accounts from the specified id
      *
      * Emits a {Burned} event.
      *
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE`.
 	 */
-    function burn(address account, bytes32[] memory ids, uint256[] memory values) external;
+    function burn(bytes32 id, address[] memory accounts, uint256[] memory values) external;
 
     /**
      * @dev Pauses all token transfers.
@@ -154,4 +165,26 @@ interface IOrganization {
      * - the caller must have the `ORG_ADMIN_ROLE`.
      */
     function unpause() external;
+
+    /**
+     * @dev Enables transfers from accounts with role `fromRole` to accounts
+	 * with role `toRole`
+     *
+     * Emits a {AuthorizedTransfer} event.
+     *
+     * Requirements:
+     * - the caller must have the `ORG_ADMIN_ROLE`.
+     */
+    function authorizeTransfer(bytes32 fromRole, bytes32 toRole) external;
+
+    /**
+     * @dev Disables transfers from accounts with role `fromRole` to accounts
+	 * with role `toRole`
+     *
+     * Emits a {RevokedTransfer} event.
+     *
+     * Requirements:
+     * - the caller must have the `ORG_ADMIN_ROLE`.
+     */
+    function revokeTransfer(bytes32 fromRole, bytes32 toRole) external;
 }

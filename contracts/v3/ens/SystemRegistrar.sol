@@ -58,7 +58,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @param node The specified node.
      * @return The associated address.
      */
-	function addr(bytes32 node) external view override returns(address) {
+	function addr(bytes32 node) public view override returns(address) {
 		AddrResolver resolver = AddrResolver(ens.resolver(node));
 		// If no resolver is set, return the empty address
 		if (address(resolver) == address(0x0)) {
@@ -71,8 +71,8 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @dev Returns the current SystemAccessControl contract
      * @return The SystemAccessControl address.
      */
-    function accessControl() external view override returns(SystemAccessControl) {
-		address acAddress = this.addr(ACCESS_CONTROL_NODE);
+    function accessControl() public view override returns(SystemAccessControl) {
+		address acAddress = addr(ACCESS_CONTROL_NODE);
 		require(acAddress != address(0x0), "SystemRegistry: empty SystemAccessControl");
 		return SystemAccessControl(acAddress);
 	}
