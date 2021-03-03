@@ -5,7 +5,6 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";
 import "./IBaseToken.sol";
 
-//TODO lock transfer and transferFrom
 contract BaseToken is IBaseToken, ERC20, Ownable {
 
 	using SafeMath for uint256;
@@ -20,13 +19,6 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	mapping (address => uint256) public override totalBalanceOf;
 	mapping (address => uint256) public override tokensLocked;
 	mapping (bytes32 => Transaction) public transactions;
-
-	// event Sent(address indexed sender, address indexed recipient, bytes32 indexed txid, uint256 value);
-    // event Adjusted(address indexed sender, address indexed recipient, bytes32 indexed txid, int256 adjustment);
-	// event Finalized(bytes32 indexed txid, address indexed sender, address indexed recipient, uint256 value);
-	// event Minted(address indexed to, uint256 amount);
-    // event Burned(address indexed from, uint256 amount);
-
 
 	constructor(string memory _name, string memory _symbol) ERC20(_name, _symbol) {
 
@@ -108,4 +100,12 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		emit Burned(account, amount);
 		return true;
 	}
+	function transfer(address _to, uint256 _value) public override(ERC20, IERC20) returns (bool success) {
+		revert("disabled");
+	}
+
+	function transferFrom(address _from, address _to, uint256 _value) public override(ERC20, IERC20) returns (bool success) {
+		revert("disabled");
+	}
+
 }
