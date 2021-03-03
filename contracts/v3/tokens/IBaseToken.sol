@@ -37,7 +37,7 @@ interface IBaseToken is IERC20 {
 	/**
 	 * @dev Returns the address of the registered Organization (this should be immutable)
 	 */
-	function organization() external returns (address);
+	function organization() external view returns (address);
 
 	/**
 	 * @dev @dev Returns total tokens held by an address (locked + transferable)
@@ -58,7 +58,7 @@ interface IBaseToken is IERC20 {
 	 *   - `finalized` is set to true if the transaction has been finalized
 	 *   - `amount` is the transaction amount
 	 */
-	function statusOf(bytes32 txid) external returns (bool exists, bool finalized, uint256 amount);
+	function statusOf(bytes32 txid) external view returns (bool exists, bool finalized, uint256 amount);
 
     /**
      * @dev Moves `amount` tokens from `sender` to `recipient` using the
@@ -71,6 +71,7 @@ interface IBaseToken is IERC20 {
      * Requirements:
      * - the `txid` must be unique, and not yet seen
 	 * - the caller must be the `organization()` account
+	 * stores txid to => Struct tx sender, recipient amount
      */
     function send(bytes32 txid, address sender, address recipient, uint256 amount) external returns (bool);
 
@@ -83,6 +84,7 @@ interface IBaseToken is IERC20 {
      * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
 	 * - `txid` must already be set
 	 * - `from` or `to` accounts must have enough balance in each token to perform the adjustment
+	 * stores txid to => Struct tx sender, recipient amount
 	 */
 	function adjust(bytes32 txid, address from, address to, int256 adjustment) external returns (bool);
 
@@ -96,7 +98,7 @@ interface IBaseToken is IERC20 {
      * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
 	 * - the txid should correspond to a previous transaction from `sender` to `recipient`, not yet unlocked
 	 */
-	function finalize(bytes32 txid, address sender, address recipient) external returns (uint256 unlocked);
+	function finalize(bytes32 txid, address sender, address recipient) external returns (uint256);
 
 	/**
      * @dev Creates `amount` tokens and assigns them to `account`, increasing

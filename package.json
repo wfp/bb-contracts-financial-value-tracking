@@ -7,7 +7,7 @@
     "bds-full-migration": "truffle migrate --network bds",
     "force-bds-full-migration": "truffle migrate --network bds --reset",
     "build": "$npm_execpath run build:contracts && $npm_execpath run build:docs && $npm_execpath run build:types",
-    "build:contracts": "truffle compile",
+    "build:contracts": "truffle compile --all",
     "build:docs": "solidity-docgen -e 'contracts/v1'",
     "build:types": "$npm_execpath run generate:errors && $npm_execpath run generate:truffle && $npm_execpath run generate:web3",
     "clean": "rm -rf build coverage cryptic-export",
@@ -47,7 +47,7 @@
     "solidity-coverage": "^0.7.10",
     "truffle": "^5.1.45",
     "truffle-flattener": "^1.5.0",
-    "ts-node": "^9.0.0",
+    "ts-node": "^9.0.0",å
     "typechain": "4.0.1",
     "typeorm": "^0.2.31",
     "typescript": "^4.1.3",
