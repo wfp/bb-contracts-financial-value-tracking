@@ -53,7 +53,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 			false
 		);
 		_transfer(sender, recipient, value);
-		tokensLocked[sender] = tokensLocked[sender].add(value);
+		tokensLocked[recipient] = tokensLocked[recipient].add(value);
 		emit Sent(sender, recipient, txid, value);
 		return true;
 	}
@@ -84,7 +84,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		require(txidExists(transaction.sender, transaction.recipient), "txid doesn't exists");
 		require(sender == transaction.sender && recipient == transaction.recipient, "address mismatch");
 		transaction.finalized = true;
-		tokensLocked[sender] = tokensLocked[sender].sub(transaction.value);
+		tokensLocked[recipient] = tokensLocked[recipient].sub(transaction.value);
 		emit Finalized(txid, sender, recipient, transaction.value);
 		return transaction.value;
 	}
@@ -96,6 +96,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	}
 
 	function burn(address account, uint256 amount) external onlyOwner override returns (bool) {
+		checkLockedTokens(account, amount);
 		_burn(account, amount);
 		emit Burned(account, amount);
 		return true;

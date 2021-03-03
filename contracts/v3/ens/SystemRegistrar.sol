@@ -9,8 +9,6 @@ import "../SystemAccessControl.sol";
 import "./RestrictedResolver.sol";
 import "./ISystemRegistrar.sol";
 
-contract SystemRegistrar {
-}
 
 /**
  * The System ENS registry contract.
