@@ -1,0 +1,935 @@
+{
+  "_format": "hh-sol-cache-2",
+  "files": {
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/ens/ISystemRegistrar.sol": {
+      "lastModificationDate": 1614777630822,
+      "contentHash": "f9a793df5c3308dd1672bd3d60889ace",
+      "sourceName": "contracts/v3/ens/ISystemRegistrar.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@ensdomains/ens/contracts/ENS.sol",
+        "../SystemAccessControl.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "ISystemRegistrar"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/ens/contracts/ENS.sol": {
+      "lastModificationDate": 1614781389858,
+      "contentHash": "a476e06d19d7eb4169ac1804abffe1fe",
+      "sourceName": "@ensdomains/ens/contracts/ENS.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "ENS"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/SystemAccessControl.sol": {
+      "lastModificationDate": 1614777630821,
+      "contentHash": "f654ef2a81b38ca5a49c0211ad8a8953",
+      "sourceName": "contracts/v3/SystemAccessControl.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/access/AccessControl.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "SystemAccessControl",
+        "SystemRoles"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/access/AccessControl.sol": {
+      "lastModificationDate": 1614777453369,
+      "contentHash": "54eb0b53c109558e8312811342e95bf0",
+      "sourceName": "@openzeppelin/contracts/access/AccessControl.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../utils/EnumerableSet.sol",
+        "../utils/Address.sol",
+        "../utils/Context.sol"
+      ],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "AccessControl"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/utils/EnumerableSet.sol": {
+      "lastModificationDate": 1614777453375,
+      "contentHash": "db7b1afdb2c204e1e52100b79f0c847e",
+      "sourceName": "@openzeppelin/contracts/utils/EnumerableSet.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "EnumerableSet"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/utils/Address.sol": {
+      "lastModificationDate": 1614777453374,
+      "contentHash": "7aa46886ff5abe7515496208a5e2ce5a",
+      "sourceName": "@openzeppelin/contracts/utils/Address.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.2 <0.8.0"
+      ],
+      "artifacts": [
+        "Address"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/utils/Context.sol": {
+      "lastModificationDate": 1614777453374,
+      "contentHash": "2adbd82f6d055a4751566d4671512b03",
+      "sourceName": "@openzeppelin/contracts/utils/Context.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "Context"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/ens/SystemRegistrar.sol": {
+      "lastModificationDate": 1614777630823,
+      "contentHash": "625ff2285f5d57851f9d4cbd1842a607",
+      "sourceName": "contracts/v3/ens/SystemRegistrar.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@ensdomains/ens/contracts/ENSRegistry.sol",
+        "@ensdomains/ens/contracts/ENS.sol",
+        "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol",
+        "../SystemAccessControl.sol",
+        "./RestrictedResolver.sol",
+        "./ISystemRegistrar.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "SystemRegistrar"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/ens/contracts/ENSRegistry.sol": {
+      "lastModificationDate": 1614781389895,
+      "contentHash": "5321d8dc7409bc68b946695148e4ed3e",
+      "sourceName": "@ensdomains/ens/contracts/ENSRegistry.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./ENS.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "ENSRegistry"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/AddrResolver.sol": {
+      "lastModificationDate": 1614781389896,
+      "contentHash": "ae4a79182ed98e543bc4188c83f4c4b4",
+      "sourceName": "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../ResolverBase.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.4"
+      ],
+      "artifacts": [
+        "AddrResolver"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/ens/RestrictedResolver.sol": {
+      "lastModificationDate": 1614777630822,
+      "contentHash": "65b81f3e7a835b4111b07a8fad69afb1",
+      "sourceName": "contracts/v3/ens/RestrictedResolver.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol",
+        "@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol",
+        "@ensdomains/resolvers/contracts/profiles/NameResolver.sol",
+        "@ensdomains/resolvers/contracts/profiles/TextResolver.sol",
+        "./ISystemRegistrar.sol",
+        "./RoleResolver.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "RestrictedResolver"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/ResolverBase.sol": {
+      "lastModificationDate": 1614781389858,
+      "contentHash": "cd23d5fda145e26490784607584f4f4f",
+      "sourceName": "@ensdomains/resolvers/contracts/ResolverBase.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.7.4"
+      ],
+      "artifacts": [
+        "ResolverBase"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol": {
+      "lastModificationDate": 1614781389896,
+      "contentHash": "6faf0c4658585841ca02aa24625d9919",
+      "sourceName": "@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../ResolverBase.sol",
+        "./AddrResolver.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.4"
+      ],
+      "artifacts": [
+        "InterfaceResolver"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/NameResolver.sol": {
+      "lastModificationDate": 1614781389896,
+      "contentHash": "16e55098aeb28a3ae7d5a1e1c4edee13",
+      "sourceName": "@ensdomains/resolvers/contracts/profiles/NameResolver.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../ResolverBase.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.4"
+      ],
+      "artifacts": [
+        "NameResolver"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/TextResolver.sol": {
+      "lastModificationDate": 1614781389896,
+      "contentHash": "a77df14cae30e0118388aeefc3a583b7",
+      "sourceName": "@ensdomains/resolvers/contracts/profiles/TextResolver.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../ResolverBase.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.4"
+      ],
+      "artifacts": [
+        "TextResolver"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/ens/RoleResolver.sol": {
+      "lastModificationDate": 1614777630822,
+      "contentHash": "1b972ab5c19e413a52c7082edd53dc7d",
+      "sourceName": "contracts/v3/ens/RoleResolver.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@ensdomains/resolvers/contracts/ResolverBase.sol"
+      ],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "RoleResolver"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/access/Ownable.sol": {
+      "lastModificationDate": 1614777453369,
+      "contentHash": "6748815a5b45c4aeeda56819f41190e0",
+      "sourceName": "@openzeppelin/contracts/access/Ownable.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../utils/Context.sol"
+      ],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "Ownable"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/tokens/BaseToken.sol": {
+      "lastModificationDate": 1614780099474,
+      "contentHash": "ca00c26725dd4e86e42d292e8ec7603b",
+      "sourceName": "contracts/v3/tokens/BaseToken.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/token/ERC20/ERC20.sol",
+        "@openzeppelin/contracts/access/Ownable.sol",
+        "@openzeppelin/contracts/math/SafeMath.sol",
+        "./IBaseToken.sol"
+      ],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "BaseToken"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/token/ERC20/ERC20.sol": {
+      "lastModificationDate": 1614777456775,
+      "contentHash": "8065b340476f61365c076897199425f1",
+      "sourceName": "@openzeppelin/contracts/token/ERC20/ERC20.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../../utils/Context.sol",
+        "./IERC20.sol",
+        "../../math/SafeMath.sol"
+      ],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "ERC20"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/math/SafeMath.sol": {
+      "lastModificationDate": 1614777453373,
+      "contentHash": "e03e12206057e809eb76c5f681170c32",
+      "sourceName": "@openzeppelin/contracts/math/SafeMath.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "SafeMath"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/tokens/IBaseToken.sol": {
+      "lastModificationDate": 1614773857999,
+      "contentHash": "6f48b82ece4d968921f00728dd2b28d7",
+      "sourceName": "contracts/v3/tokens/IBaseToken.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/token/ERC20/IERC20.sol"
+      ],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "IBaseToken"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol": {
+      "lastModificationDate": 1614777456776,
+      "contentHash": "e0a41531d159d3a32f84b7a3ecf9fabb",
+      "sourceName": "@openzeppelin/contracts/token/ERC20/IERC20.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "IERC20"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/IOrganization.sol": {
+      "lastModificationDate": 1614777630820,
+      "contentHash": "a417a690858b971b028d84be37c3f783",
+      "sourceName": "contracts/v3/IOrganization.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "IOrganization"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/ITokenFactory.sol": {
+      "lastModificationDate": 1614777630820,
+      "contentHash": "afdac4c359945f1e6396e645b018a7d6",
+      "sourceName": "contracts/v3/ITokenFactory.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.7.0"
+      ],
+      "artifacts": [
+        "ITokenFactory"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/Migrations.sol": {
+      "lastModificationDate": 1614777688523,
+      "contentHash": "ddbf57f8a47a428ec22543a97639337f",
+      "sourceName": "contracts/v3/Migrations.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "Migrations"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/ProxyWallet.sol": {
+      "lastModificationDate": 1614699217897,
+      "contentHash": "d41d8cd98f00b204e9800998ecf8427e",
+      "sourceName": "contracts/v3/ProxyWallet.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [],
+      "artifacts": []
+    }
+  }
+}
