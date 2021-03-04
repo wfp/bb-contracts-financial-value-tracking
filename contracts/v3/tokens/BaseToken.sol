@@ -1,6 +1,6 @@
 pragma solidity >=0.6.0 <0.8.0;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "./ERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";
 import "./IBaseToken.sol";
@@ -15,8 +15,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		uint256 value;
 		bool finalized;
 	}
-
-	mapping (address => uint256) public override totalBalanceOf;
+	mapping (address => uint256) override _balances;
 	mapping (address => uint256) public override tokensLocked;
 	mapping (bytes32 => Transaction) public transactions;
 
@@ -38,12 +37,25 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		return sender == address(0) && recipient == address(0) ? false : true;
 	}
 
-	function checkLockedTokens(address sender, uint256 amount) internal view {
-		require(balanceOf(sender).sub(tokensLocked[sender]) >= amount, "tokens locked");
+	function totalBalanceOf(address account) public view override returns (uint) {
+		return _balances[account].add(tokensLocked[account]);
+	}
+
+	function freeBalances(address account) public view returns (uint) {
+		return _balances[account];
+	}
+
+	function _lock(address account, uint256 amount) internal {
+		_balances[account] = _balances[account].sub(amount);
+		tokensLocked[account] = tokensLocked[account].add(amount);
+	}
+
+	function _unlock(address account, uint256 amount) internal {
+		_balances[account] = _balances[account].add(amount);
+		tokensLocked[account] = tokensLocked[account].sub(amount);
 	}
 
 	function send(bytes32 txid, address sender, address recipient, uint256 value) external onlyOwner override returns (bool){
-		checkLockedTokens(sender, value);
 		Transaction memory transaction = transactions[txid];
 		require(!txidExists(transaction.sender, transaction.recipient), "txid exists");
 		transactions[txid] = Transaction (
@@ -53,7 +65,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 			false
 		);
 		_transfer(sender, recipient, value);
-		tokensLocked[recipient] = tokensLocked[recipient].add(value);
+		_lock(recipient, value);
 		emit Sent(sender, recipient, txid, value);
 		return true;
 	}
@@ -65,15 +77,13 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		if (adjustment >= 0) {
 			uint256 castedAdjustmet = uint256(adjustment);
 			_transfer(from, to, castedAdjustmet);
-			checkLockedTokens(from, castedAdjustmet);
+			_lock(from, castedAdjustmet);
 			transaction.value = transaction.value.add(castedAdjustmet);
-			tokensLocked[from] = tokensLocked[from].add(castedAdjustmet);
 		} else {
 			uint256 castedAdjustmet = uint256(adjustment * -1);
 			_transfer(to, from, castedAdjustmet);
-			checkLockedTokens(to, castedAdjustmet);
+			_unlock(to, castedAdjustmet);
 			transaction.value = transaction.value.sub(castedAdjustmet);
-			tokensLocked[to] = tokensLocked[to].sub(castedAdjustmet);
 		}
 		emit Adjusted(from, to, txid, adjustment);
 		return true;
@@ -84,7 +94,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		require(txidExists(transaction.sender, transaction.recipient), "txid doesn't exists");
 		require(sender == transaction.sender && recipient == transaction.recipient, "address mismatch");
 		transaction.finalized = true;
-		tokensLocked[recipient] = tokensLocked[recipient].sub(transaction.value);
+		_unlock(recipient, transaction.value);
 		emit Finalized(txid, sender, recipient, transaction.value);
 		return transaction.value;
 	}
@@ -96,7 +106,6 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	}
 
 	function burn(address account, uint256 amount) external onlyOwner override returns (bool) {
-		checkLockedTokens(account, amount);
 		_burn(account, amount);
 		emit Burned(account, amount);
 		return true;
