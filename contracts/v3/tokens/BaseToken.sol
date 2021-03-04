@@ -41,8 +41,12 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		return _balances[account].add(tokensLocked[account]);
 	}
 
-	function freeBalances(address account) public view returns (uint) {
+	function freeBalanceOf(address account) public view returns (uint) {
 		return _balances[account];
+	}
+
+	function lockedBalanceOf(address account) public view returns (uint) {
+		return tokensLocked[account];
 	}
 
 	function _lock(address account, uint256 amount) internal {
@@ -74,15 +78,19 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	function adjust(bytes32 txid, address from, address to, int256 adjustment) external onlyOwner override returns (bool) {
 		Transaction memory transaction = transactions[txid];
 		require(txidExists(transaction.sender, transaction.recipient), "txid doesn't exists");
+		require(transaction.sender == from && transaction.recipient == to && !transaction.finalized, "mismatch IDs");
 		if (adjustment >= 0) {
 			uint256 castedAdjustmet = uint256(adjustment);
 			_transfer(from, to, castedAdjustmet);
-			_lock(from, castedAdjustmet);
+			_lock(to, castedAdjustmet);
+			// should we call finalize?
 			transaction.value = transaction.value.add(castedAdjustmet);
 		} else {
 			uint256 castedAdjustmet = uint256(adjustment * -1);
-			_transfer(to, from, castedAdjustmet);
 			_unlock(to, castedAdjustmet);
+			_transfer(to, from, castedAdjustmet);
+			_lock(from, castedAdjustmet);
+			// should we call finalize?
 			transaction.value = transaction.value.sub(castedAdjustmet);
 		}
 		emit Adjusted(from, to, txid, adjustment);

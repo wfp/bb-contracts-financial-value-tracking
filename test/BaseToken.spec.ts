@@ -3,11 +3,14 @@ import "@nomiclabs/hardhat-ethers";
 import "@nomiclabs/hardhat-waffle";
 import { Contract, Signer } from "ethers";
 import { expect, assert } from "chai";
+import should from "should";
+import {checkAllBalances} from "./utils"
 
 describe("Base Token Positive tests", function () {
 	let token: any, alice: any, bob: any, owner: any;
 	const amountToMint = "1000000000000000000";
-	const halfAmountToMint = "500000000000000000";
+	const halfAmountToMint = (Number(amountToMint) / 2).toString();
+	const quarterAmountToMint = (Number(amountToMint) / 4).toString();
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -29,8 +32,10 @@ describe("Base Token Positive tests", function () {
 		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
 	});
 
-	it("should mint then send then adjust then finalize", async function () {
+	it.only("should mint then send then adjust then finalize", async function () {
 		const txid = "0x7465737400000000000000000000000000000000000000000000000000000000";
+		// mint and send
+
 		await token.mint(alice.address, amountToMint);
 
 		await token.send(txid, alice.address, bob.address, halfAmountToMint);
@@ -41,10 +46,22 @@ describe("Base Token Positive tests", function () {
 		assert.equal(statusOfTx.finalized, false);
 		assert.equal(statusOfTx.amount.toString(), halfAmountToMint);
 
-		const balanceOfAliceAfter = await token.balanceOf(alice.address);
-		const balanceOfBobAfter = await token.balanceOf(bob.address);
+		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
+		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint])
 
-		assert.equal(balanceOfAliceAfter.toString(), halfAmountToMint, "alice should have sent tokens");
-		assert.equal(balanceOfBobAfter.toString(), halfAmountToMint, "bob should have recived tokens");
+		// adjust up and down
+		await token.adjust(txid, alice.address, bob.address, quarterAmountToMint)
+
+		try {
+			await token.adjust(txid, bob.address, alice.address, quarterAmountToMint)
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert mismatch IDs"
+			)
+		}
+
+
 	});
 });
