@@ -15,7 +15,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		uint256 value;
 		bool finalized;
 	}
-	mapping (address => uint256) override _balances;
+
 	mapping (address => uint256) public override tokensLocked;
 	mapping (bytes32 => Transaction) public transactions;
 
