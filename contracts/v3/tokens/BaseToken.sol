@@ -89,7 +89,6 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 			uint256 castedAdjustmet = uint256(adjustment * -1);
 			_unlock(to, castedAdjustmet);
 			_transfer(to, from, castedAdjustmet);
-			_lock(from, castedAdjustmet);
 			// should we call finalize?
 			transaction.value = transaction.value.sub(castedAdjustmet);
 		}

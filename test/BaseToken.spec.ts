@@ -61,7 +61,9 @@ describe("Base Token Positive tests", function () {
 				"VM Exception while processing transaction: revert mismatch IDs"
 			)
 		}
-
+		const bobNewBalance = (Number(quarterAmountToMint) * 3).toString()
+		await checkAllBalances(assert, token, alice.address, [quarterAmountToMint, quarterAmountToMint, "0"])
+		await checkAllBalances(assert, token, bob.address, [bobNewBalance, "0", bobNewBalance])
 
 	});
 });

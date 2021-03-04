@@ -1,8 +1,6 @@
 export const checkAllBalances = async (assert: any, token: any, user: string, balances: Array<string>) => {
 	const balanceOfUserAfter = await token.totalBalanceOf(user);
-
 	const freeBalanceOfUserAfter = await token.freeBalanceOf(user);
-
 	const lockedBalanceOfUserAfter = await token.lockedBalanceOf(user);
 
 
