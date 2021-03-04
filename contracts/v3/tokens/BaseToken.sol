@@ -34,7 +34,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	}
 
 	function txidExists(address sender, address recipient) internal pure returns(bool) {
-		return sender == address(0) && recipient == address(0) ? false : true;
+		return sender != address(0) && recipient != address(0);
 	}
 
 	function totalBalanceOf(address account) public view override returns (uint) {

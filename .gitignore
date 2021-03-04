@@ -11,3 +11,4 @@ crytic-export
 .vscode
 *.sqlite
 artifacts
+cache
