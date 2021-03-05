@@ -4,7 +4,7 @@ import "@nomiclabs/hardhat-waffle";
 import { Contract, Signer } from "ethers";
 import { expect, assert } from "chai";
 import should from "should";
-import {checkAllBalances} from "./utils"
+import {checkAllBalances, checkStatusOfTx} from "./utils"
 
 describe("Base Token Positive tests", function () {
 	let token: any, alice: any, bob: any, owner: any;
@@ -40,11 +40,8 @@ describe("Base Token Positive tests", function () {
 
 		await token.send(txid, alice.address, bob.address, halfAmountToMint);
 		//TODO test events get fired
+		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint])
 
-		const statusOfTx = await token.statusOf(txid);
-		assert.equal(statusOfTx.exists, true);
-		assert.equal(statusOfTx.finalized, false);
-		assert.equal(statusOfTx.amount.toString(), halfAmountToMint);
 
 		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
 		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint])
@@ -53,7 +50,7 @@ describe("Base Token Positive tests", function () {
 		await token.adjust(txid, alice.address, bob.address, quarterAmountToMint)
 
 		try {
-			await token.adjust(txid, bob.address, alice.address, quarterAmountToMint)
+			await token.adjust(txid, alice.address, owner.address, quarterAmountToMint)
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
@@ -62,8 +59,51 @@ describe("Base Token Positive tests", function () {
 			)
 		}
 		const bobNewBalance = (Number(quarterAmountToMint) * 3).toString()
+		await checkStatusOfTx(assert, token, txid, [true, false, bobNewBalance])
 		await checkAllBalances(assert, token, alice.address, [quarterAmountToMint, quarterAmountToMint, "0"])
 		await checkAllBalances(assert, token, bob.address, [bobNewBalance, "0", bobNewBalance])
+
+
+		await token.adjust(txid, alice.address, bob.address, "-"+quarterAmountToMint)
+
+		try {
+			await token.adjust(txid, owner.address, bob.address, quarterAmountToMint)
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert mismatch IDs"
+			)
+		}
+
+		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
+		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint])
+		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint])
+
+		try {
+			await token.finalize(txid, owner.address, bob.address)
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert address mismatch"
+			)
+		}
+
+		try {
+			await token.finalize(txid, alice.address, owner.address)
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert address mismatch"
+			)
+		}
+
+		await token.finalize(txid, alice.address, bob.address)
+		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
+		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, halfAmountToMint, "0"])
+		await checkStatusOfTx(assert, token, txid, [true, true, halfAmountToMint])
 
 	});
 });

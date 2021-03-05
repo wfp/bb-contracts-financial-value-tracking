@@ -3,6 +3,7 @@ pragma solidity >=0.6.0 <0.8.0;
 import "./ERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";
+import "hardhat/console.sol";
 import "./IBaseToken.sol";
 
 contract BaseToken is IBaseToken, ERC20, Ownable {
@@ -76,7 +77,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 
 
 	function adjust(bytes32 txid, address from, address to, int256 adjustment) external onlyOwner override returns (bool) {
-		Transaction memory transaction = transactions[txid];
+		Transaction storage transaction = transactions[txid];
 		require(txidExists(transaction.sender, transaction.recipient), "txid doesn't exists");
 		require(transaction.sender == from && transaction.recipient == to && !transaction.finalized, "mismatch IDs");
 		if (adjustment >= 0) {
@@ -97,9 +98,10 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	}
 
 	function finalize(bytes32 txid, address sender, address recipient) external onlyOwner override returns (uint256) {
-		Transaction memory transaction = transactions[txid];
+		Transaction storage transaction = transactions[txid];
 		require(txidExists(transaction.sender, transaction.recipient), "txid doesn't exists");
 		require(sender == transaction.sender && recipient == transaction.recipient, "address mismatch");
+		require(!transaction.finalized, "tx already finalized");
 		transaction.finalized = true;
 		_unlock(recipient, transaction.value);
 		emit Finalized(txid, sender, recipient, transaction.value);
