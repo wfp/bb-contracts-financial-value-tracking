@@ -39,7 +39,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/ens/contracts/ENS.sol": {
-      "lastModificationDate": 1614781389858,
+      "lastModificationDate": 1614948709764,
       "contentHash": "a476e06d19d7eb4169ac1804abffe1fe",
       "sourceName": "@ensdomains/ens/contracts/ENS.sol",
       "solcConfig": {
@@ -110,7 +110,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/access/AccessControl.sol": {
-      "lastModificationDate": 1614777453369,
+      "lastModificationDate": 1614948710046,
       "contentHash": "54eb0b53c109558e8312811342e95bf0",
       "sourceName": "@openzeppelin/contracts/access/AccessControl.sol",
       "solcConfig": {
@@ -148,7 +148,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/utils/EnumerableSet.sol": {
-      "lastModificationDate": 1614777453375,
+      "lastModificationDate": 1614948710060,
       "contentHash": "db7b1afdb2c204e1e52100b79f0c847e",
       "sourceName": "@openzeppelin/contracts/utils/EnumerableSet.sol",
       "solcConfig": {
@@ -182,7 +182,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/utils/Address.sol": {
-      "lastModificationDate": 1614777453374,
+      "lastModificationDate": 1614948710059,
       "contentHash": "7aa46886ff5abe7515496208a5e2ce5a",
       "sourceName": "@openzeppelin/contracts/utils/Address.sol",
       "solcConfig": {
@@ -216,7 +216,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/utils/Context.sol": {
-      "lastModificationDate": 1614777453374,
+      "lastModificationDate": 1614948710059,
       "contentHash": "2adbd82f6d055a4751566d4671512b03",
       "sourceName": "@openzeppelin/contracts/utils/Context.sol",
       "solcConfig": {
@@ -291,7 +291,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/ens/contracts/ENSRegistry.sol": {
-      "lastModificationDate": 1614781389895,
+      "lastModificationDate": 1614948709764,
       "contentHash": "5321d8dc7409bc68b946695148e4ed3e",
       "sourceName": "@ensdomains/ens/contracts/ENSRegistry.sol",
       "solcConfig": {
@@ -327,7 +327,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/AddrResolver.sol": {
-      "lastModificationDate": 1614781389896,
+      "lastModificationDate": 1614948713401,
       "contentHash": "ae4a79182ed98e543bc4188c83f4c4b4",
       "sourceName": "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol",
       "solcConfig": {
@@ -404,7 +404,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/ResolverBase.sol": {
-      "lastModificationDate": 1614781389858,
+      "lastModificationDate": 1614948709663,
       "contentHash": "cd23d5fda145e26490784607584f4f4f",
       "sourceName": "@ensdomains/resolvers/contracts/ResolverBase.sol",
       "solcConfig": {
@@ -438,7 +438,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol": {
-      "lastModificationDate": 1614781389896,
+      "lastModificationDate": 1614948713401,
       "contentHash": "6faf0c4658585841ca02aa24625d9919",
       "sourceName": "@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol",
       "solcConfig": {
@@ -475,7 +475,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/NameResolver.sol": {
-      "lastModificationDate": 1614781389896,
+      "lastModificationDate": 1614948713401,
       "contentHash": "16e55098aeb28a3ae7d5a1e1c4edee13",
       "sourceName": "@ensdomains/resolvers/contracts/profiles/NameResolver.sol",
       "solcConfig": {
@@ -511,7 +511,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@ensdomains/resolvers/contracts/profiles/TextResolver.sol": {
-      "lastModificationDate": 1614781389896,
+      "lastModificationDate": 1614948713401,
       "contentHash": "a77df14cae30e0118388aeefc3a583b7",
       "sourceName": "@ensdomains/resolvers/contracts/profiles/TextResolver.sol",
       "solcConfig": {
@@ -583,7 +583,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/access/Ownable.sol": {
-      "lastModificationDate": 1614777453369,
+      "lastModificationDate": 1614948710046,
       "contentHash": "6748815a5b45c4aeeda56819f41190e0",
       "sourceName": "@openzeppelin/contracts/access/Ownable.sol",
       "solcConfig": {
@@ -619,8 +619,8 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/tokens/BaseToken.sol": {
-      "lastModificationDate": 1614780099474,
-      "contentHash": "ca00c26725dd4e86e42d292e8ec7603b",
+      "lastModificationDate": 1614941860589,
+      "contentHash": "50c4d2808bd4bcf200a6e1f9c9733652",
       "sourceName": "contracts/v3/tokens/BaseToken.sol",
       "solcConfig": {
         "version": "0.7.4",
@@ -645,9 +645,10 @@
         }
       },
       "imports": [
-        "@openzeppelin/contracts/token/ERC20/ERC20.sol",
+        "./ERC20.sol",
         "@openzeppelin/contracts/access/Ownable.sol",
         "@openzeppelin/contracts/math/SafeMath.sol",
+        "hardhat/console.sol",
         "./IBaseToken.sol"
       ],
       "versionPragmas": [
@@ -657,10 +658,10 @@
         "BaseToken"
       ]
     },
-    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/token/ERC20/ERC20.sol": {
-      "lastModificationDate": 1614777456775,
-      "contentHash": "8065b340476f61365c076897199425f1",
-      "sourceName": "@openzeppelin/contracts/token/ERC20/ERC20.sol",
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/tokens/ERC20.sol": {
+      "lastModificationDate": 1614865291920,
+      "contentHash": "f303f2e56d71f69bdeaef29a476623cb",
+      "sourceName": "contracts/v3/tokens/ERC20.sol",
       "solcConfig": {
         "version": "0.7.4",
         "settings": {
@@ -684,9 +685,9 @@
         }
       },
       "imports": [
-        "../../utils/Context.sol",
-        "./IERC20.sol",
-        "../../math/SafeMath.sol"
+        "@openzeppelin/contracts/utils/Context.sol",
+        "@openzeppelin/contracts/token/ERC20/IERC20.sol",
+        "@openzeppelin/contracts/math/SafeMath.sol"
       ],
       "versionPragmas": [
         ">=0.6.0 <0.8.0"
@@ -696,7 +697,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/math/SafeMath.sol": {
-      "lastModificationDate": 1614777453373,
+      "lastModificationDate": 1614948710052,
       "contentHash": "e03e12206057e809eb76c5f681170c32",
       "sourceName": "@openzeppelin/contracts/math/SafeMath.sol",
       "solcConfig": {
@@ -727,6 +728,40 @@
       ],
       "artifacts": [
         "SafeMath"
+      ]
+    },
+    "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/hardhat/console.sol": {
+      "lastModificationDate": 1614948708212,
+      "contentHash": "cc4777addd464ea56fa35b1c45df0591",
+      "sourceName": "hardhat/console.sol",
+      "solcConfig": {
+        "version": "0.7.4",
+        "settings": {
+          "optimizer": {
+            "enabled": false,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.4.22 <0.9.0"
+      ],
+      "artifacts": [
+        "console"
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/contracts/v3/tokens/IBaseToken.sol": {
@@ -766,7 +801,7 @@
       ]
     },
     "/Users/jesseabramowitz/Desktop/parity/BB-Smartcontracts/node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol": {
-      "lastModificationDate": 1614777456776,
+      "lastModificationDate": 1614948713498,
       "contentHash": "e0a41531d159d3a32f84b7a3ecf9fabb",
       "sourceName": "@openzeppelin/contracts/token/ERC20/IERC20.sol",
       "solcConfig": {
