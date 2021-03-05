@@ -11,4 +11,5 @@ crytic-export
 .vscode
 *.sqlite
 artifacts
-cache
+solidity-files-chache.json
+coverage.json
