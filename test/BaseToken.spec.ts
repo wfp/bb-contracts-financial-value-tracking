@@ -4,7 +4,7 @@ import "@nomiclabs/hardhat-waffle";
 import { Contract, Signer } from "ethers";
 import { expect, assert } from "chai";
 import should from "should";
-import {checkAllBalances, checkStatusOfTx} from "./utils"
+import { checkAllBalances, checkStatusOfTx } from "./utils";
 
 describe("Base Token Positive tests", function () {
 	let token: any, alice: any, bob: any, owner: any;
@@ -18,6 +18,11 @@ describe("Base Token Positive tests", function () {
 		token = await Token.deploy("test", "test");
 		await token.deployed();
 	});
+	it("should return organization", async function () {
+		const organization = await token.organization();
+		assert.equal(organization, owner.address);
+	});
+
 	it("should mint then burn", async function () {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
 		await token.mint(alice.address, amountToMint);
@@ -32,78 +37,189 @@ describe("Base Token Positive tests", function () {
 		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
 	});
 
-	it.only("should mint then send then adjust then finalize", async function () {
+	it("should mint then send then adjust then finalize", async function () {
 		const txid = "0x7465737400000000000000000000000000000000000000000000000000000000";
 		// mint and send
 
 		await token.mint(alice.address, amountToMint);
 
 		await token.send(txid, alice.address, bob.address, halfAmountToMint);
+
+		try {
+			await token.send(txid, alice.address, owner.address, quarterAmountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert txid exists");
+		}
 		//TODO test events get fired
-		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint])
+		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint]);
 
-
-		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
-		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint])
+		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
+		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint]);
 
 		// adjust up and down
-		await token.adjust(txid, alice.address, bob.address, quarterAmountToMint)
+		await token.adjust(txid, alice.address, bob.address, quarterAmountToMint);
 
 		try {
-			await token.adjust(txid, alice.address, owner.address, quarterAmountToMint)
+			await token.adjust(txid, alice.address, owner.address, quarterAmountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert incorrect tx assumption");
+		}
+		const bobNewBalance = (Number(quarterAmountToMint) * 3).toString();
+		await checkStatusOfTx(assert, token, txid, [true, false, bobNewBalance]);
+		await checkAllBalances(assert, token, alice.address, [quarterAmountToMint, quarterAmountToMint, "0"]);
+		await checkAllBalances(assert, token, bob.address, [bobNewBalance, "0", bobNewBalance]);
+
+		await token.adjust(txid, alice.address, bob.address, "-" + quarterAmountToMint);
+
+		try {
+			await token.adjust(txid, owner.address, bob.address, quarterAmountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert incorrect tx assumption");
+		}
+
+		try {
+			await token.adjust(txid, alice.address, bob.address, (Number(halfAmountToMint) * 2).toString());
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
 				e.message,
-				"VM Exception while processing transaction: revert mismatch IDs"
-			)
+				"VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance",
+			);
 		}
-		const bobNewBalance = (Number(quarterAmountToMint) * 3).toString()
-		await checkStatusOfTx(assert, token, txid, [true, false, bobNewBalance])
-		await checkAllBalances(assert, token, alice.address, [quarterAmountToMint, quarterAmountToMint, "0"])
-		await checkAllBalances(assert, token, bob.address, [bobNewBalance, "0", bobNewBalance])
 
-
-		await token.adjust(txid, alice.address, bob.address, "-"+quarterAmountToMint)
+		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
+		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint]);
+		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint]);
 
 		try {
-			await token.adjust(txid, owner.address, bob.address, quarterAmountToMint)
+			await token.finalize(txid, owner.address, bob.address);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert address mismatch");
+		}
+
+		try {
+			await token.finalize(txid, alice.address, owner.address);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert address mismatch");
+		}
+
+		await token.finalize(txid, alice.address, bob.address);
+		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
+		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, halfAmountToMint, "0"]);
+		await checkStatusOfTx(assert, token, txid, [true, true, halfAmountToMint]);
+
+		try {
+			await token.finalize(txid, alice.address, bob.address);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert tx already finalized");
+		}
+
+		try {
+			await token.adjust(txid, alice.address, bob.address, "1");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert incorrect tx assumption");
+		}
+	});
+});
+
+describe("Base Token Negative tests", function () {
+	let token: any, alice: any, bob: any, owner: any;
+	const txid = "0x7465737400000000000000000000000000000000000000000000000000000000";
+
+	beforeEach(async () => {
+		[owner, alice, bob] = await ethers.getSigners();
+		const Token = await ethers.getContractFactory("BaseToken");
+		token = await Token.deploy("test", "test");
+		await token.deployed();
+	});
+	it("should return a non existing tx id", async function () {
+		await checkStatusOfTx(assert, token, txid, [false, false, "0"]);
+	});
+	it("should fail to transfer more than owned", async function () {
+		try {
+			await token.send(txid, alice.address, bob.address, "1");
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
 				e.message,
-				"VM Exception while processing transaction: revert mismatch IDs"
-			)
+				"VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance",
+			);
 		}
-
-		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
-		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint])
-		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint])
-
+	});
+	it("should fail to adjust a non existing txid", async function () {
 		try {
-			await token.finalize(txid, owner.address, bob.address)
+			await token.adjust(txid, alice.address, bob.address, "1");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert txid doesn't exists");
+		}
+	});
+	it("should fail to finalize a non existing txid", async function () {
+		try {
+			await token.finalize(txid, alice.address, bob.address);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert txid doesn't exists");
+		}
+	});
+	it("should fail finalize adjust mint burn from non owner", async function () {
+		try {
+			await token.connect(alice).finalize(txid, alice.address, bob.address);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
 				e.message,
-				"VM Exception while processing transaction: revert address mismatch"
-			)
+				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
+			);
 		}
-
 		try {
-			await token.finalize(txid, alice.address, owner.address)
+			await token.connect(alice).adjust(txid, alice.address, bob.address, "1");
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
 				e.message,
-				"VM Exception while processing transaction: revert address mismatch"
-			)
+				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
+			);
+		}
+		try {
+			await token.connect(alice).mint(alice.address, "1");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
+			);
+		}
+		try {
+			await token.connect(alice).burn(alice.address, "1");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
+			);
+		}
+	});
+	it("should fail transfer and transfer from", async function () {
+		try {
+			await token.transfer(alice.address, "1");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert disabled");
 		}
 
-		await token.finalize(txid, alice.address, bob.address)
-		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"])
-		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, halfAmountToMint, "0"])
-		await checkStatusOfTx(assert, token, txid, [true, true, halfAmountToMint])
-
+		try {
+			await token.transferFrom(alice.address, bob.address, "1");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert disabled");
+		}
 	});
 });

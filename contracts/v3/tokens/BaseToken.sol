@@ -79,7 +79,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 	function adjust(bytes32 txid, address from, address to, int256 adjustment) external onlyOwner override returns (bool) {
 		Transaction storage transaction = transactions[txid];
 		require(txidExists(transaction.sender, transaction.recipient), "txid doesn't exists");
-		require(transaction.sender == from && transaction.recipient == to && !transaction.finalized, "mismatch IDs");
+		require(transaction.sender == from && transaction.recipient == to && !transaction.finalized, "incorrect tx assumption");
 		if (adjustment >= 0) {
 			uint256 castedAdjustmet = uint256(adjustment);
 			_transfer(from, to, castedAdjustmet);
