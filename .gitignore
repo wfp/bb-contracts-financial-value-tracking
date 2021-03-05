@@ -13,3 +13,4 @@ crytic-export
 artifacts
 solidity-files-chache.json
 coverage.json
+cache
