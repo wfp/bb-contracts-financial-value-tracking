@@ -3,12 +3,14 @@ pragma solidity >=0.6.0 <0.8.0;
 import "./ERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";
+import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "hardhat/console.sol";
 import "./IBaseToken.sol";
 
 contract BaseToken is IBaseToken, ERC20, Ownable {
 
 	using SafeMath for uint256;
+	using SignedSafeMath for int256;
 
 	struct Transaction {
 		address sender;
@@ -16,6 +18,18 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		uint256 value;
 		bool finalized;
 	}
+	// TODO first pass at accounting not done
+	struct Accounting {
+		mapping(bytes32 => uint256) minted;
+  		mapping(bytes32 => uint256) burned;
+  		mapping(bytes32 => int256) balances;
+  		uint256 totalMinted;
+  		uint256 totalBurned;
+	}
+
+	Accounting public accounting;
+
+	bytes32 constant addressType = "btest"; // TODO remove
 
 	mapping (address => uint256) public override tokensLocked;
 	mapping (bytes32 => Transaction) public transactions;
@@ -104,18 +118,32 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 		require(!transaction.finalized, "tx already finalized");
 		transaction.finalized = true;
 		_unlock(recipient, transaction.value);
+
+		accounting.balances[addressType] = accounting.balances[addressType].add(int256(transaction.value)); // address type of reciever
+		accounting.balances[addressType] = accounting.balances[addressType].sub(int256(transaction.value)); // address type of sender
+
 		emit Finalized(txid, sender, recipient, transaction.value);
 		return transaction.value;
 	}
 
     function mint(address account, uint256 amount) external onlyOwner override returns (bool) {
 		_mint(account, amount);
+
+		accounting.totalMinted = accounting.totalMinted.add(amount);
+		accounting.minted[addressType] = accounting.minted[addressType].add(amount);
+		accounting.balances[addressType] = accounting.balances[addressType].add(int256(amount));
+
 		emit Minted(account, amount);
 		return true;
 	}
 
 	function burn(address account, uint256 amount) external onlyOwner override returns (bool) {
 		_burn(account, amount);
+
+		accounting.totalBurned = accounting.totalBurned.add(amount);
+		accounting.burned[addressType] = accounting.burned[addressType].add(amount);
+		accounting.balances[addressType] = accounting.balances[addressType].sub(int256(amount));
+
 		emit Burned(account, amount);
 		return true;
 	}
