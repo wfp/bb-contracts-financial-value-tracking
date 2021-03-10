@@ -29,7 +29,7 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 
 	Accounting public accounting;
 
-	bytes32 constant addressType = "btest"; // TODO remove
+	bytes32 constant public addressType = "btest"; // TODO remove
 
 	mapping (address => uint256) public override tokensLocked;
 	mapping (bytes32 => Transaction) public transactions;
@@ -153,6 +153,19 @@ contract BaseToken is IBaseToken, ERC20, Ownable {
 
 	function transferFrom(address _from, address _to, uint256 _value) public override(ERC20, IERC20) returns (bool success) {
 		revert("disabled");
+	}
+
+
+	function totalMintedForAccountType(bytes32 accountType) public view returns(uint256) {
+		return accounting.minted[accountType];
+	}
+
+	function totalBurnedForAccountType(bytes32 accountType) public view returns(uint256) {
+		return accounting.burned[accountType];
+	}
+
+	function totalBalanceForAccountType(bytes32 accountType) public view returns(int256) {
+		return accounting.balances[accountType];
 	}
 
 }

@@ -7,7 +7,7 @@ import { solidity } from "ethereum-waffle";
 chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
-import { checkAllBalances, checkStatusOfTx } from "./utils";
+import { checkAllBalances, checkStatusOfTx, checkTotalAccounting } from "./utils";
 
 describe("Base Token Positive tests", function () {
 	let token: any, alice: any, bob: any, owner: any;
@@ -28,16 +28,33 @@ describe("Base Token Positive tests", function () {
 
 	it("should mint then burn", async function () {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
-		await expect(token.mint(alice.address, amountToMint)).to.emit(token, "Minted").withArgs(alice.address, amountToMint);
+		await expect(token.mint(alice.address, amountToMint))
+			.to.emit(token, "Minted")
+			.withArgs(alice.address, amountToMint);
 		const balanceOfAliceAfter = await token.balanceOf(alice.address);
-
+		await checkTotalAccounting(assert, token, {
+			totalMinted: amountToMint,
+			totalBurned: "0",
+			accountMinted: amountToMint,
+			accountBurned: "0",
+			accountBalances: amountToMint,
+		});
 		assert.equal(balanceOfAliceBefore.toString(), "0", "alice should have no tokens to start");
 		assert.equal(balanceOfAliceAfter.toString(), amountToMint, "alice should have gotten minted");
 
-		await expect(token.burn(alice.address, amountToMint)).to.emit(token, "Burned").withArgs(alice.address, amountToMint);
+		await expect(token.burn(alice.address, amountToMint))
+			.to.emit(token, "Burned")
+			.withArgs(alice.address, amountToMint);
 		const balanceOfAliceAfterBurn = await token.balanceOf(alice.address);
 
 		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
+		await checkTotalAccounting(assert, token, {
+			totalMinted: amountToMint,
+			totalBurned: amountToMint,
+			accountMinted: amountToMint,
+			accountBurned: amountToMint,
+			accountBalances: "0",
+		});
 	});
 
 	it("should mint then send then adjust then finalize", async function () {
@@ -46,7 +63,9 @@ describe("Base Token Positive tests", function () {
 
 		await token.mint(alice.address, amountToMint);
 
-		await expect(token.send(txid, alice.address, bob.address, halfAmountToMint)).to.emit(token, "Sent").withArgs(alice.address, bob.address, txid, halfAmountToMint);
+		await expect(token.send(txid, alice.address, bob.address, halfAmountToMint))
+			.to.emit(token, "Sent")
+			.withArgs(alice.address, bob.address, txid, halfAmountToMint);
 
 		try {
 			await token.send(txid, alice.address, owner.address, quarterAmountToMint);
@@ -61,7 +80,9 @@ describe("Base Token Positive tests", function () {
 		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint]);
 
 		// adjust up and down
-		await expect(token.adjust(txid, alice.address, bob.address, quarterAmountToMint)).to.emit(token, "Adjusted").withArgs(alice.address, bob.address, txid, quarterAmountToMint);
+		await expect(token.adjust(txid, alice.address, bob.address, quarterAmountToMint))
+			.to.emit(token, "Adjusted")
+			.withArgs(alice.address, bob.address, txid, quarterAmountToMint);
 
 		try {
 			await token.adjust(txid, alice.address, owner.address, quarterAmountToMint);
@@ -111,12 +132,20 @@ describe("Base Token Positive tests", function () {
 			assert.equal(e.message, "VM Exception while processing transaction: revert address mismatch");
 		}
 
-		await expect(token.finalize(txid, alice.address, bob.address)).to.emit(token, "Finalized").withArgs(txid, alice.address, bob.address, halfAmountToMint);
+		await expect(token.finalize(txid, alice.address, bob.address))
+			.to.emit(token, "Finalized")
+			.withArgs(txid, alice.address, bob.address, halfAmountToMint);
 
 		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
 		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, halfAmountToMint, "0"]);
 		await checkStatusOfTx(assert, token, txid, [true, true, halfAmountToMint]);
-
+		await checkTotalAccounting(assert, token, {
+			totalMinted: amountToMint,
+			totalBurned: "0",
+			accountMinted: amountToMint,
+			accountBurned: "0",
+			accountBalances: amountToMint,
+		});
 		try {
 			await token.finalize(txid, alice.address, bob.address);
 			should.fail("no error was thrown when it should have been", "");
