@@ -1,9 +1,7 @@
 import chai from "chai";
-import { ethers, waffle } from "hardhat";
+import { ethers, waffle, artifacts } from "hardhat";
 import "@nomiclabs/hardhat-ethers";
 import "@nomiclabs/hardhat-waffle";
-import { Contract, Signer } from "ethers";
-import { solidity } from "ethereum-waffle";
 chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
@@ -17,8 +15,8 @@ describe("Base Token Positive tests", function () {
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
-		const Token = await ethers.getContractFactory("BaseToken");
-		token = await Token.deploy("test", "test");
+		const Token = await artifacts.readArtifact("BaseToken");
+		token = await waffle.deployContract(owner, Token, ["test", "test"]);
 		await token.deployed();
 	});
 	it("should return organization", async function () {
