@@ -1,7 +1,10 @@
-import { ethers } from "hardhat";
+import chai from "chai";
+import { ethers, waffle } from "hardhat";
 import "@nomiclabs/hardhat-ethers";
 import "@nomiclabs/hardhat-waffle";
 import { Contract, Signer } from "ethers";
+import { solidity } from "ethereum-waffle";
+chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
 import { checkAllBalances, checkStatusOfTx } from "./utils";
@@ -25,13 +28,13 @@ describe("Base Token Positive tests", function () {
 
 	it("should mint then burn", async function () {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
-		await token.mint(alice.address, amountToMint);
+		await expect(token.mint(alice.address, amountToMint)).to.emit(token, "Minted").withArgs(alice.address, amountToMint);
 		const balanceOfAliceAfter = await token.balanceOf(alice.address);
 
 		assert.equal(balanceOfAliceBefore.toString(), "0", "alice should have no tokens to start");
 		assert.equal(balanceOfAliceAfter.toString(), amountToMint, "alice should have gotten minted");
 
-		await token.burn(alice.address, amountToMint);
+		await expect(token.burn(alice.address, amountToMint)).to.emit(token, "Burned").withArgs(alice.address, amountToMint);
 		const balanceOfAliceAfterBurn = await token.balanceOf(alice.address);
 
 		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
@@ -43,7 +46,7 @@ describe("Base Token Positive tests", function () {
 
 		await token.mint(alice.address, amountToMint);
 
-		await token.send(txid, alice.address, bob.address, halfAmountToMint);
+		await expect(token.send(txid, alice.address, bob.address, halfAmountToMint)).to.emit(token, "Sent").withArgs(alice.address, bob.address, txid, halfAmountToMint);
 
 		try {
 			await token.send(txid, alice.address, owner.address, quarterAmountToMint);
@@ -58,7 +61,7 @@ describe("Base Token Positive tests", function () {
 		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint]);
 
 		// adjust up and down
-		await token.adjust(txid, alice.address, bob.address, quarterAmountToMint);
+		await expect(token.adjust(txid, alice.address, bob.address, quarterAmountToMint)).to.emit(token, "Adjusted").withArgs(alice.address, bob.address, txid, quarterAmountToMint);
 
 		try {
 			await token.adjust(txid, alice.address, owner.address, quarterAmountToMint);
@@ -108,7 +111,8 @@ describe("Base Token Positive tests", function () {
 			assert.equal(e.message, "VM Exception while processing transaction: revert address mismatch");
 		}
 
-		await token.finalize(txid, alice.address, bob.address);
+		await expect(token.finalize(txid, alice.address, bob.address)).to.emit(token, "Finalized").withArgs(txid, alice.address, bob.address, halfAmountToMint);
+
 		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
 		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, halfAmountToMint, "0"]);
 		await checkStatusOfTx(assert, token, txid, [true, true, halfAmountToMint]);
