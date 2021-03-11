@@ -10,3 +10,7 @@ mcore_*
 crytic-export
 .vscode
 *.sqlite
+artifacts
+solidity-files-chache.json
+coverage.json
+cache
