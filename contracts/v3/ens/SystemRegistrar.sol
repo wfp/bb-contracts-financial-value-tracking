@@ -39,8 +39,9 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_;
 	}
 
-	modifier isAccountAuthorised() {
-		require(this.accessControl().hasRole(SUPER_ADMIN_ROLE, msg.sender) || this.accessControl().hasRole(USER_ADMIN, msg.sender), "SystemRegistry: not authorised");
+	modifier isUserAdmin() {
+		SystemAccessControl accessContol = this.accessControl();
+		require(accessContol.hasRole(SUPER_ADMIN_ROLE, msg.sender) || accessContol.hasRole(USER_ADMIN, msg.sender), "SystemRegistry: not authorised");
 		_;
 	}
 
@@ -49,14 +50,14 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 		// Create a new RestrictedResolver for the `contracts` domain
 		RestrictedResolver contractsResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
-		RestrictedResolver accountsResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
+		RestrictedResolver accountsResolver = new RestrictedResolver(this, USER_ADMIN);
 		RestrictedResolver organizationResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
 
 		ens.setSubnodeRecord(0x0, CONTRACTS_LABEL, address(this), address(contractsResolver), 0);
 		ens.setSubnodeRecord(0x0, ACCOUNTS_LABEL, address(this), address(accountsResolver), 0);
 		ens.setSubnodeRecord(0x0, ORGANIZATION_LABEL, address(this), address(organizationResolver), 0);
 
-		_registerNode(ACCESS_CONTROL_LABEL, _accessControl, CONTRACTS_NODE);
+		_registerAddress(ACCESS_CONTROL_LABEL, _accessControl, CONTRACTS_NODE);
 	}
 
 	/**
@@ -65,8 +66,8 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @param label The hash of the label specifying the subnode.
      * @param accountAddress The address of the contract to register.
      */
-    function registerAccount(bytes32 label, address accountAddress) public override isAccountAuthorised {
-		_registerNode(label, accountAddress, ACCOUNTS_NODE);
+    function registerAccount(bytes32 label, address accountAddress) public override isUserAdmin {
+		_registerAddress(label, accountAddress, ACCOUNTS_NODE);
 	}
 
 	/**
@@ -76,7 +77,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @param organizationAddress The address of the contract to register.
      */
     function registerOrganization(bytes32 label, address organizationAddress) public override isAuthorised {
-		_registerNode(label, organizationAddress, ORGANIZATION_NODE);
+		_registerAddress(label, organizationAddress, ORGANIZATION_NODE);
 	}
 
 	/**
@@ -86,7 +87,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @param contractAddress The address of the contract to register.
      */
     function registerContract(bytes32 label, address contractAddress) public override isAuthorised {
-		_registerNode(label, contractAddress, CONTRACTS_NODE);
+		_registerAddress(label, contractAddress, CONTRACTS_NODE);
 	}
 
 	/**
@@ -113,7 +114,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		return SystemAccessControl(acAddress);
 	}
 
-    function _registerNode(bytes32 label, address targetAddress, bytes32 node) internal {
+    function _registerAddress(bytes32 label, address targetAddress, bytes32 node) internal {
 		// Query the Resolver for the `contracts` domain
 		RestrictedResolver resolver = RestrictedResolver(ens.resolver(node));
 		// Add a new record for the given label
