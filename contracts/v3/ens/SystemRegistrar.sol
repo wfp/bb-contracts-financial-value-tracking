@@ -16,11 +16,19 @@ import "./ISystemRegistrar.sol";
 contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
+	// namehash("accounts")
+	bytes32 public constant ACCOUNTS_NODE = 0x54fc5d92432e436d536d6cca7ffb80f19a849af5ebbf741048cecb17cd11c3e3;
+	// namehash("org")
+	bytes32 public constant ORGANIZATION_NODE = 0xa191b3258591469a2def6d7c4d6134b24408f9642d8b1da3530d1d668083070e;
 	// namehash("access-control.contracts")
 	bytes32 public constant ACCESS_CONTROL_NODE = 0x9487981f759f184cea1a85d55b7e4d713b1f5b481d9896e45e12b9b66d68a4d6;
 
 	// keccak256("contracts")
 	bytes32 public constant CONTRACTS_LABEL = 0x2c3fc6f0fbafda851ab189a57d8b6d637fc05d74783bfd979a60cc05d3b6729b;
+	// keccak256("accounts")
+	bytes32 public constant ACCOUNTS_LABEL = 0xb49548895969266b36b5540e07e2b69e5614838308c612e83939ae632bef5424;
+	// keccak256("org")
+	bytes32 public constant ORGANIZATION_LABEL = 0x5768f996d53a8ccd5c92503083fe22a3e05791d56896c81d7c0713c3c42e5dee;
 	// keccak256("access-control")
 	bytes32 public constant ACCESS_CONTROL_LABEL = 0x64617ee3c6a0361a9a8223334a8f2dacd3fe2087125e4536dd1d8f73178934e8;
 
@@ -31,14 +39,44 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_;
 	}
 
+	modifier isAccountAuthorised() {
+		require(this.accessControl().hasRole(SUPER_ADMIN_ROLE, msg.sender) || this.accessControl().hasRole(USER_ADMIN, msg.sender), "SystemRegistry: not authorised");
+		_;
+	}
+
 	constructor(address _accessControl) {
 		ens = new ENSRegistry();
 
 		// Create a new RestrictedResolver for the `contracts` domain
 		RestrictedResolver contractsResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
-		ens.setSubnodeRecord(0x0, CONTRACTS_LABEL, address(this), address(contractsResolver), 0);
+		RestrictedResolver accountsResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
+		RestrictedResolver organizationResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
 
-		_registerContract(ACCESS_CONTROL_LABEL, _accessControl);
+		ens.setSubnodeRecord(0x0, CONTRACTS_LABEL, address(this), address(contractsResolver), 0);
+		ens.setSubnodeRecord(0x0, ACCOUNTS_LABEL, address(this), address(accountsResolver), 0);
+		ens.setSubnodeRecord(0x0, ORGANIZATION_LABEL, address(this), address(organizationResolver), 0);
+
+		_registerNode(ACCESS_CONTROL_LABEL, _accessControl, CONTRACTS_NODE);
+	}
+
+	/**
+     * @dev Register a contract at the specified address with the specified label
+	 * The contract address will be available at `label.contracts`
+     * @param label The hash of the label specifying the subnode.
+     * @param accountAddress The address of the contract to register.
+     */
+    function registerAccount(bytes32 label, address accountAddress) public override isAccountAuthorised {
+		_registerNode(label, accountAddress, ACCOUNTS_NODE);
+	}
+
+	/**
+     * @dev Register a contract at the specified address with the specified label
+	 * The contract address will be available at `label.contracts`
+     * @param label The hash of the label specifying the subnode.
+     * @param organizationAddress The address of the contract to register.
+     */
+    function registerOrganization(bytes32 label, address organizationAddress) public override isAuthorised {
+		_registerNode(label, organizationAddress, ORGANIZATION_NODE);
 	}
 
 	/**
@@ -48,7 +86,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @param contractAddress The address of the contract to register.
      */
     function registerContract(bytes32 label, address contractAddress) public override isAuthorised {
-		_registerContract(label, contractAddress);
+		_registerNode(label, contractAddress, CONTRACTS_NODE);
 	}
 
 	/**
@@ -75,13 +113,13 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		return SystemAccessControl(acAddress);
 	}
 
-    function _registerContract(bytes32 label, address contractAddress) internal {
+    function _registerNode(bytes32 label, address targetAddress, bytes32 node) internal {
 		// Query the Resolver for the `contracts` domain
-		RestrictedResolver contractsResolver = RestrictedResolver(ens.resolver(CONTRACTS_NODE));
+		RestrictedResolver resolver = RestrictedResolver(ens.resolver(node));
 		// Add a new record for the given label
-		ens.setSubnodeRecord(CONTRACTS_NODE, label, address(this), address(contractsResolver), 0);
+		ens.setSubnodeRecord(node, label, address(this), address(resolver), 0);
 		// Set the contract address in the resolver
-		bytes32 contractNode = keccak256(abi.encodePacked(CONTRACTS_NODE, label));
-		contractsResolver.setAddr(contractNode, contractAddress);
+		bytes32 addressNode = keccak256(abi.encodePacked(node, label));
+		resolver.setAddr(addressNode, targetAddress);
 	}
 }

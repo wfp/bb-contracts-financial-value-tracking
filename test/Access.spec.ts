@@ -20,7 +20,7 @@ describe("Access", function () {
 	});
 
 
-	it.only("should setup access properly", async function () {
+	it("should setup access properly", async function () {
 		const superAdmin = await access.SUPER_ADMIN_ROLE()
 		const userAdmin = await access.USER_ADMIN()
 
