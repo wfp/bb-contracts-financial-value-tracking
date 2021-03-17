@@ -29,14 +29,14 @@ interface ISystemRegistrar {
 	// Only SUPER_ADMIN accounts can call this method
     function registerContract(bytes32 label, address contractAddress) external;
 
-	// // Registers the given account's label (hash of id for example) at the specified address, w/ the specified
-	// // role (as bytes32, so a hash)
-	// // Will be resolved at `[account_id].accounts`, eg. `b1239.accounts`
-	// // Only USER_ADMIN || SUPER_ADMIN accounts can call this method
-    // function registerAccount(bytes32 label, address accountAddress, bytes32 role) external;
+	// Registers the given account's label (hash of id for example) at the specified address, w/ the specified
+	// role (as bytes32, so a hash)
+	// Will be resolved at `[account_id].accounts`, eg. `b1239.accounts`
+	// Only USER_ADMIN || SUPER_ADMIN accounts can call this method
+    function registerAccount(bytes32 label, address accountAddress) external;
 
-	// // Registers the given ogranization's label (hash of the id for example) at the specified address
-	// // Will be resolved at `[account_id].org`, eg. `wfp.org`
-	// // Only SUPER_ADMIN accounts can call this method
-    // function registerOrganization(bytes32 label, address orgAddress) external;
+	// Registers the given ogranization's label (hash of the id for example) at the specified address
+	// Will be resolved at `[account_id].org`, eg. `wfp.org`
+	// Only SUPER_ADMIN accounts can call this method
+    function registerOrganization(bytes32 label, address orgAddress) external;
 }
