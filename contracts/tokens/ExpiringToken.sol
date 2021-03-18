@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: BSD-2
+pragma solidity >=0.7.0 <0.8.0;
+
+import "./BaseToken.sol";
+import "../interfaces/IExpiringToken.sol";
+
+
+contract ExpiringToken is IExpiringToken, BaseToken {
+	uint256 internal _validFrom;
+	uint256 internal _validUntil;
+
+	constructor(string memory _name, string memory _symbol, address _org, uint256 validFrom, uint256 validUntil) BaseToken(_name, _symbol, _org) {
+		_updateValidity(validFrom, validUntil);
+	}
+
+	function validity() public view override returns (uint256 validFrom, uint256 validUntil) {
+		return (_validFrom, _validUntil);
+	}
+
+	function isValid() public view override returns (bool) {
+		return _validFrom <= block.timestamp && block.timestamp <= _validUntil;
+	}
+
+	function updateValidity(uint256 validFrom, uint256 validUntil) public override onlyOrgAdmin {
+		_updateValidity(validFrom, validUntil);
+	}
+
+	/**
+	 * @dev Using the _beforeTokenTransfer hook to ensure the token is currently valid if
+	 * it's a standard transfer (not a mint nor burn)
+	 */
+    function _beforeTokenTransfer(address from, address to, uint256 amount) internal override {
+		if (from != address(0x0) && to != address(0x0)) {
+			require(isValid(), "ExpiringToken: token is not valid");
+		}
+		super._beforeTokenTransfer(from, to, amount);
+	}
+
+	/**
+	 * @dev Update the validity dates, checking that they are correct, and
+	 * emitting an {UpdatedValidity} event
+	 */
+	function _updateValidity(uint256 validFrom, uint256 validUntil) internal {
+		require(validFrom > 0, "ExpiringToken: valid from is invalid");
+		require(validUntil > validFrom, "ExpiringToken: valid until is too early");
+
+		_validFrom = validFrom;
+		_validUntil = validUntil;
+
+		emit UpdatedValidity(validFrom, validUntil);
+	}
+}

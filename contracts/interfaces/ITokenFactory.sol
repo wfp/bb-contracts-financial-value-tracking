@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: BSD-2
+pragma solidity >=0.7.0 <0.8.0;
+
+/**
+ * The Token Factory interface
+ * This contract should be used to create new token contracts of specific types.
+ * This contract *must* be registered at `token-factory.contracts` on the SystemRegistrar
+ * Initially, 2 tokens type will be available:
+ *     - Expiring Tokens: tokens with a start and end date, enabling transfers only between
+ *       those 2 dates
+ *     - Perpetual Tokens: tokens without a start or end date
+ */
+interface ITokenFactory {
+	/**
+	 * @dev Emitted when a new ExpiringToken is created
+	 */
+	event ExpiringTokenCreated(address indexed organization, address indexed token, string symbol, uint256 validFrom, uint256 validUntil);
+
+	/**
+	 * @dev Emitted when a new PerpetualToken is created
+	 */
+	event PerpetualTokenCreated(address indexed organization, address indexed token, string symbol);
+
+	/**
+	 * @dev Creates a new token contract, with a start and end date. Outside of this date range, no transfers will be allowed.
+	 * Note that token mint and burn will still be available.
+	 *
+     * Requirements:
+     * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
+	 */
+	function createExpiringToken(string calldata name, string calldata symbol, address organization, uint256 validFrom, uint256 validUntil)
+		external;
+
+	/**
+	 * @dev Creates a new token contract, without any time limit.
+	 *
+     * Requirements:
+     * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
+	 */
+	function createPerpetualToken(string calldata name, string calldata symbol, address organization)
+		external;
+}
