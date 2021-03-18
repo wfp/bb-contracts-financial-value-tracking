@@ -21,7 +21,10 @@
     "lint:ts": "tsc --noEmit --skipLibCheck",
     "test": "hardhat test",
     "compile": "hardhat compile",
-    "coverage": "hardhat coverage --solcoverjs ./.solcover.js --temp artifacts --testfiles \"./test/**/*.ts\""
+    "coverage": "hardhat coverage --solcoverjs ./.solcover.js --temp artifacts --testfiles \"./test/**/*.ts\"",
+    "ganache": "ganache-cli -l 10000000 -m 'rude whale hole auto coral avocado tone student retire foam sound pretty'",
+    "deploy": "ts-node ./scripts/ensDemo/deploy",
+    "ensDemo": "ts-node ./scripts/ensDemo/demo-ens-integration"
   },
   "author": "Parity Team <admin@parity.io>",
   "license": "ISC",
@@ -52,7 +55,7 @@
     "typechain": "4.0.1",
     "typeorm": "^0.2.31",
     "typescript": "^4.1.3",
-    "web3": "^1.3.0",
+    "web3": "^1.3.4",
     "web3-core": "^1.3.0",
     "web3-core-helpers": "^1.3.0",
     "web3-eth-contract": "^1.3.0",
