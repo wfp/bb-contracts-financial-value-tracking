@@ -91,6 +91,15 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	/**
+     * @dev Returns the address of the give node
+     * @param node The specified node.
+     * @return The associated address.
+     */
+	function resolver(bytes32 node) external virtual view returns (address) {
+		return ens.resolver(node);
+	}
+
+	/**
      * @dev Returns the current SystemAccessControl contract
      * @return The SystemAccessControl address.
      */
