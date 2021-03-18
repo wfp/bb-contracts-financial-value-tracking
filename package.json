@@ -22,7 +22,7 @@
     "test": "hardhat test",
     "compile": "hardhat compile",
     "coverage": "hardhat coverage --solcoverjs ./.solcover.js --temp artifacts --testfiles \"./test/**/*.ts\"",
-    "ganache": "ganache-cli -l 10000000 -m 'rude whale hole auto coral avocado tone student retire foam sound pretty'",
+    "ganache": "ganache-cli -l 10000000  --blockTime 15 -m 'rude whale hole auto coral avocado tone student retire foam sound pretty'",
     "deploy": "ts-node ./scripts/ensDemo/deploy",
     "ensDemo": "ts-node ./scripts/ensDemo/demo-ens-integration"
   },
