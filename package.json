@@ -8,7 +8,7 @@
     "force-bds-full-migration": "truffle migrate --network bds --reset",
     "build": "$npm_execpath run build:contracts && $npm_execpath run build:docs && $npm_execpath run build:types",
     "build:contracts": "truffle compile --all",
-    "build:docs": "solidity-docgen -e 'contracts/v1'",
+    "build:docs": "solidity-docgen --solc-module solc-0.7",
     "build:types": "$npm_execpath run generate:errors && $npm_execpath run generate:truffle && $npm_execpath run generate:web3",
     "clean": "rm -rf build coverage cryptic-export",
     "coverage:clean": "npx istanbul report --include coverage.json text > coverage.txt && rm -f coverage.json",
@@ -88,6 +88,7 @@
     "hardhat-gas-reporter": "^1.0.4",
     "istanbul": "^0.4.5",
     "prettier": "^2.2.1",
+    "solc-0.7": "npm:solc@^0.7.0",
     "solidity-coverage": "^0.7.16",
     "solidity-docgen": "^0.5.6",
     "web3-provider-engine": "^16.0.1"
