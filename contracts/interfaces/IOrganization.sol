@@ -8,37 +8,15 @@ pragma solidity >=0.7.0 <0.8.0;
  * It is in same way a partial implementation of the ERC1155
  */
 interface IOrganization {
-	enum TransactionStatus {
-		Unknown,
-		Pending,
-		Reversed,
-		Finalized
-	}
-
     /**
      * @dev Emitted when `values` tokens of token type `id`s are transferred from `from` to `to`.
      */
     event Transfer(address indexed from, address indexed to, bytes32 indexed txid, bytes32 category);
 
     /**
-     * @dev Emitted when the `txid` is reversed: funds are unlock for `to` and sent back to `from`
-     */
-    event Reversed(address indexed from, address indexed to, bytes32 indexed txid);
-
-    /**
-     * @dev Emitted when the `txid` is replayed: funds are sent from `from` to `to` and locked
-     */
-    event Replayed(address indexed from, address indexed to, bytes32 indexed txid);
-
-    /**
      * @dev Emitted when adjustments are performed on the given `txid` for the given `adjustment` amount
      */
     event Adjusted(address indexed from, address indexed to, bytes32 indexed txid, int256 adjustment);
-
-    /**
-     * @dev Emitted when the `txid` is marked as finalized, and tokens are unlockedf for the `to` account
-     */
-	event Finalized(address indexed from, address indexed to, bytes32 indexed txid);
 
     /**
      * @dev Emitted `amount` tokens are swapped from `tokenFrom` to `tokenTo` for `account`
@@ -137,11 +115,10 @@ interface IOrganization {
     function balanceOf(address account, address[] calldata tokens) external view returns (uint256[] memory);
 
 	/**
-	 * @dev Returns the current transaction data, including the status, the adjustments, tokens (immutable) and amounts (immutable)
+	 * @dev Returns the current transaction data, including the overall value
+	 * and the adjustments
 	 */
-	function getTransaction(bytes32 txid)
-		external view
-		returns(TransactionStatus status, int256 adjustments, bytes32 accountsHash, address[] memory tokens, uint256[] memory amounts);
+	function getTransaction(bytes32 txid) external view returns(uint256 value, int256 adjustments);
 
 	/**
      * @dev Transfer tokens (if they are valid) from the `msg.sender` account to the `to` recipient account.
@@ -156,28 +133,6 @@ interface IOrganization {
     function transfer(bytes32 txid, bytes32 category, address to, address[] calldata tokens, uint256[] calldata amounts) external;
 
 	/**
-     * @dev Reverse a pending transaction, sending tokens back to the initial sender, by first unlocking tokens
-	 * at the initial recipient account
-     *
-     * Emits a {Reversed} event.
-     *
-     * Requirements:
-	 * - `txid` must correspond to a pending transaction, from `from` to `to`
-     */
-	function reverse(bytes32 txid, address from, address to) external;
-
-	/**
-     * @dev Replay a reversed transaction, sending tokens back to the initial recipient, locking tokens
-	 * at the initial recipient account after the transfer. This can be used if a `reverse` was done by mistake.
-     *
-     * Emits a {Replayed} event.
-     *
-     * Requirements:
-	 * - `txid` must correspond to a reversed transaction, from `from` to `to`
-     */
-	function replay(bytes32 txid, address from, address to) external;
-
-	/**
 	 * @dev Adjust a finalized transaction by sending `amount` tokens between the `from` and `to` account
 	 * depending on the sign of `amount` (negative means token are sent back to the initial sender).
 	 * Tokens must be `free` in the account of the spender.
@@ -190,17 +145,6 @@ interface IOrganization {
 	 * - `from` or `to` account must have enough balance in each token to perform the adjustment
 	 */
 	function adjust(bytes32 txid, address from, address to, address token, int256 amount) external;
-
-	/**
-     * @dev Finalize a pending transaction, by unlocking tokens at the recipient account.
-     *
-     * Emits a {Finalized} event.
-     *
-     * Requirements:
-     * - the caller must have the `ORG_ADMIN_ROLE`.
-	 * - `txid` must correspond to a pending transaction, from `from` to `to`
-     */
-	function finalize(bytes32 txid, address from, address to) external;
 
 	/**
      * @dev Swap the specified `amount` of tokens for the `account` from `tokenFrom`

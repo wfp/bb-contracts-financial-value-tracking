@@ -21,7 +21,7 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 		return _validFrom <= block.timestamp && block.timestamp <= _validUntil;
 	}
 
-	function updateValidity(uint256 validFrom, uint256 validUntil) public override onlyOrgAdmin {
+	function updateValidity(uint256 validFrom, uint256 validUntil) public override onlyAdmin {
 		_updateValidity(validFrom, validUntil);
 	}
 

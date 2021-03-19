@@ -6,6 +6,7 @@ import "@openzeppelin/contracts/math/SafeMath.sol";
 import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
+import "@openzeppelin/contracts/utils/SafeCast.sol";
 
 import "./interfaces/IBaseToken.sol";
 import "./interfaces/IOrganization.sol";
@@ -13,21 +14,15 @@ import "./interfaces/IOrganization.sol";
 
 contract Organization is IOrganization, Pausable, AccessControl {
 	using SafeMath for uint256;
+	using SafeMath for uint128;
 	using SignedSafeMath for int256;
+	using SafeCast for uint256;
 
-	// @todo This could be more efficient, needing only 2 storage slots for a single-token
-	// transfer:
-	// 		- 1st slot : (status | accounts[0:16] | tokens_count)
-	// 		- 2nd slot : (amount as uint96 | token_address)[100] (set length to 100 so it doesn't need to write the length)
 	struct Transaction {
-		// Stores the transaction status
-		TransactionStatus status;
 		// Hash of `from | to` that *must* be checked when operating on this transaction
-		bytes32 accounts;
-		// List of valid tokens at the time of the transction
-		address[] tokens;
-		// List of amounts taken from each valid tokens (could be 0)
-		uint256[] amounts;
+		bytes16 accounts;
+		// Sum of all the amounts transfered, which is the overall transaction value
+		uint128 value;
 		// Sum of all adjustments after finalization
 		int256 adjustments;
 	}
@@ -69,13 +64,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	modifier onlyValidTransaction(bytes32 txid, address from, address to) {
-		require(_transactions[txid].accounts != bytes32(0x0), "Organization: unknown transaction");
+		require(_transactions[txid].accounts != bytes16(0x0), "Organization: unknown transaction");
 		require(_transactions[txid].accounts == _getTransactionHash(from, to), "Organization: invalid transaction accounts");
-		_;
-	}
-
-	modifier onlyWithStatus(bytes32 txid, TransactionStatus expectedStatus, string memory errorMsg) {
-		require(_transactions[txid].status == expectedStatus, errorMsg);
 		_;
 	}
 
@@ -157,93 +147,33 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return balances;
 	}
 
-	function getTransaction(bytes32 txid)
-		public view override
-		returns(TransactionStatus status, int256 adjustments, bytes32 accountsHash, address[] memory tokens, uint256[] memory amounts)
-	{
+	function getTransaction(bytes32 txid) public view override returns(uint256 value, int256 adjustments) {
 		Transaction memory tr = _transactions[txid];
-		return (tr.status, tr.adjustments, tr.accounts, tr.tokens, tr.amounts);
+		return (tr.value, tr.adjustments);
 	}
 
     function transfer(bytes32 txid, bytes32 category, address to, address[] memory tokens, uint256[] memory amounts)
 		public override
 		onlyValidTokens(tokens)
-		onlyWithStatus(txid, TransactionStatus.Unknown, "Organization: transaction already known")
 	{
+		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
+		uint256 value = 0;
 		for (uint256 i = 0; i < tokens.length; i += 1) {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account
 			IBaseToken(token).send(msg.sender, to, amount);
-			IBaseToken(token).lock(to, amount);
+			value = uint256(value).add(amount);
 		}
 
 		_transactions[txid] = Transaction({
-			status: TransactionStatus.Pending,
-			tokens: tokens,
-			amounts: amounts,
 			accounts: _getTransactionHash(msg.sender, to),
+			value: value.toUint128(),
 			adjustments: 0
 		});
     	emit Transfer(msg.sender, to, txid, category);
-	}
-
-	function reverse(bytes32 txid, address from, address to)
-		public override
-		onlyAdmin
-		onlyValidTransaction(txid, from, to)
-		onlyWithStatus(txid, TransactionStatus.Pending, "Organization: transaction not pending")
-	{
-		Transaction storage tr = _transactions[txid];
-		for (uint256 i = 0; i < tr.tokens.length; i += 1) {
-			uint256 amount = tr.amounts[i];
-			address token = tr.tokens[i];
-			// Unlock tokens at the recipient account and send them back to the initial sender
-			IBaseToken(token).unlock(to, amount);
-			IBaseToken(token).send(to, from, amount);
-		}
-		// Set the transaction status
-		tr.status = TransactionStatus.Reversed;
-		emit Reversed(from, to, txid);
-	}
-
-	function replay(bytes32 txid, address from, address to)
-		public override
-		onlyAdmin
-		onlyValidTransaction(txid, from, to)
-		onlyWithStatus(txid, TransactionStatus.Reversed, "Organization: transaction not reversed")
-	{
-		Transaction storage tr = _transactions[txid];
-		for (uint256 i = 0; i < tr.tokens.length; i += 1) {
-			uint256 amount = tr.amounts[i];
-			address token = tr.tokens[i];
-			// Send tokens again from the sender to the recipient, and lock the amount (same as with `transfer`)
-			IBaseToken(token).send(from, to, amount);
-			IBaseToken(token).lock(to, amount);
-		}
-		// Set the transaction status
-		tr.status = TransactionStatus.Pending;
-		emit Replayed(from, to, txid);
-	}
-
-	function finalize(bytes32 txid, address from, address to)
-		public override
-		onlyAdmin
-		onlyValidTransaction(txid, from, to)
-		onlyWithStatus(txid, TransactionStatus.Pending, "Organization: transaction not pending")
-	{
-		Transaction storage tr = _transactions[txid];
-		for (uint256 i = 0; i < tr.tokens.length; i += 1) {
-			uint256 amount = tr.amounts[i];
-			address token = tr.tokens[i];
-			// Unlock tokens for the recipient
-			IBaseToken(token).unlock(to, amount);
-		}
-		// Set the transaction status
-		tr.status = TransactionStatus.Finalized;
-    	emit Finalized(from, to, txid);
 	}
 
 	function adjust(bytes32 txid, address from, address to, address token, int256 amount)
@@ -251,7 +181,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		onlyAdmin
 		onlyValidToken(token)
 		onlyValidTransaction(txid, from, to)
-		onlyWithStatus(txid, TransactionStatus.Finalized, "Organization: transaction not finalized")
 	{
 		if (amount >= 0) {
 			IBaseToken(token).send(from, to, uint256(amount));
@@ -331,8 +260,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** INTERNAL METHODS ***************/
 	/************************************************/
 
-	function _getTransactionHash(address from, address to) internal pure returns (bytes32) {
-		return keccak256(abi.encodePacked(from, to));
+	function _getTransactionHash(address from, address to) internal pure returns (bytes16) {
+		return bytes16(keccak256(abi.encodePacked(from, to)));
 	}
 
 	/**
