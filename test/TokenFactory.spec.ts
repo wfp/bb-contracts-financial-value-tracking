@@ -7,6 +7,7 @@ import { expect, assert } from "chai";
 import should from "should";
 import { checkAllBalances, checkTotalAccounting, increaseTime } from "./utils";
 import abi from "../artifacts/contracts/tokens/ExpiringToken.sol/ExpiringToken.json"
+
 describe("Base Token Positive tests", function () {
 	let factory: any, alice: any, bob: any, owner: any, org: any, block: any;
 	const oneDay = 86400;
@@ -41,7 +42,9 @@ describe("Base Token Positive tests", function () {
 		const tokenAddress = decoder.decode(["address"], receipt.logs[1].topics[2]);
 		const token = new ethers.Contract(tokenAddress[0], abi.abi, ethers.provider)
 		const organization = await token.organization()
+		const isValid = await token.isValid()
 		assert.equal(organization, org.address)
+		assert.equal(isValid, true)
 		expect(await factory.createExpiringToken("test", "test", org.address, block.timestamp, block.timestamp + oneDay)).to.emit(factory, "ExpiringTokenCreated")
 	})
 	it("should fail to deploy perp token from non admin", async function () {
