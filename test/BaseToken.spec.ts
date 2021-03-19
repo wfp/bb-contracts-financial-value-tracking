@@ -27,16 +27,16 @@ describe("Base Token Positive tests", function () {
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
 		await org.authorizeTransfer(role, role)
 	});
-	it.only("should return organization", async function () {
+	it("should return organization", async function () {
 		const organization = await token.organization();
 		assert.equal(organization, org.address);
 	});
-	it.only("should get decimals", async function () {
+	it("should get decimals", async function () {
 		const decimals = await token.decimals();
 		assert.equal(decimals.toString(), "2");
 	});
 
-	it.only("should mint then burn", async function () {
+	it("should mint then burn", async function () {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
 		await expect(token.mint(alice.address, amountToMint))
 			.to.emit(token, "Minted")
@@ -67,7 +67,7 @@ describe("Base Token Positive tests", function () {
 		});
 	});
 
-	it.only("should mint then send", async function () {
+	it("should mint then send", async function () {
 		await token.mint(alice.address, amountToMint);
 
 		await expect(token.send(alice.address, bob.address, halfAmountToMint))
@@ -100,7 +100,7 @@ describe("Base Token Negative tests", function () {
 		await token.deployed();
 	});
 
-	it.only("should fail to transfer more than owned", async function () {
+	it("should fail to transfer more than owned", async function () {
 		const adminRole = await org.ORG_ADMIN_ROLE()
 		await org.grantRole(adminRole, owner.address)
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
@@ -133,7 +133,7 @@ describe("Base Token Negative tests", function () {
 			);
 		}
 	});
-	it.only("should fail transfer and transfer from", async function () {
+	it("should fail transfer and transfer from", async function () {
 		try {
 			await token.transfer(alice.address, "1");
 			should.fail("no error was thrown when it should have been", "");

@@ -23,3 +23,8 @@ export const checkTotalAccounting = async(assert: any, token: any, org: any, add
 	assert.equal(accountingFor[2].toString(), accounting.accountBalances)
 
 }
+
+export const increaseTime = (ethers: any, time: number) => {
+	ethers.provider.send("evm_increaseTime", [time])
+	ethers.provider.send("evm_mine")
+}

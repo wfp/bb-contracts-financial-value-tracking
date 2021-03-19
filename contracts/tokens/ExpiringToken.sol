@@ -41,7 +41,6 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 	 * emitting an {UpdatedValidity} event
 	 */
 	function _updateValidity(uint256 validFrom, uint256 validUntil) internal {
-		require(validFrom > 0, "ExpiringToken: valid from is invalid");
 		require(validUntil > validFrom, "ExpiringToken: valid until is too early");
 
 		_validFrom = validFrom;
