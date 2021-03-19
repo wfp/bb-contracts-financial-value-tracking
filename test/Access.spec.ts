@@ -5,8 +5,6 @@ import "@nomiclabs/hardhat-waffle";
 chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
-import { checkAllBalances, checkStatusOfTx, checkTotalAccounting } from "./utils";
-import { access } from "fs-extra";
 
 describe("Access", function () {
 	let ens: any, alice: any, bob: any, owner: any, access: any
