@@ -93,7 +93,7 @@ describe("Base Token Positive tests", function () {
 		assert.equal(isValidUpdate, true);
 		await token.connect(alice).transfer(owner.address, amountToMint);
 	});
-	it("should update validity", async function () {
+	it.only("should update validity", async function () {
 		await expect(token.updateValidity(block.timestamp + oneDay, block.timestamp + oneDay + oneDay))
 			.to.emit(token, "UpdatedValidity")
 			.withArgs(block.timestamp + oneDay, block.timestamp + oneDay + oneDay);
@@ -107,6 +107,16 @@ describe("Base Token Positive tests", function () {
 			assert.equal(
 				e.message,
 				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
+			);
+		}
+
+		try {
+			await token.updateValidity(0, block.timestamp + oneDay + oneDay);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ExpiringToken: valid from is invalid",
 			);
 		}
 
