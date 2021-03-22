@@ -82,4 +82,17 @@ contract ProxyWallet {
 		emit Executed(to, data);
 		return ret;
 	}
+
+
+	/**
+	 * @dev returns the authorization of organization and account
+	 */
+	function isAuthorized(address organization, address account)
+		public
+		view
+		returns(bool)
+	{
+		return _authorizations[organization][account];
+	}
+
 }

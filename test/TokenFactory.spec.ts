@@ -8,7 +8,7 @@ import should from "should";
 import { checkAllBalances, checkTotalAccounting, increaseTime } from "./utils";
 import abi from "../artifacts/contracts/tokens/ExpiringToken.sol/ExpiringToken.json"
 
-describe("Base Token Positive tests", function () {
+describe("Token Factory", function () {
 	let factory: any, alice: any, bob: any, owner: any, org: any, block: any;
 	const oneDay = 86400;
 	const decoder = new ethers.utils.AbiCoder();
