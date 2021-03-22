@@ -29,7 +29,7 @@ describe("Proxy Wallet", function () {
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
 	});
-	it.only("should authorize then revoke", async function () {
+	it("should authorize then revoke", async function () {
 		expect(await wallet.authorize(org.address, owner.address))
 			.to.emit(wallet, "Authorized")
 			.withArgs(org.address, owner.address);
@@ -45,7 +45,7 @@ describe("Proxy Wallet", function () {
 		assert.equal(isAuthorized, false);
 	});
 
-	it.only("should forward call", async function () {
+	it("should forward call", async function () {
 		const txid = "0x0000000000000000000000000000000000000000000000000000000000000001";
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		await wallet.authorize(org.address, owner.address);
@@ -65,5 +65,58 @@ describe("Proxy Wallet", function () {
 			.withArgs(org.address, calldata);
 		const balanceOfAlice = await token.balanceOf(alice.address);
 		assert.equal(balanceOfAlice.toString(), amountToMint);
+	});
+	it("should fail to authorize from non admin", async function () {
+		try {
+			await wallet.connect(alice).authorize(org.address, owner.address);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ProxyWallet: not an organization admin",
+			);
+		}
+	});
+	it("should fail to revoke from non admin", async function () {
+		try {
+			await wallet.connect(alice).revoke(org.address, owner.address);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ProxyWallet: not an organization admin",
+			);
+		}
+	});
+	it("should fail to execute from non admin", async function () {
+		try {
+			await wallet.connect(alice).execute(org.address, "0x00");
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ProxyWallet: sender unauthorized",
+			);
+		}
+	});
+	it("should execute then fail a call gracefully", async function () {
+		const txid = "0x0000000000000000000000000000000000000000000000000000000000000001";
+		await wallet.authorize(org.address, owner.address);
+		await token.mint(wallet.address, amountToMint);
+		const iface = new ethers.utils.Interface(ORG.abi);
+		const calldata = iface.encodeFunctionData("transfer", [
+			txid,
+			txid,
+			alice.address,
+			[token.address],
+			[amountToMint],
+		]);
+
+		try {
+			await wallet.execute(org.address, calldata);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
 	});
 });
