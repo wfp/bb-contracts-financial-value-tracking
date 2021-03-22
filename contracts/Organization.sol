@@ -244,7 +244,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
     function revokeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
-		_authorizedTransfers[fromRole][toRole] = true;
+		_authorizedTransfers[fromRole][toRole] = false;
 		emit RevokedTransfer(fromRole, toRole);
 	}
 

@@ -6,7 +6,6 @@ chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
 import { checkAllBalances, checkTotalAccounting, increaseTime } from "./utils";
-import abi from "../artifacts/contracts/tokens/ExpiringToken.sol/ExpiringToken.json";
 
 describe("Proxy Wallet", function () {
 	let wallet: any, alice: any, bob: any, owner: any, org: any, block: any, token: any, ORG: any;
