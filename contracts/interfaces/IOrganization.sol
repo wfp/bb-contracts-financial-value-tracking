@@ -11,7 +11,7 @@ interface IOrganization {
     /**
      * @dev Emitted when `values` tokens of token type `id`s are transferred from `from` to `to`.
      */
-    event Transfer(address indexed from, address indexed to, bytes32 indexed txid, bytes32 category);
+    event Transfer(address indexed from, address indexed to, bytes32 indexed txid, uint256 amount, bytes32 category);
 
     /**
      * @dev Emitted when adjustments are performed on the given `txid` for the given `adjustment` amount
@@ -21,7 +21,17 @@ interface IOrganization {
     /**
      * @dev Emitted `amount` tokens are swapped from `tokenFrom` to `tokenTo` for `account`
      */
-	event Swapped(address indexed account, address indexed tokenFrom, address indexed tokenTo, uint256 amount);
+	event Swapped(address indexed account, address indexed tokenFrom, address indexed tokenTo, uint256 amount, bytes32 category);
+
+	/**
+	 * @dev Emitted when new tokens are minted for the `token`, amounting to total `amount`
+	 */
+    event Minted(address indexed token, uint256 amount);
+
+	/**
+	 * @dev Emitted when tokens are burnt from the `token`, amounting to total `amount`
+	 */
+    event Burned(address indexed token, uint256 amount);
 
 	/**
 	 * @dev Emitted when a new `token` is registered.
@@ -115,10 +125,10 @@ interface IOrganization {
     function balanceOf(address account, address[] calldata tokens) external view returns (uint256[] memory);
 
 	/**
-	 * @dev Returns the current transaction data, including the overall value
+	 * @dev Returns the current transaction data, including the category, the overall value
 	 * and the adjustments
 	 */
-	function getTransaction(bytes32 txid) external view returns(uint256 value, int256 adjustments);
+	function getTransaction(bytes32 txid) external view returns(bytes32 category, uint256 value, int256 adjustments);
 
 	/**
      * @dev Transfer tokens (if they are valid) from the `msg.sender` account to the `to` recipient account.
@@ -149,13 +159,14 @@ interface IOrganization {
 	/**
      * @dev Swap the specified `amount` of tokens for the `account` from `tokenFrom`
 	 * to `tokenTo`, by burning `tokenFrom` tokens and minting `tokenTo` ones.
+	 * The 2 tokens *must* both have the given `category` marked as valid.
      *
      * Emits a {Swapped} event.
      *
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE`.
      */
-	function swap(address account, address tokenFrom, address tokenTo, uint256 amount) external;
+	function swap(address account, bytes32 category, address tokenFrom, address tokenTo, uint256 amount) external;
 
 	/**
 	 * @dev Batched version of mint. Mint new tokens

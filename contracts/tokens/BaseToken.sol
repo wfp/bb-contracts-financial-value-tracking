@@ -4,6 +4,7 @@ pragma solidity >=0.7.0 <0.8.0;
 import "@openzeppelin/contracts/math/SafeMath.sol";
 import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 
 import "../interfaces/IBaseToken.sol";
 import "../interfaces/IOrganization.sol";
@@ -13,11 +14,29 @@ contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
 	using SignedSafeMath for int256;
 
+	using EnumerableSet for EnumerableSet.Bytes32Set;
+
+	// Beneficiary Net Uploads
+	//       	=> minted[BENEF] - burned[BENEF]
+
+	// Beneficiary Net Expenditure
+	// 		=> (minted[BENEF] - burned[BENEF]) - balances[BENEF]
+
+	// Vendor Net Payements
+	// 		=> burned[VENDOR] - minted[VENDOR]
+
+	// Total Benef balances => balances[BENEF]
+	// Total Vendor balances => balances[VENDOR]
+	// Total WFP Liability => totalSupply
+	// 							== totalMinted - totalBurned
+	// 							== balances[BENEF] + balances[VENDOR]
+
 	/**
 	 * Holds accounting data for each account's role,
 	 * specified by the `bytes32` key
 	 */
 	struct Accounting {
+		// key (eg. `sha3("BENEFICIARIES")`)
 		mapping(bytes32 => uint256) minted;
   		mapping(bytes32 => uint256) burned;
   		mapping(bytes32 => int256) balances;
@@ -26,6 +45,9 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	Accounting private _accounting;
+
+	// A Set of the currently valid categories
+	EnumerableSet.Bytes32Set private _categories;
 
 	IOrganization private immutable _organization;
 
@@ -37,7 +59,8 @@ contract BaseToken is IBaseToken, ERC20 {
         _;
     }
 
-	constructor(string memory _name, string memory _symbol, address _org) ERC20(_name, _symbol) {
+	constructor(bytes32 _category, string memory _name, string memory _symbol, address _org) ERC20(_name, _symbol) {
+		_addCategory(_category);
 		_setupDecimals(2);
 		_organization = IOrganization(_org);
 	}
@@ -47,6 +70,24 @@ contract BaseToken is IBaseToken, ERC20 {
      */
 	function organization() public view override returns (address) {
 		return address(_organization);
+	}
+
+	/**
+     * @dev See {IBaseToken-categories}.
+	 */
+	function categories() public view override returns (bytes32[] memory) {
+		bytes32[] memory values = new bytes32[](_categories.length());
+		for (uint i = 0; i < values.length; i += 1) {
+			values[i] = _categories.at(i);
+		}
+		return values;
+	}
+
+	/**
+     * @dev See {IBaseToken-isValidCategory}.
+	 */
+	function isValidCategory(bytes32 category) public view override returns (bool) {
+		return _categories.contains(category);
 	}
 
     /**
@@ -64,17 +105,36 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
     /**
+     * @dev See {IERC20-transfer}.
+     */
+    function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
+		_isValidTransfer(msg.sender, recipient, amount);
+		return super.transfer(recipient, amount);
+	}
+
+    /**
+     * @dev See {IERC20-transferFrom}.
+     */
+    function transferFrom(address sender, address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
+		_isValidTransfer(sender, recipient, amount);
+		return super.transferFrom(sender, recipient, amount);
+	}
+
+    /**
      * @dev See {IBaseToken-send}.
      */
-	function send(address sender, address recipient, uint256 value) external onlyAdmin override returns (bool){
-		_transfer(sender, recipient, value);
+	function send(address sender, address recipient, uint256 amount, bool checkValidity) public onlyAdmin override returns (bool) {
+		if (checkValidity) {
+			_isValidTransfer(sender, recipient, amount);
+		}
+		_transfer(sender, recipient, amount);
 		return true;
 	}
 
     /**
      * @dev See {IBaseToken-mint}.
      */
-    function mint(address account, uint256 amount) external onlyAdmin override returns (bool) {
+    function mint(address account, uint256 amount) public onlyAdmin override returns (bool) {
 		_mint(account, amount);
 		emit Minted(account, amount);
 		return true;
@@ -83,10 +143,24 @@ contract BaseToken is IBaseToken, ERC20 {
     /**
      * @dev See {IBaseToken-burn}.
      */
-	function burn(address account, uint256 amount) external onlyAdmin override returns (bool) {
+	function burn(address account, uint256 amount) public onlyAdmin override returns (bool) {
 		_burn(account, amount);
 		emit Burned(account, amount);
 		return true;
+	}
+
+    /**
+     * @dev See {IBaseToken-addCategory}.
+     */
+	function addCategory(bytes32 category) public onlyAdmin override {
+		_addCategory(category);
+	}
+
+    /**
+     * @dev See {IBaseToken-removeCategory}.
+     */
+	function removeCategory(bytes32 category) public onlyAdmin override {
+		_removeCategory(category);
 	}
 
 	function _role(address _account) internal view returns (bytes32) {
@@ -105,11 +179,6 @@ contract BaseToken is IBaseToken, ERC20 {
 		bytes32 fromRole = _role(from);
 		bytes32 toRole = _role(to);
 
-		// Ensure that the transfer is authorized for standard transfers (ie. not mint or burn)
-		if (from != address(0x0) && to != address(0x0)) {
-			require(_organization.isTransferAuthorized(fromRole, toRole), "ERC20: transfer is not authorized");
-		}
-
 		if (from == address(0x0)) {
 			// Minting new tokens
 			_accounting.totalMinted = _accounting.totalMinted.add(amount);
@@ -125,6 +194,29 @@ contract BaseToken is IBaseToken, ERC20 {
 			_accounting.burned[fromRole] = _accounting.burned[fromRole].add(amount);
 		} else {
 			_accounting.balances[toRole] = _accounting.balances[toRole].add(int256(amount));
+		}
+	}
+
+    function _isValidTransfer(address from, address to, uint256 amount) internal virtual {
+		amount;
+		// Ensure that the transfer is authorized for standard transfers (ie. not mint or burn)
+		if (from != address(0x0) && to != address(0x0)) {
+			bytes32 fromRole = _role(from);
+			bytes32 toRole = _role(to);
+
+			require(_organization.isTransferAuthorized(fromRole, toRole), "ERC20: transfer is not authorized");
+		}
+	}
+
+	function _addCategory(bytes32 category) internal {
+		if (_categories.add(category)) {
+			emit AddedCategory(category);
+		}
+	}
+
+	function _removeCategory(bytes32 category) internal {
+		if (_categories.remove(category)) {
+			emit RemovedCategory(category);
 		}
 	}
 }

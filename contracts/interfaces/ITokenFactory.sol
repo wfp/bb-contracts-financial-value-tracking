@@ -14,29 +14,31 @@ interface ITokenFactory {
 	/**
 	 * @dev Emitted when a new ExpiringToken is created
 	 */
-	event ExpiringTokenCreated(address indexed organization, address indexed token, string symbol, uint256 validFrom, uint256 validUntil);
+	event ExpiringTokenCreated(address indexed organization, address indexed token, string symbol, bytes32 category, uint256 validFrom, uint256 validUntil);
 
 	/**
 	 * @dev Emitted when a new PerpetualToken is created
 	 */
-	event PerpetualTokenCreated(address indexed organization, address indexed token, string symbol);
+	event PerpetualTokenCreated(address indexed organization, address indexed token, string symbol, bytes32 category);
 
 	/**
 	 * @dev Creates a new token contract, with a start and end date. Outside of this date range, no transfers will be allowed.
 	 * Note that token mint and burn will still be available.
+	 * It also registers this token in the specified `organization` contract
 	 *
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 	 */
-	function createExpiringToken(string calldata name, string calldata symbol, address organization, uint256 validFrom, uint256 validUntil)
+	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, address organization, uint256 validFrom, uint256 validUntil)
 		external;
 
 	/**
 	 * @dev Creates a new token contract, without any time limit.
+	 * It also registers this token in the specified `organization` contract
 	 *
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 	 */
-	function createPerpetualToken(string calldata name, string calldata symbol, address organization)
+	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, address organization)
 		external;
 }
