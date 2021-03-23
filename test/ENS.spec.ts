@@ -5,18 +5,16 @@ import "@nomiclabs/hardhat-waffle";
 chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
+import abi from "../artifacts/contracts/SystemAccessControl.sol/SystemAccessControl.json"
 
 describe("ENS Positive tests", function () {
 	let ens: any, alice: any, bob: any, owner: any, access: any
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
-		const SystemAccessControl = await artifacts.readArtifact("SystemAccessControl")
-		access = await waffle.deployContract(owner, SystemAccessControl)
-		await access.deployed()
 
 		const ENS = await artifacts.readArtifact("SystemRegistrar");
-		ens = await waffle.deployContract(owner, ENS, [access.address]);
+		ens = await waffle.deployContract(owner, ENS, );
 		await ens.deployed();
 
 
@@ -24,7 +22,9 @@ describe("ENS Positive tests", function () {
 
 	it("should properly register Access Control", async function () {
 		const accessAddress = await ens.accessControl()
-		assert.equal(accessAddress, access.address)
+		const node = await ens.ACCESS_CONTROL_NODE()
+		const address = await ens.addr(node)
+		assert.equal(accessAddress, address)
 	})
 
 	it("should properly register a contract", async function () {
@@ -36,9 +36,9 @@ describe("ENS Positive tests", function () {
 	})
 
 	it("should properly register an account", async function () {
-		const testLabel = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test"))
-		await ens.registerAccount(testLabel, alice.address)
-		const name = ethers.utils.namehash("test.accounts")
+		const aliceLabel = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(alice.address))
+		await ens.registerAccount(alice.address, aliceLabel)
+		const name = ethers.utils.namehash(`${alice.address}.accounts`)
 		const address = await ens.addr(name)
 		assert.equal(address, alice.address)
 	})
@@ -58,13 +58,13 @@ describe("ENS negative tests ", function () {
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
-		const SystemAccessControl = await artifacts.readArtifact("SystemAccessControl")
-		access = await waffle.deployContract(owner, SystemAccessControl)
-		await access.deployed()
 
 		const ENS = await artifacts.readArtifact("SystemRegistrar");
-		ens = await waffle.deployContract(owner, ENS, [access.address]);
+		ens = await waffle.deployContract(owner, ENS);
 		await ens.deployed();
+
+		const accessAddress = await ens.accessControl()
+		access = new ethers.Contract(accessAddress, abi.abi, owner)
 	})
 
 	it("should fail to register a contract from a non super admin", async function () {
@@ -75,7 +75,7 @@ describe("ENS negative tests ", function () {
 		} catch (e) {
 			assert.equal(e.message, "VM Exception while processing transaction: revert SystemRegistry: not authorised");
 		}
-		const userAdmin = await access.USER_ADMIN()
+		const userAdmin = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("USER_ADMIN"))
 
 		await access.grantRole(userAdmin, alice.address)
 		try {
@@ -89,7 +89,7 @@ describe("ENS negative tests ", function () {
 	it("should fail to register an account from a non super admin", async function () {
 		const testLabel = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test"))
 		try {
-			await ens.connect(alice).registerAccount(testLabel, alice.address);
+			await ens.connect(alice).registerAccount(alice.address, testLabel);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(e.message, "VM Exception while processing transaction: revert SystemRegistry: not authorised");
@@ -97,7 +97,7 @@ describe("ENS negative tests ", function () {
 		const userAdmin = await access.USER_ADMIN()
 
 		await access.grantRole(userAdmin, alice.address)
-		await ens.connect(alice).registerAccount(testLabel, alice.address);
+		await ens.connect(alice).registerAccount(alice.address, testLabel);
 	})
 
 	it("should fail to register an organization from a non super admin", async function () {

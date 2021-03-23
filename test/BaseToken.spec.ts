@@ -15,16 +15,21 @@ describe("Base Token Positive tests", function () {
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
+		const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, ["test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [category, "test", "test", org.address]);
 		await token.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE()
 		await org.grantRole(adminRole, owner.address)
-		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
 		await org.authorizeTransfer(role, role)
 	});
 	it("should return organization", async function () {
@@ -70,12 +75,12 @@ describe("Base Token Positive tests", function () {
 	it("should mint then send", async function () {
 		await token.mint(alice.address, amountToMint);
 
-		await expect(token.send(alice.address, bob.address, halfAmountToMint))
+		await expect(token.send(alice.address, bob.address, halfAmountToMint, true))
 			.to.emit(token, "Transfer")
 			.withArgs(alice.address, bob.address, halfAmountToMint);
 
 		try {
-			await token.send(alice.address, owner.address, amountToMint);
+			await token.send(alice.address, owner.address, amountToMint, true);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance");
@@ -91,12 +96,18 @@ describe("Base Token Negative tests", function () {
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+
+		const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, ["test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [category, "test", "test", org.address]);
 		await token.deployed();
 	});
 
@@ -106,7 +117,7 @@ describe("Base Token Negative tests", function () {
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
 		await org.authorizeTransfer(role, role)
 		try {
-			await token.send(alice.address, bob.address, "1");
+			await token.send(alice.address, bob.address, "1", true);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
