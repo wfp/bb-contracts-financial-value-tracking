@@ -12,11 +12,18 @@ describe("Token Factory", function () {
 	let factory: any, alice: any, bob: any, owner: any, org: any, block: any;
 	const oneDay = 86400;
 	const decoder = new ethers.utils.AbiCoder();
+	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000001";
+	const tokenCategory2 = "0x0000000000000000000000000000000000000000000000000000000000000002";
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
 		const Factory = await artifacts.readArtifact("TokenFactory");
@@ -25,31 +32,33 @@ describe("Token Factory", function () {
 		await factory.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
+		await org.grantRole(adminRole, factory.address);
+
 	});
 	it("should deploy perp token", async function () {
-		const tx = await factory.createPerpetualToken("test", "test", org.address)
+		const tx = await factory.newPerpetualToken(tokenCategory, tokenCategory, "test", "test", org.address)
 		const receipt = await ethers.provider.getTransactionReceipt(tx.hash)
-		const tokenAddress = decoder.decode(["address"], receipt.logs[0].topics[2]);
+		const tokenAddress = decoder.decode(["address"], receipt.logs[2].topics[2]);
 		const token = new ethers.Contract(tokenAddress[0], abi.abi, ethers.provider)
 		const organization = await token.organization()
 		assert.equal(organization, org.address)
-		expect(await factory.createPerpetualToken("test", "test", org.address)).to.emit(factory, "PerpetualTokenCreated")
+		expect(await factory.newPerpetualToken(tokenCategory2, tokenCategory2, "test", "test", org.address)).to.emit(factory, "PerpetualTokenCreated")
 
 	})
 	it("should deploy expiring token", async function () {
-		const tx = await factory.createExpiringToken("test", "test", org.address, block.timestamp, block.timestamp + oneDay)
+		const tx = await factory.newExpiringToken(tokenCategory, tokenCategory, "test", "test", org.address, block.timestamp, block.timestamp + oneDay)
 		const receipt = await ethers.provider.getTransactionReceipt(tx.hash)
-		const tokenAddress = decoder.decode(["address"], receipt.logs[1].topics[2]);
+		const tokenAddress = decoder.decode(["address"], receipt.logs[3].topics[2]);
 		const token = new ethers.Contract(tokenAddress[0], abi.abi, ethers.provider)
 		const organization = await token.organization()
 		const isValid = await token.isValid()
 		assert.equal(organization, org.address)
 		assert.equal(isValid, true)
-		expect(await factory.createExpiringToken("test", "test", org.address, block.timestamp, block.timestamp + oneDay)).to.emit(factory, "ExpiringTokenCreated")
+		expect(await factory.newExpiringToken(tokenCategory2, tokenCategory2, "test", "test", org.address, block.timestamp, block.timestamp + oneDay)).to.emit(factory, "ExpiringTokenCreated")
 	})
 	it("should fail to deploy perp token from non admin", async function () {
 		try {
-			await factory.connect(alice).createPerpetualToken("test", "test", org.address);
+			await factory.connect(alice).newPerpetualToken(tokenCategory, tokenCategory, "test", "test", org.address);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
@@ -60,7 +69,7 @@ describe("Token Factory", function () {
 	})
 	it("should fail to deploy expiring token from non admin", async function () {
 		try {
-			await factory.connect(alice).createExpiringToken("test", "test", org.address, block.timestamp, block.timestamp + oneDay);
+			await factory.connect(alice).newExpiringToken(tokenCategory, tokenCategory, "test", "test", org.address, block.timestamp, block.timestamp + oneDay);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
