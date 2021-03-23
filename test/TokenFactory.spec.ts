@@ -7,6 +7,7 @@ import { expect, assert } from "chai";
 import should from "should";
 import { checkAllBalances, checkTotalAccounting, increaseTime } from "./utils";
 import abi from "../artifacts/contracts/tokens/ExpiringToken.sol/ExpiringToken.json"
+import factoryAbi from "../artifacts/contracts/TokenFactory.sol/TokenFactory.json"
 
 describe("Token Factory", function () {
 	let factory: any, alice: any, bob: any, owner: any, org: any, block: any;
@@ -25,14 +26,11 @@ describe("Token Factory", function () {
 		const ORG = await artifacts.readArtifact("Organization");
 		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
-
-		const Factory = await artifacts.readArtifact("TokenFactory");
+		const address = await ens.tokenFactory()
+		factory = new ethers.Contract(address, factoryAbi.abi, owner)
 		block = await ethers.provider.getBlock("latest");
-		factory = await waffle.deployContract(owner, Factory);
-		await factory.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
-		await org.grantRole(adminRole, factory.address);
 
 	});
 	it("should deploy perp token", async function () {

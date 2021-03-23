@@ -112,7 +112,7 @@ describe("organization - positive tests", function () {
 			.withArgs(alice.address, bob.address, txId, amountToMint, txId);
 
 		let tx = await org.getTransaction(txId);
-		assert.equal(tx[0].toString(), txId)
+		assert.equal(tx[0].toString(), txId);
 		assert.equal(tx[1].toString(), amountToMint);
 		assert.equal(tx[2].toString(), "0");
 
@@ -130,7 +130,7 @@ describe("organization - positive tests", function () {
 			.to.emit(org, "Adjusted")
 			.withArgs(alice.address, bob.address, txId, "-" + halfAmountToMint);
 		tx = await org.getTransaction(txId);
-		assert.equal(tx[0].toString(), txId)
+		assert.equal(tx[0].toString(), txId);
 		assert.equal(tx[1].toString(), amountToMint);
 		assert.equal(tx[2].toString(), "-" + halfAmountToMint);
 
@@ -138,7 +138,7 @@ describe("organization - positive tests", function () {
 			.to.emit(org, "Adjusted")
 			.withArgs(alice.address, bob.address, txId, halfAmountToMint);
 		tx = await org.getTransaction(txId);
-		assert.equal(tx[0].toString(), txId)
+		assert.equal(tx[0].toString(), txId);
 		assert.equal(tx[1].toString(), amountToMint);
 		assert.equal(tx[2].toString(), "0");
 	});
@@ -154,7 +154,7 @@ describe("organization - positive tests", function () {
 		let balanceOfAlice = await token2.balanceOf(alice.address);
 		assert.equal(balanceOfAlice.toString(), amountToMint);
 
-		await org.swap(alice.address, tokenId, token2.address, token.address, amountToMint)
+		await org.swap(alice.address, tokenId, token2.address, token.address, amountToMint);
 		balanceOfAlice = await token.balanceOf(alice.address);
 		assert.equal(balanceOfAlice.toString(), amountToMint);
 
@@ -176,12 +176,24 @@ describe("organization - positive tests", function () {
 			accountBalances: "0",
 		});
 	});
+	it("should pause and unpause", async function () {
+		await org.pause();
+		let pause = await org.paused();
+		assert.equal(pause, true);
+		await org.unpause();
+		pause = await org.paused();
+		assert.equal(pause, false);
+	});
 });
 
 describe("organization - negative tests", function () {
 	let token: any, alice: any, bob: any, owner: any, org: any, block: any;
 	const oneDay = 86400;
 	const decoder = new ethers.utils.AbiCoder();
+	const role = "0x0000000000000000000000000000000000000000000000000000000000000001";
+	const invalid = "0x0000000000000000000000000000000000000000000000000000000000000000";
+	const NULL_ADDRESS = `0x${"0".repeat(40)}`;
+	const amountToMint = "1000000000000000000";
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -194,7 +206,6 @@ describe("organization - negative tests", function () {
 		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
-		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		const Token = await artifacts.readArtifact("BaseToken");
 		token = await waffle.deployContract(owner, Token, [role, "test", "test", org.address]);
 		await token.deployed();
@@ -202,11 +213,221 @@ describe("organization - negative tests", function () {
 		await org.grantRole(adminRole, owner.address);
 		await org.authorizeTransfer(role, role);
 	});
-	it("should fail to register a token", async function () {});
-	it("should fail to transfer a token", async function () {});
-	it("should fail to swap a transfer", async function () {});
-	it("should fail to adjust a transfer", async function () {});
-	it("should fail to mint a token", async function () {});
-	it("should fail to burn a token", async function () {});
-	it("should fail all paused calls", async function () {});
+	it("should fail to register a token", async function () {
+		try {
+			await org.registerToken(NULL_ADDRESS, role);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: invalid token address",
+			);
+		}
+		try {
+			await org.registerToken(token.address, invalid);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: invalid token ID");
+		}
+		try {
+			await org.connect(alice).registerToken(token.address, role);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+		await org.registerToken(token.address, role);
+		try {
+			await org.registerToken(alice.address, role);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: token ID already registered",
+			);
+		}
+		try {
+			await org.registerToken(token.address, role);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: token already registered",
+			);
+		}
+	});
+	it("should fail to transfer a token", async function () {
+		await org.registerToken(token.address, role);
+		try {
+			await org.transfer(role, invalid, bob.address, [token.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: invalid category");
+		}
+		try {
+			await org.transfer(role, role, bob.address, [alice.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
+		try {
+			await org.transfer(role, role, bob.address, [token.address], [amountToMint, amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: tokens and amount length mismatch",
+			);
+		}
+		await org.authorizeTransfer(invalid, invalid);
+		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.connect(alice).transfer(role, role, bob.address, [token.address], [amountToMint]);
+		try {
+			await org.transfer(role, role, bob.address, [token.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: transaction already known",
+			);
+		}
+	});
+	it("should fail to swap a transfer", async function () {
+		const Token = await artifacts.readArtifact("BaseToken");
+		const token2 = await waffle.deployContract(owner, Token, [role, "test", "test", org.address]);
+		try {
+			await org.connect(alice).swap(alice.address, role, token2.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+		try {
+			await org.swap(alice.address, role, token2.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
+		await org.registerToken(token2.address, role);
+		try {
+			await org.swap(alice.address, role, token2.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
+		try {
+			await org.swap(alice.address, invalid, token2.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: invalid category");
+		}
+	});
+	it("should fail to adjust a transfer", async function () {
+		try {
+			await org.connect(alice).adjust(role, alice.address, bob.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+		try {
+			await org.adjust(invalid, alice.address, bob.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: unknown transaction",
+			);
+		}
+		await org.registerToken(token.address, role);
+		await org.authorizeTransfer(invalid, invalid);
+		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.connect(alice).transfer(role, role, bob.address, [token.address], [amountToMint]);
+		try {
+			await org.adjust(role, owner.address, bob.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: invalid transaction accounts",
+			);
+		}
+		try {
+			await org.adjust(role, alice.address, owner.address, token.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: invalid transaction accounts",
+			);
+		}
+		try {
+			await org.adjust(role, alice.address, bob.address, alice.address, amountToMint);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
+	});
+	it("should fail to mint a token", async function () {
+		try {
+			await org.connect(alice).mint(token.address, [alice.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+		try {
+			await org.mint(token.address, [alice.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
+		await org.registerToken(token.address, role);
+		try {
+			await org.mint(token.address, [alice.address], [amountToMint, amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: accounts and values length mismatch",
+			);
+		}
+	});
+	it("should fail to burn a token", async function () {
+		try {
+			await org.connect(alice).burn(token.address, [alice.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+		try {
+			await org.burn(token.address, [alice.address], [amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: unknown token");
+		}
+		await org.registerToken(token.address, role);
+		try {
+			await org.burn(token.address, [alice.address], [amountToMint, amountToMint]);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert Organization: accounts and values length mismatch",
+			);
+		}
+	});
+	it("should fail to pause and unpause from non admin", async function () {
+		try {
+			await org.connect(alice).pause();
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+		try {
+			await org.connect(alice).unpause();
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "VM Exception while processing transaction: revert Organization: not an admin");
+		}
+	});
+	it("should fail all paused calls", async function () {
+		//TODO
+	});
 });

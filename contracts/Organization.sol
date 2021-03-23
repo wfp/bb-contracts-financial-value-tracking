@@ -332,6 +332,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 */
 	function _ensureTokenValidity(address token, bytes32 category) internal view {
 		_ensureTokenValidity(token);
-		require(IBaseToken(token).isValidCategory(category), "Organiztion: invalid category");
+		require(IBaseToken(token).isValidCategory(category), "Organization: invalid category");
 	}
 }
