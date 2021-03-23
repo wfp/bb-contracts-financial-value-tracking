@@ -18,14 +18,20 @@ describe("organization - positive tests", function () {
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("ExpiringToken");
 		block = await ethers.provider.getBlock("latest");
 
 		token = await waffle.deployContract(owner, Token, [
+			txId,
 			"test",
 			"test",
 			org.address,
@@ -33,6 +39,7 @@ describe("organization - positive tests", function () {
 			block.timestamp + oneDay,
 		]);
 		token2 = await waffle.deployContract(owner, Token, [
+			txId,
 			"test",
 			"test",
 			org.address,
@@ -44,7 +51,7 @@ describe("organization - positive tests", function () {
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
 	});
-	it.only("should setup access properly", async function () {
+	it("should setup access properly", async function () {
 		const superAdmin = await org.ORG_SUPER_ADMIN_ROLE();
 		const userAdmin = await org.ORG_ADMIN_ROLE();
 
@@ -56,10 +63,10 @@ describe("organization - positive tests", function () {
 		assert.equal(superRoleAdmin, superAdmin);
 		assert.equal(userRoleAdmin, superAdmin);
 	});
-	it.only("should get role", async function () {
+	it("should get role", async function () {
 		//TODO after implementing role
 	});
-	it.only("should authorize then revoke transfer", async function () {
+	it("should authorize then revoke transfer", async function () {
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000001";
 		expect(await org.authorizeTransfer(role, role))
 			.to.emit(org, "AuthorizedTransfer")
@@ -72,7 +79,7 @@ describe("organization - positive tests", function () {
 		isAuthorized = await org.isTransferAuthorized(role, role);
 		assert.equal(isAuthorized, false);
 	});
-	it.only("should register a token", async function () {
+	it("should register a token", async function () {
 		expect(await org.registerToken(alice.address, tokenId))
 			.to.emit(org, "TokenAdded")
 			.withArgs(alice.address);
@@ -91,7 +98,7 @@ describe("organization - positive tests", function () {
 		assert.equal(getTokenAt[0], alice.address);
 		assert.equal(getTokenAt[1], tokenId);
 	});
-	it.only("should mint then transfer then adjust", async function () {
+	it("should mint then transfer then adjust", async function () {
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		await org.authorizeTransfer(role, role);
 		await org.registerToken(token.address, tokenId);
@@ -102,11 +109,12 @@ describe("organization - positive tests", function () {
 
 		expect(await org.connect(alice).transfer(txId, txId, bob.address, [token.address], [amountToMint]))
 			.to.emit(org, "Transfer")
-			.withArgs(alice.address, bob.address, txId, txId);
+			.withArgs(alice.address, bob.address, txId, amountToMint, txId);
 
 		let tx = await org.getTransaction(txId);
-		assert.equal(tx[0].toString(), amountToMint);
-		assert.equal(tx[1].toString(), "0");
+		assert.equal(tx[0].toString(), txId)
+		assert.equal(tx[1].toString(), amountToMint);
+		assert.equal(tx[2].toString(), "0");
 
 		try {
 			await org.adjust(txId, bob.address, owner.address, token.address, halfAmountToMint);
@@ -122,17 +130,19 @@ describe("organization - positive tests", function () {
 			.to.emit(org, "Adjusted")
 			.withArgs(alice.address, bob.address, txId, "-" + halfAmountToMint);
 		tx = await org.getTransaction(txId);
-		assert.equal(tx[0].toString(), amountToMint);
-		assert.equal(tx[1].toString(), "-" + halfAmountToMint);
+		assert.equal(tx[0].toString(), txId)
+		assert.equal(tx[1].toString(), amountToMint);
+		assert.equal(tx[2].toString(), "-" + halfAmountToMint);
 
 		expect(await org.adjust(txId, alice.address, bob.address, token.address, halfAmountToMint))
 			.to.emit(org, "Adjusted")
 			.withArgs(alice.address, bob.address, txId, halfAmountToMint);
 		tx = await org.getTransaction(txId);
-		assert.equal(tx[0].toString(), amountToMint);
-		assert.equal(tx[1].toString(), "0");
+		assert.equal(tx[0].toString(), txId)
+		assert.equal(tx[1].toString(), amountToMint);
+		assert.equal(tx[2].toString(), "0");
 	});
-	it.only("should swap", async function () {
+	it("should swap", async function () {
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		const token2Id = "0x0000000000000000000000000000000000000000000000000000000000000005";
 
@@ -144,7 +154,7 @@ describe("organization - positive tests", function () {
 		let balanceOfAlice = await token2.balanceOf(alice.address);
 		assert.equal(balanceOfAlice.toString(), amountToMint);
 
-		await org.swap(alice.address, token2.address, token.address, amountToMint)
+		await org.swap(alice.address, tokenId, token2.address, token.address, amountToMint)
 		balanceOfAlice = await token.balanceOf(alice.address);
 		assert.equal(balanceOfAlice.toString(), amountToMint);
 
@@ -175,23 +185,28 @@ describe("organization - negative tests", function () {
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
+		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, ["test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [role, "test", "test", org.address]);
 		await token.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
-		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		await org.authorizeTransfer(role, role);
 	});
-	it.only("should fail to register a token", async function () {});
-	it.only("should fail to transfer a token", async function () {});
-	it.only("should fail to swap a transfer", async function () {});
-	it.only("should fail to adjust a transfer", async function () {});
-	it.only("should fail to mint a token", async function () {});
-	it.only("should fail to burn a token", async function () {});
-	it.only("should fail all paused calls", async function () {});
+	it("should fail to register a token", async function () {});
+	it("should fail to transfer a token", async function () {});
+	it("should fail to swap a transfer", async function () {});
+	it("should fail to adjust a transfer", async function () {});
+	it("should fail to mint a token", async function () {});
+	it("should fail to burn a token", async function () {});
+	it("should fail all paused calls", async function () {});
 });
