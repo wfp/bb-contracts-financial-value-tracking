@@ -98,6 +98,20 @@ describe("organization - positive tests", function () {
 		assert.equal(getTokenAt[0], alice.address);
 		assert.equal(getTokenAt[1], tokenId);
 	});
+	it("should mint then transfer then burn", async function () {
+		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
+		await org.authorizeTransfer(role, role);
+		await org.registerToken(token.address, tokenId);
+		await org.mint(token.address, [alice.address], [amountToMint]);
+
+		let balanceOfAlice = await token.balanceOf(alice.address);
+		assert.equal(balanceOfAlice.toString(), amountToMint);
+
+		await org.burn(token.address, [alice.address], [amountToMint]);
+
+		balanceOfAlice = await token.balanceOf(alice.address);
+		assert.equal(balanceOfAlice.toString(), "0");
+	})
 	it("should mint then transfer then adjust", async function () {
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
 		await org.authorizeTransfer(role, role);
