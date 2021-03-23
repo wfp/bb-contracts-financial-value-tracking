@@ -9,7 +9,9 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 	uint256 internal _validFrom;
 	uint256 internal _validUntil;
 
-	constructor(string memory _name, string memory _symbol, address _org, uint256 validFrom, uint256 validUntil) BaseToken(_name, _symbol, _org) {
+	constructor(bytes32 _category, string memory _name, string memory _symbol, address _org, uint256 validFrom, uint256 validUntil)
+		BaseToken(_category, _name, _symbol, _org)
+	{
 		_updateValidity(validFrom, validUntil);
 	}
 
@@ -26,14 +28,14 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 	}
 
 	/**
-	 * @dev Using the _beforeTokenTransfer hook to ensure the token is currently valid if
+	 * @dev Using the _isValidTransfer hook to ensure the token is currently valid if
 	 * it's a standard transfer (not a mint nor burn)
 	 */
-    function _beforeTokenTransfer(address from, address to, uint256 amount) internal override {
+    function _isValidTransfer(address from, address to, uint256 amount) internal override {
 		if (from != address(0x0) && to != address(0x0)) {
 			require(isValid(), "ExpiringToken: token is not valid");
 		}
-		super._beforeTokenTransfer(from, to, amount);
+		super._isValidTransfer(from, to, amount);
 	}
 
 	/**

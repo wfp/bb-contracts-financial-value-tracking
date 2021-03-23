@@ -10,12 +10,26 @@ contract SystemRoles {
 }
 
 contract SystemAccessControl is AccessControl, SystemRoles {
-	constructor() {
+	constructor(address initialAdmin) {
 		// SUPER_ADMIN users can add/remove other SUPER_ADMIN users
 		_setRoleAdmin(SUPER_ADMIN_ROLE, SUPER_ADMIN_ROLE);
 		// SUPER_ADMIN users can add/remove USER_ADMIN users
 		_setRoleAdmin(USER_ADMIN, SUPER_ADMIN_ROLE);
 		// Contract creator is by default a SUPER_ADMIN
-		_setupRole(SUPER_ADMIN_ROLE, msg.sender);
+		_setupRole(SUPER_ADMIN_ROLE, initialAdmin);
+	}
+
+	/**
+	 * @dev Returns whether the specified `account` is a UserAdmin
+	 */
+	function isUserAdmin(address account) public view returns (bool) {
+		return hasRole(USER_ADMIN, account);
+	}
+
+	/**
+	 * @dev Returns whether the specified `account` is a SuperAdmin
+	 */
+	function isSuperAdmin(address account) public view returns (bool) {
+		return hasRole(SUPER_ADMIN_ROLE, account);
 	}
 }

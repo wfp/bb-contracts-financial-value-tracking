@@ -10,6 +10,7 @@ import "@openzeppelin/contracts/utils/SafeCast.sol";
 
 import "./interfaces/IBaseToken.sol";
 import "./interfaces/IOrganization.sol";
+import "./interfaces/ISystemRegistrar.sol";
 
 
 contract Organization is IOrganization, Pausable, AccessControl {
@@ -19,6 +20,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	using SafeCast for uint256;
 
 	struct Transaction {
+		// Category of this transaction
+		bytes32 category;
 		// Hash of `from | to` that *must* be checked when operating on this transaction
 		bytes16 accounts;
 		// Sum of all the amounts transfered, which is the overall transaction value
@@ -37,6 +40,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	// List of registered token addresses
 	address[] private _tokens;
 
+	// The system registrar
+	ISystemRegistrar public immutable registrar;
+
 	// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can add/remove `ORG_ADMIN` accounts
     bytes32 public constant ORG_SUPER_ADMIN_ROLE = keccak256("ORG_SUPER_ADMIN_ROLE");
 	// Only accounts w/ `ORG_ADMIN_ROLE` can execute `onlyAdmin` actions
@@ -46,30 +52,65 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** MODIFIERS ***************/
 	/*****************************************/
 
+	/**
+	 * @dev Ensures that the caller is an Organization administrator
+	 */
 	modifier onlyAdmin {
 		require(isAdmin(msg.sender), "Organization: not an admin");
 		_;
 	}
 
-	modifier onlyValidToken(address token) {
-		require(hasToken(token), "Organization: unknown token");
+	modifier onlyAdminOr(address expectedSender) {
+		require(msg.sender == expectedSender || isAdmin(msg.sender), "Organization: not an admin");
 		_;
 	}
 
-	modifier onlyValidTokens(address[] memory tokens) {
+	/**
+	 * @dev Ensures that the specified `token` has been registered
+	 */
+	modifier onlyKnownToken(address token) {
+		_ensureTokenValidity(token);
+		_;
+	}
+
+	/**
+	 * @dev Ensures that the specified `token` has been registered and has the specified `category`
+	 */
+	modifier onlyValidToken(address token, bytes32 category) {
+		_ensureTokenValidity(token, category);
+		_;
+	}
+
+	/**
+	 * @dev Ensures that the specified `tokens` have been registered
+	 */
+	modifier onlyKnownTokens(address[] memory tokens) {
 		for (uint256 i = 0; i < tokens.length; i += 1) {
-			require(hasToken(tokens[i]), "Organization: unknown token");
+			_ensureTokenValidity(tokens[i]);
 		}
 		_;
 	}
 
+	/**
+	 * @dev Ensures that the specified `tokens` have been registered and have the specified `category`
+	 */
+	modifier onlyValidTokens(address[] memory tokens, bytes32 category) {
+		for (uint256 i = 0; i < tokens.length; i += 1) {
+			_ensureTokenValidity(tokens[i], category);
+		}
+		_;
+	}
+
+	/**
+	 * @dev Ensures that the given `txid` has been registered, and corresponds to the specified `from` and `to` accounts
+	 */
 	modifier onlyValidTransaction(bytes32 txid, address from, address to) {
 		require(_transactions[txid].accounts != bytes16(0x0), "Organization: unknown transaction");
 		require(_transactions[txid].accounts == _getTransactionHash(from, to), "Organization: invalid transaction accounts");
 		_;
 	}
 
-	constructor() {
+	constructor(address _registrar) {
 		// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can grant/revoke other `ORG_SUPER_ADMIN` accounts
 		_setRoleAdmin(ORG_SUPER_ADMIN_ROLE, ORG_SUPER_ADMIN_ROLE);
 		// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can grant/revoke `ORG_ADMIN` accounts
@@ -77,6 +118,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		// By default, the contract creator is an `ORG_SUPER_ADMIN`
         _setupRole(ORG_SUPER_ADMIN_ROLE, msg.sender);
 
+		registrar = ISystemRegistrar(_registrar);
 	}
 
 	function isAdmin(address account) public view override returns (bool) {
@@ -84,7 +126,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	function role(address account) public view override returns (bytes32) {
-		return bytes32(0x0);
+		return registrar.role(account);
 	}
 
 	/***********************************************/
@@ -117,7 +159,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return _tokensAddress[tokenId] != address(0x0);
 	}
 
-	function registerToken(address token, bytes32 tokenId) public override onlyAdmin {
+	function registerToken(address token, bytes32 tokenId) public override onlyAdminOr(address(registrar.tokenFactory())) {
 		// Check that the given token address is not null
 		require(token != address(0x0), "Organization: invalid token address");
 		// Check that the given token ID is not null
@@ -141,20 +183,20 @@ contract Organization is IOrganization, Pausable, AccessControl {
     function balanceOf(address account, address[] calldata tokens) public view override returns (uint256[] memory) {
 		uint256[] memory balances = new uint256[](tokens.length);
 		for (uint256 i = 0; i < tokens.length; i += 1) {
-			require(hasToken(tokens[i]), "Organization: token not registered");
+			_ensureTokenValidity(tokens[i]);
 			balances[i] = IBaseToken(tokens[i]).balanceOf(account);
 		}
 		return balances;
 	}
 
-	function getTransaction(bytes32 txid) public view override returns(uint256 value, int256 adjustments) {
+	function getTransaction(bytes32 txid) public view override returns(bytes32 category, uint256 value, int256 adjustments) {
 		Transaction memory tr = _transactions[txid];
-		return (tr.value, tr.adjustments);
+		return (tr.category, tr.value, tr.adjustments);
 	}
 
     function transfer(bytes32 txid, bytes32 category, address to, address[] memory tokens, uint256[] memory amounts)
 		public override
-		onlyValidTokens(tokens)
+		onlyValidTokens(tokens, category)
 	{
 		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
@@ -163,67 +205,76 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		for (uint256 i = 0; i < tokens.length; i += 1) {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
-			// Send tokens and lock them at the recipient account
-			IBaseToken(token).send(msg.sender, to, amount);
+			// Send tokens and lock them at the recipient account ; enforcing transfer validity
+			IBaseToken(token).send(msg.sender, to, amount, true);
 			value = uint256(value).add(amount);
 		}
 
 		_transactions[txid] = Transaction({
+			category: category,
 			accounts: _getTransactionHash(msg.sender, to),
 			value: value.toUint128(),
 			adjustments: 0
 		});
-    	emit Transfer(msg.sender, to, txid, category);
+    	emit Transfer(msg.sender, to, txid, value, category);
 	}
 
 	function adjust(bytes32 txid, address from, address to, address token, int256 amount)
 		public override
 		onlyAdmin
-		onlyValidToken(token)
 		onlyValidTransaction(txid, from, to)
+		onlyValidToken(token, _transactions[txid].category)
 	{
 		if (amount >= 0) {
-			IBaseToken(token).send(from, to, uint256(amount));
+			// We don't want to enforce transfer validity here
+			IBaseToken(token).send(from, to, uint256(amount), false);
 		} else {
 			// Inverse sender and recipient if amount is negative
-			IBaseToken(token).send(to, from, uint256(-1 * amount));
+			// We don't want to enforce transfer validity here
+			IBaseToken(token).send(to, from, uint256(-1 * amount), false);
 		}
 		_transactions[txid].adjustments = _transactions[txid].adjustments.add(amount);
 		emit Adjusted(from, to, txid, amount);
 	}
 
-	function swap(address account, address tokenFrom, address tokenTo, uint256 amount)
+	function swap(address account, bytes32 category, address tokenFrom, address tokenTo, uint256 amount)
 		public override
 		onlyAdmin
-		onlyValidToken(tokenFrom)
-		onlyValidToken(tokenTo)
+		onlyValidToken(tokenFrom, category)
+		onlyValidToken(tokenTo, category)
 	{
 		IBaseToken(tokenFrom).burn(account, amount);
 		IBaseToken(tokenTo).mint(account, amount);
 
-		emit Swapped(account, tokenFrom, tokenTo, amount);
+		emit Swapped(account, tokenFrom, tokenTo, amount, category);
 	}
 
     function mint(address token, address[] memory accounts, uint256[] memory values)
 		public override
 		onlyAdmin
-		onlyValidToken(token)
+		onlyKnownToken(token)
 	{
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
+		uint256 totalMinted = 0;
 		for (uint i = 0; i < accounts.length; i += 1) {
 			IBaseToken(token).mint(accounts[i], values[i]);
+			totalMinted = totalMinted.add(values[i]);
 		}
+		emit Minted(token, totalMinted);
 	}
 
     function burn(address token, address[] memory accounts, uint256[] memory values)
 		public override
 		onlyAdmin
-		onlyValidToken(token)
+		onlyKnownToken(token)
 	{
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
+		uint256 totalBurned = 0;
 		for (uint i = 0; i < accounts.length; i += 1) {
 			IBaseToken(token).burn(accounts[i], values[i]);
+			totalBurned = totalBurned.add(values[i]);
 		}
+		emit Burned(token, totalBurned);
 	}
 
 	/*******************************************************/
@@ -260,24 +311,27 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** INTERNAL METHODS ***************/
 	/************************************************/
 
+	/**
+	 * @dev Returns what will be used as `accountHash` in the Transaction struct
+	 * It corresponds to a hash of `from|to`, and can be checked against given from and to accounts
+	 */
 	function _getTransactionHash(address from, address to) internal pure returns (bytes16) {
 		return bytes16(keccak256(abi.encodePacked(from, to)));
 	}
 
 	/**
-	 * @dev Sets an array in storage to be of specific length. It uses inline assembly,
-	 * so it should be used carefully, and might break in future updates of the Solidity compiler
-	 * if the array layout changes.
-	 * This however reduces gas usage when adding multiple elements to a storage array
+	 * @dev Ensures that the given token is registered in this contract
 	 */
-    function _setLength(uint256[] storage st, uint256 len) internal {
-        assembly {
-            sstore(st.slot, len)
-        }
-    }
-    function _setLength(address[] storage st, uint256 len) internal {
-        assembly {
-            sstore(st.slot, len)
-        }
-    }
+	function _ensureTokenValidity(address token) internal view {
+		require(hasToken(token), "Organization: unknown token");
+	}
+
+	/**
+	 * @dev Ensures that the given token is registered in this contract as well as can be used for the
+	 * given category
+	 */
+	function _ensureTokenValidity(address token, bytes32 category) internal view {
+		_ensureTokenValidity(token);
+		require(IBaseToken(token).isValidCategory(category), "Organiztion: invalid category");
+	}
 }
