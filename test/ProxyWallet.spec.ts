@@ -10,15 +10,21 @@ import { checkAllBalances, checkTotalAccounting, increaseTime } from "./utils";
 describe("Proxy Wallet", function () {
 	let wallet: any, alice: any, bob: any, owner: any, org: any, block: any, token: any, ORG: any;
 	const amountToMint = "1000000000000000000";
+	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000000";
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, ["test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [tokenCategory, "test", "test", org.address]);
 		await token.deployed();
 
 		const Wallet = await artifacts.readArtifact("ProxyWallet");
@@ -51,6 +57,7 @@ describe("Proxy Wallet", function () {
 		await token.mint(wallet.address, amountToMint);
 		await org.registerToken(token.address, txid);
 		await org.authorizeTransfer(role, role);
+		await token.addCategory(txid)
 		const iface = new ethers.utils.Interface(ORG.abi);
 		const calldata = iface.encodeFunctionData("transfer", [
 			txid,
