@@ -11,16 +11,23 @@ describe("Base Token Positive tests", function () {
 	let token: any, alice: any, bob: any, owner: any, org: any, block: any;
 	const amountToMint = "1000000000000000000";
 	const oneDay = 86400;
+	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000001";
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
 		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG);
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("ExpiringToken");
 		block = await ethers.provider.getBlock("latest");
 		token = await waffle.deployContract(owner, Token, [
+			tokenCategory,
 			"test",
 			"test",
 			org.address,
