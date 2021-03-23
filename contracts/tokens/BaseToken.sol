@@ -59,9 +59,9 @@ contract BaseToken is IBaseToken, ERC20 {
         _;
     }
 
-	constructor(bytes32 _category, string memory _name, string memory _symbol, address _org) ERC20(_name, _symbol) {
+	constructor(bytes32 _category, string memory _name, string memory _symbol, uint8 _decimals, address _org) ERC20(_name, _symbol) {
 		_addCategory(_category);
-		_setupDecimals(2);
+		_setupDecimals(_decimals);
 		_organization = IOrganization(_org);
 	}
 

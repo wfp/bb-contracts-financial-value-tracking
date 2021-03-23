@@ -16,20 +16,20 @@ contract TokenFactory is ITokenFactory {
 		_;
 	}
 
-	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, address organization, uint256 validFrom, uint256 validUntil)
+	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization, uint256 validFrom, uint256 validUntil)
 		public override
 		onlyOrgAdmin(organization)
 	{
-		ExpiringToken token = new ExpiringToken(category, name, symbol, organization, validFrom, validUntil);
+		ExpiringToken token = new ExpiringToken(category, name, symbol, decimals, organization, validFrom, validUntil);
 		IOrganization(organization).registerToken(address(token), tokenId);
 		emit ExpiringTokenCreated(organization, address(token), symbol, category, validFrom, validUntil);
 	}
 
-	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, address organization)
+	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization)
 		public override
 		onlyOrgAdmin(organization)
 	{
-		BaseToken token = new BaseToken(category, name, symbol, organization);
+		BaseToken token = new BaseToken(category, name, symbol, decimals, organization);
 		IOrganization(organization).registerToken(address(token), tokenId);
 		emit PerpetualTokenCreated(organization, address(token), symbol, category);
 	}

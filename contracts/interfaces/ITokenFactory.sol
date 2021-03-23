@@ -29,7 +29,7 @@ interface ITokenFactory {
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 	 */
-	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, address organization, uint256 validFrom, uint256 validUntil)
+	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization, uint256 validFrom, uint256 validUntil)
 		external;
 
 	/**
@@ -39,6 +39,6 @@ interface ITokenFactory {
      * Requirements:
      * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 	 */
-	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, address organization)
+	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization)
 		external;
 }
