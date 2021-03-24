@@ -9,8 +9,8 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 	uint256 internal _validFrom;
 	uint256 internal _validUntil;
 
-	constructor(bytes32 _category, string memory _name, string memory _symbol, address _org, uint256 validFrom, uint256 validUntil)
-		BaseToken(_category, _name, _symbol, _org)
+	constructor(bytes32 _category, string memory _name, string memory _symbol, uint8 _decimals, address _org, uint256 validFrom, uint256 validUntil)
+		BaseToken(_category, _name, _symbol, _decimals, _org)
 	{
 		_updateValidity(validFrom, validUntil);
 	}
