@@ -1,21 +1,8 @@
-export const checkAllBalances = async (assert: any, token: any, user: string, balances: Array<string>) => {
-	const balanceOfUserAfter = await token.totalBalanceOf(user);
-	const freeBalanceOfUserAfter = await token.freeBalanceOf(user);
-	const lockedBalanceOfUserAfter = await token.lockedBalanceOf(user);
-
-
-	assert.equal(balanceOfUserAfter.toString(), balances[0], "total balance");
-	assert.equal(freeBalanceOfUserAfter.toString(), balances[1], "free balance");
-	assert.equal(lockedBalanceOfUserAfter.toString(), balances[2], "locked balance");
+export const checkAllBalances = async (assert: any, token: any, user: string, balance: string) => {
+	const balanceOfUserAfter = await token.balanceOf(user);
+	assert.equal(balanceOfUserAfter.toString(), balance, "total balance");
 }
 
-
-export const checkStatusOfTx = async (assert: any, token: any, txid: string, results: Array<string | boolean>) => {
-	const statusOfTx = await token.statusOf(txid);
-	assert.equal(statusOfTx.exists, results[0]);
-	assert.equal(statusOfTx.finalized, results[1]);
-	assert.equal(statusOfTx.amount.toString(), results[2]);
-}
 
 interface Accounting {
 	totalMinted: string,
@@ -24,17 +11,20 @@ interface Accounting {
 	accountBurned: string,
 	accountBalances: string
 }
-export const checkTotalAccounting = async(assert: any, token: any, accounting: Accounting) => {
-	const accountType = await token.addressType();
-    const account = await token.accounting()
-	const totalMinted = await token.totalMintedForAccountType(accountType)
-	const totalBurned = await token.totalBurnedForAccountType(accountType)
-	const totalBalance = await token.totalBalanceForAccountType(accountType)
+export const checkTotalAccounting = async(assert: any, token: any, org: any, address: any, accounting: Accounting) => {
+	const accountType = await org.role(address);
+    const account = await token.totalAccounting()
+	const accountingFor = await token.accountingFor(accountType)
 
 	assert.equal(account[0].toString(), accounting.totalMinted)
 	assert.equal(account[1].toString(), accounting.totalBurned)
-	assert.equal(totalMinted.toString(), accounting.accountMinted)
-	assert.equal(totalBurned.toString(), accounting.accountBurned)
-	assert.equal(totalBalance.toString(), accounting.accountBalances)
+	assert.equal(accountingFor[0].toString(), accounting.accountMinted)
+	assert.equal(accountingFor[1].toString(), accounting.accountBurned)
+	assert.equal(accountingFor[2].toString(), accounting.accountBalances)
 
+}
+
+export const increaseTime = (ethers: any, time: number) => {
+	ethers.provider.send("evm_increaseTime", [time])
+	ethers.provider.send("evm_mine")
 }

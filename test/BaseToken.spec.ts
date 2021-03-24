@@ -5,24 +5,54 @@ import "@nomiclabs/hardhat-waffle";
 chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
-import { checkAllBalances, checkStatusOfTx, checkTotalAccounting } from "./utils";
+import { checkAllBalances, checkTotalAccounting } from "./utils";
 
 describe("Base Token Positive tests", function () {
-	let token: any, alice: any, bob: any, owner: any;
+	let token: any, alice: any, bob: any, owner: any, org: any;
 	const amountToMint = "1000000000000000000";
 	const halfAmountToMint = (Number(amountToMint) / 2).toString();
 	const quarterAmountToMint = (Number(amountToMint) / 4).toString();
-
+	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
+	const category2 = "0x0000000000000000000000000000000000000000000000000000000000000002"
+	const decimals = 2
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
+		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
+		const ORG = await artifacts.readArtifact("Organization");
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
+		await org.deployed();
+
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, ["test", "test"]);
+		token = await waffle.deployContract(owner, Token, [category, "test", "test", decimals, org.address]);
 		await token.deployed();
+		const adminRole = await org.ORG_ADMIN_ROLE()
+		await org.grantRole(adminRole, owner.address)
+		await org.authorizeTransfer(role, role)
 	});
 	it("should return organization", async function () {
 		const organization = await token.organization();
-		assert.equal(organization, owner.address);
+		assert.equal(organization, org.address);
 	});
+	it("should get decimals", async function () {
+		const decimals = await token.decimals();
+		assert.equal(decimals.toString(), "2");
+	});
+
+	it("should add remove and return catagories", async function () {
+		expect(await token.addCategory(category2)).to.emit(token, "AddedCategory").withArgs(category2)
+		const catagories = await token.categories();
+		assert.equal(catagories[0].toString(), category);
+		assert.equal(catagories[1].toString(), category2);
+		assert.equal(catagories.length, "2");
+		expect(await token.removeCategory(category2)).to.emit(token, "RemovedCategory").withArgs(category2)
+		assert.equal(catagories.length, "2");
+
+	});
+
 
 	it("should mint then burn", async function () {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
@@ -30,7 +60,7 @@ describe("Base Token Positive tests", function () {
 			.to.emit(token, "Minted")
 			.withArgs(alice.address, amountToMint);
 		const balanceOfAliceAfter = await token.balanceOf(alice.address);
-		await checkTotalAccounting(assert, token, {
+		await checkTotalAccounting(assert, token, org, owner.address, {
 			totalMinted: amountToMint,
 			totalBurned: "0",
 			accountMinted: amountToMint,
@@ -46,7 +76,7 @@ describe("Base Token Positive tests", function () {
 		const balanceOfAliceAfterBurn = await token.balanceOf(alice.address);
 
 		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
-		await checkTotalAccounting(assert, token, {
+		await checkTotalAccounting(assert, token, org, owner.address, {
 			totalMinted: amountToMint,
 			totalBurned: amountToMint,
 			accountMinted: amountToMint,
@@ -55,168 +85,65 @@ describe("Base Token Positive tests", function () {
 		});
 	});
 
-	it("should mint then send then adjust then finalize", async function () {
-		const txid = "0x7465737400000000000000000000000000000000000000000000000000000000";
-		// mint and send
-
+	it("should mint then send", async function () {
 		await token.mint(alice.address, amountToMint);
 
-		await expect(token.send(txid, alice.address, bob.address, halfAmountToMint))
-			.to.emit(token, "Sent")
-			.withArgs(alice.address, bob.address, txid, halfAmountToMint);
+		await expect(token.send(alice.address, bob.address, halfAmountToMint, true))
+			.to.emit(token, "Transfer")
+			.withArgs(alice.address, bob.address, halfAmountToMint);
 
 		try {
-			await token.send(txid, alice.address, owner.address, quarterAmountToMint);
+			await token.send(alice.address, owner.address, amountToMint, true);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert txid exists");
-		}
-		//TODO test events get fired
-		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint]);
-
-		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
-		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint]);
-
-		// adjust up and down
-		await expect(token.adjust(txid, alice.address, bob.address, quarterAmountToMint))
-			.to.emit(token, "Adjusted")
-			.withArgs(alice.address, bob.address, txid, quarterAmountToMint);
-
-		try {
-			await token.adjust(txid, alice.address, owner.address, quarterAmountToMint);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert incorrect tx assumption");
-		}
-		const bobNewBalance = (Number(quarterAmountToMint) * 3).toString();
-		await checkStatusOfTx(assert, token, txid, [true, false, bobNewBalance]);
-		await checkAllBalances(assert, token, alice.address, [quarterAmountToMint, quarterAmountToMint, "0"]);
-		await checkAllBalances(assert, token, bob.address, [bobNewBalance, "0", bobNewBalance]);
-
-		await token.adjust(txid, alice.address, bob.address, "-" + quarterAmountToMint);
-
-		try {
-			await token.adjust(txid, owner.address, bob.address, quarterAmountToMint);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert incorrect tx assumption");
+			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance");
 		}
 
-		try {
-			await token.adjust(txid, alice.address, bob.address, (Number(halfAmountToMint) * 2).toString());
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance",
-			);
-		}
+		await checkAllBalances(assert, token, alice.address, halfAmountToMint);
+		await checkAllBalances(assert, token, bob.address, halfAmountToMint);
 
-		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
-		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, "0", halfAmountToMint]);
-		await checkStatusOfTx(assert, token, txid, [true, false, halfAmountToMint]);
+		await token.connect(bob).approve(alice.address, halfAmountToMint)
+		await token.connect(alice).transferFrom(bob.address, alice.address, halfAmountToMint)
 
-		try {
-			await token.finalize(txid, owner.address, bob.address);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert address mismatch");
-		}
+		await checkAllBalances(assert, token, alice.address, amountToMint);
+		await checkAllBalances(assert, token, bob.address, "0");
 
-		try {
-			await token.finalize(txid, alice.address, owner.address);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert address mismatch");
-		}
-
-		await expect(token.finalize(txid, alice.address, bob.address))
-			.to.emit(token, "Finalized")
-			.withArgs(txid, alice.address, bob.address, halfAmountToMint);
-
-		await checkAllBalances(assert, token, alice.address, [halfAmountToMint, halfAmountToMint, "0"]);
-		await checkAllBalances(assert, token, bob.address, [halfAmountToMint, halfAmountToMint, "0"]);
-		await checkStatusOfTx(assert, token, txid, [true, true, halfAmountToMint]);
-		await checkTotalAccounting(assert, token, {
-			totalMinted: amountToMint,
-			totalBurned: "0",
-			accountMinted: amountToMint,
-			accountBurned: "0",
-			accountBalances: amountToMint,
-		});
-		try {
-			await token.finalize(txid, alice.address, bob.address);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert tx already finalized");
-		}
-
-		try {
-			await token.adjust(txid, alice.address, bob.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert incorrect tx assumption");
-		}
-	});
 });
+})
 
 describe("Base Token Negative tests", function () {
-	let token: any, alice: any, bob: any, owner: any;
-	const txid = "0x7465737400000000000000000000000000000000000000000000000000000000";
+	let token: any, alice: any, bob: any, owner: any, org: any
+	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
-		const Token = await ethers.getContractFactory("BaseToken");
-		token = await Token.deploy("test", "test");
+
+		const ENS = await artifacts.readArtifact("SystemRegistrar");
+		const ens = await waffle.deployContract(owner, ENS, []);
+		await ens.deployed();
+
+		const ORG = await artifacts.readArtifact("Organization");
+		org = await waffle.deployContract(owner, ORG, [ens.address]);
+		await org.deployed();
+
+		const Token = await artifacts.readArtifact("BaseToken");
+		token = await waffle.deployContract(owner, Token, [category, "test", "test", decimals, org.address]);
 		await token.deployed();
 	});
-	it("should return a non existing tx id", async function () {
-		await checkStatusOfTx(assert, token, txid, [false, false, "0"]);
-	});
+
 	it("should fail to transfer more than owned", async function () {
+		const adminRole = await org.ORG_ADMIN_ROLE()
+		await org.grantRole(adminRole, owner.address)
+		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
+		await org.authorizeTransfer(role, role)
 		try {
-			await token.send(txid, alice.address, bob.address, "1");
+			await token.send(alice.address, bob.address, "1", true);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
 				e.message,
 				"VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance",
-			);
-		}
-	});
-	it("should fail to adjust a non existing txid", async function () {
-		try {
-			await token.adjust(txid, alice.address, bob.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert txid doesn't exists");
-		}
-	});
-	it("should fail to finalize a non existing txid", async function () {
-		try {
-			await token.finalize(txid, alice.address, bob.address);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert txid doesn't exists");
-		}
-	});
-	it("should fail finalize adjust mint burn from non owner", async function () {
-		try {
-			await token.connect(alice).finalize(txid, alice.address, bob.address);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
-			);
-		}
-		try {
-			await token.connect(alice).adjust(txid, alice.address, bob.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
 			);
 		}
 		try {
@@ -225,7 +152,7 @@ describe("Base Token Negative tests", function () {
 		} catch (e) {
 			assert.equal(
 				e.message,
-				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
+				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
 			);
 		}
 		try {
@@ -234,7 +161,7 @@ describe("Base Token Negative tests", function () {
 		} catch (e) {
 			assert.equal(
 				e.message,
-				"VM Exception while processing transaction: revert Ownable: caller is not the owner",
+				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
 			);
 		}
 	});
@@ -243,14 +170,34 @@ describe("Base Token Negative tests", function () {
 			await token.transfer(alice.address, "1");
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert disabled");
+			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer is not authorized");
 		}
 
 		try {
 			await token.transferFrom(alice.address, bob.address, "1");
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert disabled");
+			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer is not authorized");
 		}
 	});
+	it("should fail to add and remove catagories from non admin", async function () {
+		try {
+			await token.connect(alice).addCategory(category);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
+			);
+		}
+		try {
+			await token.connect(alice).removeCategory(category);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
+			);
+		}
+	})
 });

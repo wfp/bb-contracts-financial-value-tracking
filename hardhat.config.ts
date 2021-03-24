@@ -14,7 +14,11 @@ require("dotenv").config();
 const config: HardhatUserConfig = {
 	defaultNetwork: "hardhat",
 	networks: {
-		hardhat: {},
+		hardhat: {
+			blockGasLimit: 30_000_000,
+			gas: 20_000_000,
+			allowUnlimitedContractSize: true
+		}
 	},
 	solidity: "0.7.4",
 };

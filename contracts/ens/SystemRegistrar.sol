@@ -120,7 +120,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
      * @return The WalletFactory address.
      */
     function walletFactory() public view override returns(IWalletFactory) {
-		address wfAddress = addr(TOKEN_FACTORY_NODE);
+		address wfAddress = addr(WALLET_FACTORY_NODE);
 		require(wfAddress != address(0x0), "SystemRegistrar: WalletFactory is not set");
 		return IWalletFactory(wfAddress);
 	}
