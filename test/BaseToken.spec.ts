@@ -12,11 +12,12 @@ describe("Base Token Positive tests", function () {
 	const amountToMint = "1000000000000000000";
 	const halfAmountToMint = (Number(amountToMint) / 2).toString();
 	const quarterAmountToMint = (Number(amountToMint) / 4).toString();
+	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
+	const category2 = "0x0000000000000000000000000000000000000000000000000000000000000002"
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
-		const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		const ENS = await artifacts.readArtifact("SystemRegistrar");
 		const ens = await waffle.deployContract(owner, ENS, []);
 		await ens.deployed();
@@ -40,6 +41,18 @@ describe("Base Token Positive tests", function () {
 		const decimals = await token.decimals();
 		assert.equal(decimals.toString(), "2");
 	});
+
+	it("should add remove and return catagories", async function () {
+		expect(await token.addCategory(category2)).to.emit(token, "AddedCategory").withArgs(category2)
+		const catagories = await token.categories();
+		assert.equal(catagories[0].toString(), category);
+		assert.equal(catagories[1].toString(), category2);
+		assert.equal(catagories.length, "2");
+		expect(await token.removeCategory(category2)).to.emit(token, "RemovedCategory").withArgs(category2)
+		assert.equal(catagories.length, "2");
+
+	});
+
 
 	it("should mint then burn", async function () {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
@@ -88,16 +101,23 @@ describe("Base Token Positive tests", function () {
 
 		await checkAllBalances(assert, token, alice.address, halfAmountToMint);
 		await checkAllBalances(assert, token, bob.address, halfAmountToMint);
+
+		await token.connect(bob).approve(alice.address, halfAmountToMint)
+		await token.connect(alice).transferFrom(bob.address, alice.address, halfAmountToMint)
+
+		await checkAllBalances(assert, token, alice.address, amountToMint);
+		await checkAllBalances(assert, token, bob.address, "0");
+
 });
 })
 
 describe("Base Token Negative tests", function () {
 	let token: any, alice: any, bob: any, owner: any, org: any
+	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
 
-		const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
 		const ENS = await artifacts.readArtifact("SystemRegistrar");
 		const ens = await waffle.deployContract(owner, ENS, []);
 		await ens.deployed();
@@ -159,4 +179,24 @@ describe("Base Token Negative tests", function () {
 			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer is not authorized");
 		}
 	});
+	it("should fail to add and remove catagories from non admin", async function () {
+		try {
+			await token.connect(alice).addCategory(category);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
+			);
+		}
+		try {
+			await token.connect(alice).removeCategory(category);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(
+				e.message,
+				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
+			);
+		}
+	})
 });
