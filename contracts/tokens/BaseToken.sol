@@ -198,6 +198,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
     function _isValidTransfer(address from, address to, uint256 amount) internal virtual {
+		amount;
 		// Ensure that the transfer is authorized for standard transfers (ie. not mint or burn)
 		if (from != address(0x0) && to != address(0x0)) {
 			bytes32 fromRole = _role(from);
