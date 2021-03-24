@@ -9,6 +9,7 @@ import abi from "../artifacts/contracts/SystemAccessControl.sol/SystemAccessCont
 
 describe("ENS Positive tests", function () {
 	let ens: any, alice: any, bob: any, owner: any, access: any
+	const NULL_ADDRESS = `0x${"0".repeat(40)}`;
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -27,6 +28,13 @@ describe("ENS Positive tests", function () {
 		assert.equal(accessAddress, address)
 	})
 
+	it("should return null for non registered contract", async function () {
+		const name = ethers.utils.namehash("test.contracts")
+		const address = await ens.addr(name)
+		assert.equal(address, NULL_ADDRESS)
+	})
+
+
 	it("should properly register a contract", async function () {
 		const testLabel = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test"))
 		await ens.registerContract(testLabel, alice.address)
@@ -36,11 +44,19 @@ describe("ENS Positive tests", function () {
 	})
 
 	it("should properly register an account", async function () {
-		const aliceLabel = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(alice.address))
-		await ens.registerAccount(alice.address, aliceLabel)
+		const vendorRole = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("VENDOR_ROLE"))
+		await ens.registerAccount(alice.address, vendorRole)
 		const name = ethers.utils.namehash(`${alice.address}.accounts`)
 		const address = await ens.addr(name)
+		let role = await ens.role(alice.address)
 		assert.equal(address, alice.address)
+		assert.equal(role.toString(), vendorRole)
+		const test = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("TEST"))
+
+		await ens.registerAccount(alice.address, test)
+		role = await ens.role(alice.address)
+		assert.equal(address, alice.address)
+		assert.equal(role.toString(), test)
 	})
 
 	it("should properly register an organization", async function () {
@@ -49,6 +65,12 @@ describe("ENS Positive tests", function () {
 		const name = ethers.utils.namehash("test.org")
 		const address = await ens.addr(name)
 		assert.equal(address, alice.address)
+	})
+
+	it("should properly return resolver", async function () {
+		const contractNode = await ens.CONTRACTS_NODE()
+		const resolver = await ens.resolver(contractNode)
+		assert.equal(ethers.utils.isAddress(resolver), true)
 	})
 
 })
