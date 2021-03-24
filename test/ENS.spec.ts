@@ -6,6 +6,7 @@ chai.use(waffle.solidity);
 import { expect, assert } from "chai";
 import should from "should";
 import abi from "../artifacts/contracts/SystemAccessControl.sol/SystemAccessControl.json"
+import resolver from "../artifacts/contracts/ens/RestrictedResolver.sol/RestrictedResolver.json"
 
 describe("ENS Positive tests", function () {
 	let ens: any, alice: any, bob: any, owner: any, access: any
@@ -140,6 +141,17 @@ describe("ENS negative tests ", function () {
 			assert.equal(e.message, "VM Exception while processing transaction: revert SystemRegistry: not authorised");
 		}
 	})
-
+	it("should fail to call set role on reslover directly", async function () {
+		const role = "0x0000000000000000000000000000000000000000000000000000000000000001";
+		const node = await ens.CONTRACTS_NODE()
+		const resolverAddress = await ens.resolver(node)
+		const resolverInterface = new ethers.Contract(resolverAddress, resolver.abi, owner)
+		try {
+			await resolverInterface.connect(alice).setRole(role, role);
+			should.fail("no error was thrown when it should have been", "");
+		} catch (e) {
+			assert.equal(e.message, "Transaction reverted without a reason");
+		}
+	})
 
 })
