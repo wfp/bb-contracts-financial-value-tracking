@@ -189,6 +189,10 @@ describe("organization - positive tests", function () {
 			accountBurned: amountToMint,
 			accountBalances: "0",
 		});
+		const orgBalance = await org.balanceOf(alice.address, [token.address, token2.address])
+		assert.equal(orgBalance[0].toString(), amountToMint)
+		assert.equal(orgBalance[1].toString(), "0")
+
 	});
 	it("should pause and unpause", async function () {
 		await org.pause();
