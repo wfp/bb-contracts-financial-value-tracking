@@ -15,6 +15,7 @@ describe("Token Factory", function () {
 	const decoder = new ethers.utils.AbiCoder();
 	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000001";
 	const tokenCategory2 = "0x0000000000000000000000000000000000000000000000000000000000000002";
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -34,17 +35,17 @@ describe("Token Factory", function () {
 
 	});
 	it("should deploy perp token", async function () {
-		const tx = await factory.newPerpetualToken(tokenCategory, tokenCategory, "test", "test", org.address)
+		const tx = await factory.newPerpetualToken(tokenCategory, tokenCategory, "test", "test", decimals, org.address)
 		const receipt = await ethers.provider.getTransactionReceipt(tx.hash)
 		const tokenAddress = decoder.decode(["address"], receipt.logs[2].topics[2]);
 		const token = new ethers.Contract(tokenAddress[0], abi.abi, ethers.provider)
 		const organization = await token.organization()
 		assert.equal(organization, org.address)
-		expect(await factory.newPerpetualToken(tokenCategory2, tokenCategory2, "test", "test", org.address)).to.emit(factory, "PerpetualTokenCreated")
+		expect(await factory.newPerpetualToken(tokenCategory2, tokenCategory2, "test", "test", decimals, org.address)).to.emit(factory, "PerpetualTokenCreated")
 
 	})
 	it("should deploy expiring token", async function () {
-		const tx = await factory.newExpiringToken(tokenCategory, tokenCategory, "test", "test", org.address, block.timestamp, block.timestamp + oneDay)
+		const tx = await factory.newExpiringToken(tokenCategory, tokenCategory, "test", "test", decimals, org.address, block.timestamp, block.timestamp + oneDay)
 		const receipt = await ethers.provider.getTransactionReceipt(tx.hash)
 		const tokenAddress = decoder.decode(["address"], receipt.logs[3].topics[2]);
 		const token = new ethers.Contract(tokenAddress[0], abi.abi, ethers.provider)
@@ -52,11 +53,11 @@ describe("Token Factory", function () {
 		const isValid = await token.isValid()
 		assert.equal(organization, org.address)
 		assert.equal(isValid, true)
-		expect(await factory.newExpiringToken(tokenCategory2, tokenCategory2, "test", "test", org.address, block.timestamp, block.timestamp + oneDay)).to.emit(factory, "ExpiringTokenCreated")
+		expect(await factory.newExpiringToken(tokenCategory2, tokenCategory2, "test", "test", decimals, org.address, block.timestamp, block.timestamp + oneDay)).to.emit(factory, "ExpiringTokenCreated")
 	})
 	it("should fail to deploy perp token from non admin", async function () {
 		try {
-			await factory.connect(alice).newPerpetualToken(tokenCategory, tokenCategory, "test", "test", org.address);
+			await factory.connect(alice).newPerpetualToken(tokenCategory, tokenCategory, "test", "test", decimals, org.address);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(
@@ -67,7 +68,7 @@ describe("Token Factory", function () {
 	})
 	it("should fail to deploy expiring token from non admin", async function () {
 		try {
-			await factory.connect(alice).newExpiringToken(tokenCategory, tokenCategory, "test", "test", org.address, block.timestamp, block.timestamp + oneDay);
+			await factory.connect(alice).newExpiringToken(tokenCategory, tokenCategory, "test", "test", decimals, org.address, block.timestamp, block.timestamp + oneDay);
 			should.fail("no error was thrown when it should have been", "");
 		} catch (e) {
 			assert.equal(

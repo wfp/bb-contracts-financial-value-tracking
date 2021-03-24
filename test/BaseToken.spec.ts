@@ -14,7 +14,7 @@ describe("Base Token Positive tests", function () {
 	const quarterAmountToMint = (Number(amountToMint) / 4).toString();
 	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
 	const category2 = "0x0000000000000000000000000000000000000000000000000000000000000002"
-
+	const decimals = 2
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
 		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
@@ -27,7 +27,7 @@ describe("Base Token Positive tests", function () {
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, [category, "test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [category, "test", "test", decimals, org.address]);
 		await token.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE()
 		await org.grantRole(adminRole, owner.address)
@@ -114,6 +114,7 @@ describe("Base Token Positive tests", function () {
 describe("Base Token Negative tests", function () {
 	let token: any, alice: any, bob: any, owner: any, org: any
 	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -127,7 +128,7 @@ describe("Base Token Negative tests", function () {
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, [category, "test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [category, "test", "test", decimals, org.address]);
 		await token.deployed();
 	});
 

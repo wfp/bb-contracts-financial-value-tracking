@@ -12,6 +12,7 @@ describe("Base Token Positive tests", function () {
 	const amountToMint = "1000000000000000000";
 	const oneDay = 86400;
 	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000001";
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -30,6 +31,7 @@ describe("Base Token Positive tests", function () {
 			tokenCategory,
 			"test",
 			"test",
+			decimals,
 			org.address,
 			block.timestamp,
 			block.timestamp + oneDay,

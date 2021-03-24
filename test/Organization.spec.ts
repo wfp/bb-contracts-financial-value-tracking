@@ -15,6 +15,7 @@ describe("organization - positive tests", function () {
 	const txId = "0x0000000000000000000000000000000000000000000000000000000000000001";
 	const amountToMint = "1000000000000000000";
 	const halfAmountToMint = (Number(amountToMint) / 2).toString();
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -34,6 +35,7 @@ describe("organization - positive tests", function () {
 			txId,
 			"test",
 			"test",
+			decimals,
 			org.address,
 			block.timestamp,
 			block.timestamp + oneDay,
@@ -42,6 +44,7 @@ describe("organization - positive tests", function () {
 			txId,
 			"test",
 			"test",
+			decimals,
 			org.address,
 			block.timestamp - oneDay,
 			block.timestamp,
@@ -212,6 +215,7 @@ describe("organization - negative tests", function () {
 	const invalid = "0x0000000000000000000000000000000000000000000000000000000000000000";
 	const NULL_ADDRESS = `0x${"0".repeat(40)}`;
 	const amountToMint = "1000000000000000000";
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -225,7 +229,7 @@ describe("organization - negative tests", function () {
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, [role, "test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [role, "test", "test", decimals, org.address]);
 		await token.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
@@ -311,7 +315,7 @@ describe("organization - negative tests", function () {
 	});
 	it("should fail to swap a transfer", async function () {
 		const Token = await artifacts.readArtifact("BaseToken");
-		const token2 = await waffle.deployContract(owner, Token, [role, "test", "test", org.address]);
+		const token2 = await waffle.deployContract(owner, Token, [role, "test", "test", decimals, org.address]);
 		try {
 			await org.connect(alice).swap(alice.address, role, token2.address, token.address, amountToMint);
 			should.fail("no error was thrown when it should have been", "");

@@ -11,6 +11,7 @@ describe("Proxy Wallet", function () {
 	let wallet: any, alice: any, bob: any, owner: any, org: any, block: any, token: any, ORG: any;
 	const amountToMint = "1000000000000000000";
 	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000000";
+	const decimals = 2
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -24,7 +25,7 @@ describe("Proxy Wallet", function () {
 		await org.deployed();
 
 		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, [tokenCategory, "test", "test", org.address]);
+		token = await waffle.deployContract(owner, Token, [tokenCategory, "test", "test", decimals, org.address]);
 		await token.deployed();
 
 		const Wallet = await artifacts.readArtifact("ProxyWallet");

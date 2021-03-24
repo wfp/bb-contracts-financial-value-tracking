@@ -82,16 +82,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/**
-	 * @dev Ensures that the specified `tokens` have been registered
-	 */
-	modifier onlyKnownTokens(address[] memory tokens) {
-		for (uint256 i = 0; i < tokens.length; i += 1) {
-			_ensureTokenValidity(tokens[i]);
-		}
-		_;
-	}
-
-	/**
 	 * @dev Ensures that the specified `tokens` have been registered and have the specified `category`
 	 */
 	modifier onlyValidTokens(address[] memory tokens, bytes32 category) {
