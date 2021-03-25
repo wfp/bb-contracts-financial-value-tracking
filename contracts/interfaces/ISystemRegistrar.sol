@@ -48,4 +48,10 @@ interface ISystemRegistrar {
 	// Will be resolved at `[account_id].org`, eg. `wfp.org`
 	// Only SUPER_ADMIN accounts can call this method
 	function registerOrganization(bytes32 label, address orgAddress) external;
+	// Creates a new label on any designated registar
+	// Does not set address
+	// Will be resolved at non hashed label.node
+	// Only proper admin for resolver can call this method
+	function registerRecord(bytes32 label, bytes32 node) external;
+
 }

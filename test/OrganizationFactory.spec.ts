@@ -33,7 +33,7 @@ describe("OrganizationFactory", () => {
 		await org.grantRole(await org.ORG_ADMIN_ROLE(), owner.address);
 	});
 
-	it.only("should deploy new organization", async () => {
+	it("should deploy new organization", async () => {
 
 		const accessAddress = await registrar.accessControl();
 		const access = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
@@ -57,11 +57,11 @@ describe("OrganizationFactory", () => {
 		await expect(orgFactory.newOrganization(role)).to.emit(orgFactory, "OrganizationCreated");
 	});
 
-	it.only("should fail to deploy a new wallet", async () => {
+	it("should fail to deploy a new wallet", async () => {
 		await expect(orgFactory.connect(alice).newOrganization(role)).revertedWith("OrganizationFactory: not a super admin");
 	});
 
-	it.only("should properly return registrar", async () => {
+	it("should properly return registrar", async () => {
 		expect(await orgFactory.registrar()).to.equal(registrar.address);
 	});
 });

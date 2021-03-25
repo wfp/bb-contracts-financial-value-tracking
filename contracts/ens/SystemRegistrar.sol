@@ -199,8 +199,32 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	 * @param label The hash of the label specifying the subnode.
 	 * @param contractAddress The address of the contract to register.
 	 */
-	function registerContract(bytes32 label, address contractAddress) public override isSuperAdmin {
+	function registerContract(bytes32 label, address contractAddress) public override {
 		_registerAddress(label, contractAddress, CONTRACTS_NODE);
+	}
+
+	/**
+	 * @dev Register an address with a specified label ex. (abcd.account)
+	 * should also call AccountsResolver.setAddr("")
+	 * @param label The hash of the label specifying the subnode.
+	 * @param node The hash of the name you are trying to register
+	 */
+	function registerRecord(bytes32 label, bytes32 node) public override {
+		// Query the Resolver for the `node` domain
+		RestrictedResolver res = RestrictedResolver(ens.resolver(node));
+		require(address(res) != address(0x0), "SystemRegistrar: resolver is not set");
+		require(accessControl().hasRole(res.authorisedRole(), msg.sender), "SystemRegistry: not authorised");
+		// Add a new record for the given label
+		ens.setSubnodeRecord(node, label, address(this), address(res), 0);
+	}
+	//TODO should this exist if so document and put in interface
+	function setAddr(bytes32 node, bytes32 name, address target) public {
+		// Query the Resolver for the `node` domain
+		RestrictedResolver res = RestrictedResolver(ens.resolver(node));
+		require(address(res) != address(0x0), "SystemRegistrar: resolver is not set");
+		require(accessControl().hasRole(res.authorisedRole(), msg.sender), "SystemRegistry: not authorised");
+		// Add a new record for the given label
+		RestrictedResolver(res).setAddr(name, target);
 	}
 
 	function _label(address account) internal pure returns (bytes32) {
