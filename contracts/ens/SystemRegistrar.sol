@@ -199,7 +199,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	 * @param label The hash of the label specifying the subnode.
 	 * @param contractAddress The address of the contract to register.
 	 */
-	function registerContract(bytes32 label, address contractAddress) public override {
+	function registerContract(bytes32 label, address contractAddress) public override isSuperAdmin {
 		_registerAddress(label, contractAddress, CONTRACTS_NODE);
 	}
 
@@ -225,6 +225,10 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		require(accessControl().hasRole(res.authorisedRole(), msg.sender), "SystemRegistry: not authorised");
 		// Add a new record for the given label
 		RestrictedResolver(res).setAddr(name, target);
+	}
+
+	function setApprovalForAll(address operator, bool approved) public override isSuperAdmin {
+		ens.setApprovalForAll(operator, approved);
 	}
 
 	function _label(address account) internal pure returns (bytes32) {

@@ -82,6 +82,16 @@ describe("SystemRegistrar - valid actions", () => {
 
 		expect(await registrar.addr(name)).to.equal(alice.address);
 	});
+	it("should transfer control to another contract", async () => {
+		const testLabel = ethers.utils.namehash("access-control.contracts");
+		const ensAddress = await registrar.ens()
+		const ens = (await ethers.getContractAt("ENS", ensAddress, owner));
+		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith("Transaction reverted without a reason")
+		await registrar.setApprovalForAll(alice.address, true)
+		await ens.connect(alice).setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")
+		await registrar.setApprovalForAll(alice.address, false)
+		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith("Transaction reverted without a reason")
+	})
 });
 
 describe("SystemRegistrar - invalid actions ", () => {
@@ -147,6 +157,11 @@ describe("SystemRegistrar - invalid actions ", () => {
 			"SystemRegistry: not authorised",
 		);
 		await expect(registrar.connect(alice).setAddr(accountNode, testLabel, alice.address)).revertedWith(
+			"SystemRegistry: not authorised",
+		);
+	})
+	it("should fail to set approval from non super admin", async () => {
+		await expect(registrar.connect(alice).setApprovalForAll(alice.address, true)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
 	})

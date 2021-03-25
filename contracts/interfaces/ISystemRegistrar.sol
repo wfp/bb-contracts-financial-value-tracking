@@ -33,6 +33,8 @@ interface ISystemRegistrar {
 	// Returns the instance of the current ENS contract
 	function ens() external view returns (ENS);
 
+	function setApprovalForAll(address operator, bool approved) external;
+
 	// Registers the given label hash at the specified address
 	// Will be resolved at `[label].contracts`, eg. `access-control.contracts`
 	// Only SUPER_ADMIN accounts can call this method
