@@ -11,6 +11,7 @@ import "./RoleResolver.sol";
 import "../Strings.sol";
 import "../TokenFactory.sol";
 import "../WalletFactory.sol";
+import "../OrganizationFactory.sol";
 import "../interfaces/ISystemRegistrar.sol";
 import "../interfaces/ITokenFactory.sol";
 import "../interfaces/IWalletFactory.sol";
@@ -50,6 +51,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	// keccak256("wallet-factory")
 	bytes32 public constant WALLET_FACTORY_LABEL = 0x6256ca28978f52b8b8954688f04ed8db42dde197a1ca97218e2e18c0aaf1ba04;
 
+	// namehash("organization-factory.contracts")
+	bytes32 public constant ORGANIZATION_FACTORY_NODE = 0x04fffe892bf001d24c83715c6e26e9de16125ce1e02229a865f5de3655ce153c;
+	// keccak256("organization-factory")
+	bytes32 public constant ORGANIZATION_FACTORY_LABEL = 0x86bb7dd5210f2c294f7f63218eaeb0d89ece7e0e339d7d601ad2b2a06f6639cb;
+
 	ENS public override ens;
 
 	modifier isSuperAdmin() {
@@ -74,6 +80,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	constructor() {
 		TokenFactory _tokenFactory = new TokenFactory();
 		WalletFactory _walletFactory = new WalletFactory(address(this));
+		OrganizationFactory _organizationFactory = new OrganizationFactory(address(this));
 		SystemAccessControl _accessControl = new SystemAccessControl(msg.sender);
 
 		ens = new ENSRegistry();
@@ -91,6 +98,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_registerAddress(ACCESS_CONTROL_LABEL, address(_accessControl), CONTRACTS_NODE);
 		_registerAddress(TOKEN_FACTORY_LABEL, address(_tokenFactory), CONTRACTS_NODE);
 		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
+		_registerAddress(ORGANIZATION_FACTORY_LABEL, address(_organizationFactory), CONTRACTS_NODE);
 	}
 
 	/**
@@ -123,6 +131,15 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		return IWalletFactory(wfAddress);
 	}
 
+	/**
+	 * @dev Returns the current OrganizationFactory contract. Throws if it's not set.
+	 * @return The OrganizationFactory address.
+	 */
+	function organizationFactory() public view override returns (IOrganizationFactory) {
+		address wfAddress = addr(ORGANIZATION_FACTORY_NODE);
+		require(wfAddress != address(0x0), "SystemRegistrar: OrganizationFactory is not set");
+		return IOrganizationFactory(wfAddress);
+	}
 	/**
 	 * @dev Returns the address associated with the specified node
 	 * @param node The specified node.

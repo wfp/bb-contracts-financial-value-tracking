@@ -6,6 +6,7 @@ import "@ensdomains/ens/contracts/ENS.sol";
 import "../SystemAccessControl.sol";
 import "./ITokenFactory.sol";
 import "./IWalletFactory.sol";
+import "./IOrganizationFactory.sol";
 
 /**
  * The System Registrar interface
@@ -19,6 +20,9 @@ interface ISystemRegistrar {
 
 	// Returns the instance of the current system's WalletFactory contract
 	function walletFactory() external view returns (IWalletFactory);
+
+	// Returns the instance of the current system's OrganiztionFactory contract
+	function organizationFactory() external view returns (IOrganizationFactory);
 
 	// Returns the registered address of the given node
 	function addr(bytes32 node) external view returns (address);

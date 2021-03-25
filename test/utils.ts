@@ -14,6 +14,7 @@ import {
 	SystemRegistrar__factory,
 	TokenFactory__factory,
 	WalletFactory__factory,
+	OrganizationFactory__factory,
 } from "../typechain";
 
 interface Accounting {
@@ -33,7 +34,8 @@ type ContractName =
 	| "SystemAccessControl"
 	| "SystemRegistrar"
 	| "TokenFactory"
-	| "WalletFactory";
+	| "WalletFactory"
+	| "OrganizationFactory";
 
 export async function checkAllBalances(token: BaseToken, user: string, balance: number) {
 	expect(await token.balanceOf(user)).to.equal(balance, "total balance");
@@ -105,6 +107,11 @@ export async function getContractFactory(
 	contractName: "WalletFactory",
 	owner: SignerWithAddress,
 ): Promise<WalletFactory__factory>;
+
+export async function getContractFactory(
+	contractName: "OrganizationFactory",
+	owner: SignerWithAddress,
+): Promise<OrganizationFactory__factory>;
 
 export async function getContractFactory(contractName: ContractName, owner: SignerWithAddress) {
 	const factory = await ethers.getContractFactory(contractName, owner);
