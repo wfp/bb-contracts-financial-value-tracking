@@ -6,7 +6,6 @@ import "./interfaces/ITokenFactory.sol";
 import "./tokens/BaseToken.sol";
 import "./tokens/ExpiringToken.sol";
 
-
 contract TokenFactory is ITokenFactory {
 	/**
 	 * @dev Ensures that the caller is an admin of the specified `organization`
@@ -16,19 +15,29 @@ contract TokenFactory is ITokenFactory {
 		_;
 	}
 
-	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization, uint256 validFrom, uint256 validUntil)
-		public override
-		onlyOrgAdmin(organization)
-	{
+	function newExpiringToken(
+		bytes32 tokenId,
+		bytes32 category,
+		string calldata name,
+		string calldata symbol,
+		uint8 decimals,
+		address organization,
+		uint256 validFrom,
+		uint256 validUntil
+	) public override onlyOrgAdmin(organization) {
 		ExpiringToken token = new ExpiringToken(category, name, symbol, decimals, organization, validFrom, validUntil);
 		IOrganization(organization).registerToken(address(token), tokenId);
 		emit ExpiringTokenCreated(organization, address(token), symbol, category, validFrom, validUntil);
 	}
 
-	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization)
-		public override
-		onlyOrgAdmin(organization)
-	{
+	function newPerpetualToken(
+		bytes32 tokenId,
+		bytes32 category,
+		string calldata name,
+		string calldata symbol,
+		uint8 decimals,
+		address organization
+	) public override onlyOrgAdmin(organization) {
 		BaseToken token = new BaseToken(category, name, symbol, decimals, organization);
 		IOrganization(organization).registerToken(address(token), tokenId);
 		emit PerpetualTokenCreated(organization, address(token), symbol, category);

@@ -3,7 +3,6 @@ pragma solidity >=0.7.0 <0.8.0;
 
 import "./IBaseToken.sol";
 
-
 interface IExpiringToken is IBaseToken {
 	/**
 	 * @dev Emitted when the token validity is updated

@@ -3,34 +3,33 @@ pragma solidity >=0.7.0 <0.8.0;
 
 import "@ensdomains/resolvers/contracts/ResolverBase.sol";
 
-
 abstract contract RoleResolver is ResolverBase {
-    bytes4 constant private ROLE_INTERFACE_ID = 0xaad632a3;
+	bytes4 private constant ROLE_INTERFACE_ID = 0xaad632a3;
 
-    event RoleChanged(bytes32 indexed node, bytes32 role);
+	event RoleChanged(bytes32 indexed node, bytes32 role);
 
-    mapping(bytes32=>bytes32) roles;
+	mapping(bytes32 => bytes32) private _roles;
 
-    /**
-     * Sets the role associated with an ENS node.
-     * @param node The node to update.
-     * @param newRole The role to set.
-     */
-    function setRole(bytes32 node, bytes32 newRole) external authorised(node) {
-        roles[node] = newRole;
-        emit RoleChanged(node, newRole);
-    }
+	/**
+	 * Sets the role associated with an ENS node.
+	 * @param node The node to update.
+	 * @param newRole The role to set.
+	 */
+	function setRole(bytes32 node, bytes32 newRole) external authorised(node) {
+		_roles[node] = newRole;
+		emit RoleChanged(node, newRole);
+	}
 
-    /**
-     * Returns the role associated with an ENS node.
-     * @param node The ENS node to query.
-     * @return The associated role.
-     */
-    function role(bytes32 node) external view returns (bytes32) {
-        return roles[node];
-    }
+	/**
+	 * Returns the role associated with an ENS node.
+	 * @param node The ENS node to query.
+	 * @return The associated role.
+	 */
+	function role(bytes32 node) external view returns (bytes32) {
+		return _roles[node];
+	}
 
-    function supportsInterface(bytes4 interfaceID) virtual override public pure returns(bool) {
-        return interfaceID == ROLE_INTERFACE_ID || super.supportsInterface(interfaceID);
-    }
+	function supportsInterface(bytes4 interfaceID) public pure virtual override returns (bool) {
+		return interfaceID == ROLE_INTERFACE_ID || super.supportsInterface(interfaceID);
+	}
 }

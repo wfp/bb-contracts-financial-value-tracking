@@ -15,8 +15,8 @@ interface IWalletFactory {
 	 * @dev Creates a new Proxy Wallet contract, registering this new account with the given
 	 * role in the Registrar
 	 *
-     * Requirements:
-     * - the caller must have the `USER_ADMIN_ROLE` in the SystemRegistrar
+	 * Requirements:
+	 * - the caller must have the `USER_ADMIN_ROLE` in the SystemRegistrar
 	 */
 	function newWallet(bytes32 role) external;
 }

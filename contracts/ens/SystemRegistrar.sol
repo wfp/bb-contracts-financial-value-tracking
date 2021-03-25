@@ -6,7 +6,6 @@ import "@ensdomains/ens/contracts/ENS.sol";
 import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 
-
 import "./RestrictedResolver.sol";
 import "./RoleResolver.sol";
 import "../Strings.sol";
@@ -15,7 +14,6 @@ import "../WalletFactory.sol";
 import "../interfaces/ISystemRegistrar.sol";
 import "../interfaces/ITokenFactory.sol";
 import "../interfaces/IWalletFactory.sol";
-
 
 /**
  * The System ENS registry contract.
@@ -65,9 +63,9 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	modifier isUserAdmin() {
 		SystemAccessControl accessContol = this.accessControl();
 		require(
-			address(walletFactory()) == msg.sender
-				|| accessContol.hasRole(SUPER_ADMIN_ROLE, msg.sender)
-				|| accessContol.hasRole(USER_ADMIN, msg.sender),
+			address(walletFactory()) == msg.sender ||
+				accessContol.hasRole(SUPER_ADMIN_ROLE, msg.sender) ||
+				accessContol.hasRole(USER_ADMIN, msg.sender),
 			"SystemRegistry: not authorised"
 		);
 		_;
@@ -96,41 +94,41 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	/**
-     * @dev Returns the current SystemAccessControl contract. Throws if it's not set.
-     * @return The SystemAccessControl address.
-     */
-    function accessControl() public view override returns(SystemAccessControl) {
+	 * @dev Returns the current SystemAccessControl contract. Throws if it's not set.
+	 * @return The SystemAccessControl address.
+	 */
+	function accessControl() public view override returns (SystemAccessControl) {
 		address acAddress = addr(ACCESS_CONTROL_NODE);
 		require(acAddress != address(0x0), "SystemRegistrar: SystemAccessControl is not set");
 		return SystemAccessControl(acAddress);
 	}
 
 	/**
-     * @dev Returns the current TokenFactory contract. Throws if it's not set.
-     * @return The TokenFactory address.
-     */
-    function tokenFactory() public view override returns(ITokenFactory) {
+	 * @dev Returns the current TokenFactory contract. Throws if it's not set.
+	 * @return The TokenFactory address.
+	 */
+	function tokenFactory() public view override returns (ITokenFactory) {
 		address tfAddress = addr(TOKEN_FACTORY_NODE);
 		require(tfAddress != address(0x0), "SystemRegistrar: TokenFactory is not set");
 		return ITokenFactory(tfAddress);
 	}
 
 	/**
-     * @dev Returns the current WalletFactory contract. Throws if it's not set.
-     * @return The WalletFactory address.
-     */
-    function walletFactory() public view override returns(IWalletFactory) {
+	 * @dev Returns the current WalletFactory contract. Throws if it's not set.
+	 * @return The WalletFactory address.
+	 */
+	function walletFactory() public view override returns (IWalletFactory) {
 		address wfAddress = addr(WALLET_FACTORY_NODE);
 		require(wfAddress != address(0x0), "SystemRegistrar: WalletFactory is not set");
 		return IWalletFactory(wfAddress);
 	}
 
 	/**
-     * @dev Returns the address associated with the specified node
-     * @param node The specified node.
-     * @return The associated address.
-     */
-	function addr(bytes32 node) public view override returns(address) {
+	 * @dev Returns the address associated with the specified node
+	 * @param node The specified node.
+	 * @return The associated address.
+	 */
+	function addr(bytes32 node) public view override returns (address) {
 		AddrResolver res = AddrResolver(ens.resolver(node));
 		// If no resolver is set, return the empty address
 		if (address(res) == address(0x0)) {
@@ -140,64 +138,64 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	/**
-     * @dev Returns the role associated with the specified account
-     * @param account The specified account.
-     * @return The associated role.
-     */
-	function role(address account) public view override returns(bytes32) {
+	 * @dev Returns the role associated with the specified account
+	 * @param account The specified account.
+	 * @return The associated role.
+	 */
+	function role(address account) public view override returns (bytes32) {
 		return _role(_node(account));
 	}
 
 	/**
-     * @dev Returns the address of the give node
-     * @param node The specified node.
-     * @return The associated address.
-     */
-	function resolver(bytes32 node) external virtual view returns (address) {
+	 * @dev Returns the address of the give node
+	 * @param node The specified node.
+	 * @return The associated address.
+	 */
+	function resolver(bytes32 node) external view virtual returns (address) {
 		return ens.resolver(node);
 	}
 
 	/**
-     * @dev Register an account with the specified address, with the specified role.
-     * @param account The address of the account to register.
-     * @param accRole The role of the account to register.
-     */
-    function registerAccount(address account, bytes32 accRole) public override isUserAdmin {
+	 * @dev Register an account with the specified address, with the specified role.
+	 * @param account The address of the account to register.
+	 * @param accRole The role of the account to register.
+	 */
+	function registerAccount(address account, bytes32 accRole) public override isUserAdmin {
 		bytes32 label = _label(account);
 		_registerAddress(label, account, ACCOUNTS_NODE);
 		_registerRole(label, accRole, ACCOUNTS_NODE);
 	}
 
 	/**
-     * @dev Register an organization at the specified address with the specified label
+	 * @dev Register an organization at the specified address with the specified label
 	 * The contract address will be available at `label.org`
-     * @param label The hash of the label specifying the subnode.
-     * @param organization The address of the organization to register.
-     */
-    function registerOrganization(bytes32 label, address organization) public override isSuperAdmin {
+	 * @param label The hash of the label specifying the subnode.
+	 * @param organization The address of the organization to register.
+	 */
+	function registerOrganization(bytes32 label, address organization) public override isSuperAdmin {
 		_registerAddress(label, organization, ORGANIZATION_NODE);
 	}
 
 	/**
-     * @dev Register a contract at the specified address with the specified label
+	 * @dev Register a contract at the specified address with the specified label
 	 * The contract address will be available at `label.contracts`
-     * @param label The hash of the label specifying the subnode.
-     * @param contractAddress The address of the contract to register.
-     */
-    function registerContract(bytes32 label, address contractAddress) public override isSuperAdmin {
+	 * @param label The hash of the label specifying the subnode.
+	 * @param contractAddress The address of the contract to register.
+	 */
+	function registerContract(bytes32 label, address contractAddress) public override isSuperAdmin {
 		_registerAddress(label, contractAddress, CONTRACTS_NODE);
 	}
 
-	function _label(address account) internal pure returns(bytes32) {
+	function _label(address account) internal pure returns (bytes32) {
 		return account.sha3HexAddress();
 	}
 
-	function _node(address account) internal pure returns(bytes32) {
+	function _node(address account) internal pure returns (bytes32) {
 		bytes32 label = _label(account);
 		return keccak256(abi.encodePacked(ACCOUNTS_NODE, label));
 	}
 
-	function _role(bytes32 node) internal view returns(bytes32) {
+	function _role(bytes32 node) internal view returns (bytes32) {
 		RoleResolver res = RoleResolver(ens.resolver(node));
 		// If no resolver is set, return the empty address
 		if (address(res) == address(0x0)) {
@@ -206,14 +204,18 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		return res.role(node);
 	}
 
-    function _registerRecord(bytes32 label, bytes32 node) internal {
+	function _registerRecord(bytes32 label, bytes32 node) internal {
 		// Query the Resolver for the `node` domain
 		address res = ens.resolver(node);
 		// Add a new record for the given label
 		ens.setSubnodeRecord(node, label, address(this), res, 0);
 	}
 
-    function _registerAddress(bytes32 label, address targetAddress, bytes32 node) internal {
+	function _registerAddress(
+		bytes32 label,
+		address targetAddress,
+		bytes32 node
+	) internal {
 		bytes32 targetNode = keccak256(abi.encodePacked(node, label));
 		if (!ens.recordExists(targetNode)) {
 			_registerRecord(label, node);
@@ -221,7 +223,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		RestrictedResolver(ens.resolver(node)).setAddr(targetNode, targetAddress);
 	}
 
-    function _registerRole(bytes32 label, bytes32 targetRole, bytes32 node) internal {
+	function _registerRole(
+		bytes32 label,
+		bytes32 targetRole,
+		bytes32 node
+	) internal {
 		bytes32 targetNode = keccak256(abi.encodePacked(node, label));
 		if (!ens.recordExists(targetNode)) {
 			_registerRecord(label, node);

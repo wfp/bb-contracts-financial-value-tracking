@@ -1,203 +1,158 @@
-import chai from "chai";
-import { ethers, waffle, artifacts } from "hardhat";
-import "@nomiclabs/hardhat-ethers";
-import "@nomiclabs/hardhat-waffle";
-chai.use(waffle.solidity);
-import { expect, assert } from "chai";
-import should from "should";
-import { checkAllBalances, checkTotalAccounting } from "./utils";
+import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
+import chai, { expect } from "chai";
+import { ethers, waffle } from "hardhat";
 
-describe("Base Token Positive tests", function () {
-	let token: any, alice: any, bob: any, owner: any, org: any;
-	const amountToMint = "1000000000000000000";
-	const halfAmountToMint = (Number(amountToMint) / 2).toString();
-	const quarterAmountToMint = (Number(amountToMint) / 4).toString();
-	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
-	const category2 = "0x0000000000000000000000000000000000000000000000000000000000000002"
-	const decimals = 2
+import { BaseToken, Organization } from "../typechain";
+import { checkAllBalances, checkTotalAccounting, getContractFactory } from "./utils";
+
+chai.use(waffle.solidity);
+
+describe("BaseToken - valid actions", () => {
+	let token: BaseToken, alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress, org: Organization;
+
+	const amountToMint = Math.pow(10, 8);
+	const decimals = 2;
+	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
-		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
-		const ENS = await artifacts.readArtifact("SystemRegistrar");
-		const ens = await waffle.deployContract(owner, ENS, []);
-		await ens.deployed();
 
-		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG, [ens.address]);
+		const baseTokenFactory = await getContractFactory("BaseToken", owner);
+		const organizationFactory = await getContractFactory("Organization", owner);
+		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
+
+		const registrar = await registrarFactory.deploy();
+		await registrar.deployed();
+
+		org = await organizationFactory.deploy(registrar.address);
 		await org.deployed();
 
-		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, [category, "test", "test", decimals, org.address]);
+		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
 		await token.deployed();
-		const adminRole = await org.ORG_ADMIN_ROLE()
-		await org.grantRole(adminRole, owner.address)
-		await org.authorizeTransfer(role, role)
-	});
-	it("should return organization", async function () {
-		const organization = await token.organization();
-		assert.equal(organization, org.address);
-	});
-	it("should get decimals", async function () {
-		const decimals = await token.decimals();
-		assert.equal(decimals.toString(), "2");
+
+		const adminRole = await org.ORG_ADMIN_ROLE();
+		await org.grantRole(adminRole, owner.address);
+		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 	});
 
-	it("should add remove and return catagories", async function () {
-		expect(await token.addCategory(category2)).to.emit(token, "AddedCategory").withArgs(category2)
-		const catagories = await token.categories();
-		assert.equal(catagories[0].toString(), category);
-		assert.equal(catagories[1].toString(), category2);
-		assert.equal(catagories.length, "2");
-		expect(await token.removeCategory(category2)).to.emit(token, "RemovedCategory").withArgs(category2)
-		assert.equal(catagories.length, "2");
-
+	it("should return organization", async () => {
+		expect(await token.organization()).to.equal(org.address);
 	});
 
+	it("should get decimals", async () => {
+		expect(await token.decimals()).to.equal(decimals);
+	});
 
-	it("should mint then burn", async function () {
+	it("should add remove and return catagories", async () => {
+		const category2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+
+		await expect(token.addCategory(category2)).to.emit(token, "AddedCategory").withArgs(category2);
+		expect(await token.categories()).to.deep.equal([category, category2]);
+
+		await expect(token.removeCategory(category2)).to.emit(token, "RemovedCategory").withArgs(category2);
+		expect(await token.categories()).to.deep.equal([category]);
+	});
+
+	it("should mint then burn", async () => {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
 		await expect(token.mint(alice.address, amountToMint))
 			.to.emit(token, "Minted")
 			.withArgs(alice.address, amountToMint);
+
 		const balanceOfAliceAfter = await token.balanceOf(alice.address);
-		await checkTotalAccounting(assert, token, org, owner.address, {
+		await checkTotalAccounting(token, org, owner.address, {
 			totalMinted: amountToMint,
-			totalBurned: "0",
+			totalBurned: 0,
 			accountMinted: amountToMint,
-			accountBurned: "0",
+			accountBurned: 0,
 			accountBalances: amountToMint,
 		});
-		assert.equal(balanceOfAliceBefore.toString(), "0", "alice should have no tokens to start");
-		assert.equal(balanceOfAliceAfter.toString(), amountToMint, "alice should have gotten minted");
+
+		expect(balanceOfAliceBefore).to.equal(0, "alice should have no tokens to start");
+		expect(balanceOfAliceAfter).to.equal(amountToMint, "alice should have gotten minted");
 
 		await expect(token.burn(alice.address, amountToMint))
 			.to.emit(token, "Burned")
 			.withArgs(alice.address, amountToMint);
-		const balanceOfAliceAfterBurn = await token.balanceOf(alice.address);
 
-		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
-		await checkTotalAccounting(assert, token, org, owner.address, {
+		expect(await token.balanceOf(alice.address)).equal(0, "alice should have no tokens left");
+		await checkTotalAccounting(token, org, owner.address, {
 			totalMinted: amountToMint,
 			totalBurned: amountToMint,
 			accountMinted: amountToMint,
 			accountBurned: amountToMint,
-			accountBalances: "0",
+			accountBalances: 0,
 		});
 	});
 
-	it("should mint then send", async function () {
+	it("should mint then send", async () => {
+		const halfAmountToMint = amountToMint / 2;
+
 		await token.mint(alice.address, amountToMint);
 
 		await expect(token.send(alice.address, bob.address, halfAmountToMint, true))
 			.to.emit(token, "Transfer")
 			.withArgs(alice.address, bob.address, halfAmountToMint);
 
-		try {
-			await token.send(alice.address, owner.address, amountToMint, true);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance");
-		}
+		await expect(token.send(alice.address, owner.address, amountToMint, true)).revertedWith(
+			"ERC20: transfer amount exceeds balance",
+		);
 
-		await checkAllBalances(assert, token, alice.address, halfAmountToMint);
-		await checkAllBalances(assert, token, bob.address, halfAmountToMint);
+		await checkAllBalances(token, alice.address, halfAmountToMint);
+		await checkAllBalances(token, bob.address, halfAmountToMint);
 
-		await token.connect(bob).approve(alice.address, halfAmountToMint)
-		await token.connect(alice).transferFrom(bob.address, alice.address, halfAmountToMint)
+		await token.connect(bob).approve(alice.address, halfAmountToMint);
+		await token.connect(alice).transferFrom(bob.address, alice.address, halfAmountToMint);
 
-		await checkAllBalances(assert, token, alice.address, amountToMint);
-		await checkAllBalances(assert, token, bob.address, "0");
-
+		await checkAllBalances(token, alice.address, amountToMint);
+		await checkAllBalances(token, bob.address, 0);
+	});
 });
-})
 
-describe("Base Token Negative tests", function () {
-	let token: any, alice: any, bob: any, owner: any, org: any
-	const category = "0x0000000000000000000000000000000000000000000000000000000000000001"
-	const decimals = 2
+describe("BaseToken - invalid actions", () => {
+	let token: BaseToken, alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress, org: Organization;
+
+	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+	const decimals = 2;
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
 
-		const ENS = await artifacts.readArtifact("SystemRegistrar");
-		const ens = await waffle.deployContract(owner, ENS, []);
-		await ens.deployed();
+		const baseTokenFactory = await getContractFactory("BaseToken", owner);
+		const organizationFactory = await getContractFactory("Organization", owner);
+		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
 
-		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG, [ens.address]);
+		const registrar = await registrarFactory.deploy();
+		await registrar.deployed();
+
+		org = await organizationFactory.deploy(registrar.address);
 		await org.deployed();
 
-		const Token = await artifacts.readArtifact("BaseToken");
-		token = await waffle.deployContract(owner, Token, [category, "test", "test", decimals, org.address]);
+		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
 		await token.deployed();
 	});
 
-	it("should fail to transfer more than owned", async function () {
-		const adminRole = await org.ORG_ADMIN_ROLE()
-		await org.grantRole(adminRole, owner.address)
-		const role = "0x0000000000000000000000000000000000000000000000000000000000000000"
-		await org.authorizeTransfer(role, role)
-		try {
-			await token.send(alice.address, bob.address, "1", true);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: transfer amount exceeds balance",
-			);
-		}
-		try {
-			await token.connect(alice).mint(alice.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
-			);
-		}
-		try {
-			await token.connect(alice).burn(alice.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
-			);
-		}
-	});
-	it("should fail transfer and transfer from", async function () {
-		try {
-			await token.transfer(alice.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer is not authorized");
-		}
+	it("should fail to transfer more than owned", async () => {
+		const adminRole = await org.ORG_ADMIN_ROLE();
+		await org.grantRole(adminRole, owner.address);
+		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 
-		try {
-			await token.transferFrom(alice.address, bob.address, "1");
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(e.message, "VM Exception while processing transaction: revert ERC20: transfer is not authorized");
-		}
+		await expect(token.send(alice.address, bob.address, 1, true)).revertedWith(
+			"ERC20: transfer amount exceeds balance",
+		);
+		await expect(token.connect(alice).mint(alice.address, 1)).revertedWith("ERC20: caller is not authorized");
+		await expect(token.connect(alice).burn(alice.address, 1)).revertedWith("ERC20: caller is not authorized");
 	});
-	it("should fail to add and remove catagories from non admin", async function () {
-		try {
-			await token.connect(alice).addCategory(category);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
-			);
-		}
-		try {
-			await token.connect(alice).removeCategory(category);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
-			);
-		}
-	})
+
+	it("should fail transfer and transfer from", async () => {
+		await expect(token.transfer(alice.address, 1)).revertedWith("ERC20: transfer is not authorized");
+		await expect(token.transferFrom(alice.address, bob.address, 1)).revertedWith(
+			"ERC20: transfer is not authorized",
+		);
+	});
+
+	it("should fail to add and remove catagories from non admin", async () => {
+		await expect(token.connect(alice).addCategory(category)).revertedWith("ERC20: caller is not authorized");
+		await expect(token.connect(alice).removeCategory(category)).revertedWith("ERC20: caller is not authorized");
+	});
 });

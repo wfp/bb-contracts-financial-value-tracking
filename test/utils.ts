@@ -1,30 +1,112 @@
-export const checkAllBalances = async (assert: any, token: any, user: string, balance: string) => {
-	const balanceOfUserAfter = await token.balanceOf(user);
-	assert.equal(balanceOfUserAfter.toString(), balance, "total balance");
-}
+import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
+import { expect } from "chai";
+import { ethers } from "hardhat";
 
+import {
+	BaseToken,
+	BaseToken__factory,
+	ExpiringToken__factory,
+	Organization,
+	Organization__factory,
+	ProxyWallet__factory,
+	RestrictedResolver__factory,
+	SystemAccessControl__factory,
+	SystemRegistrar__factory,
+	TokenFactory__factory,
+	WalletFactory__factory,
+} from "../typechain";
 
 interface Accounting {
-	totalMinted: string,
-	totalBurned: string,
-	accountMinted: string,
-	accountBurned: string,
-	accountBalances: string
-}
-export const checkTotalAccounting = async(assert: any, token: any, org: any, address: any, accounting: Accounting) => {
-	const accountType = await org.role(address);
-    const account = await token.totalAccounting()
-	const accountingFor = await token.accountingFor(accountType)
-
-	assert.equal(account[0].toString(), accounting.totalMinted)
-	assert.equal(account[1].toString(), accounting.totalBurned)
-	assert.equal(accountingFor[0].toString(), accounting.accountMinted)
-	assert.equal(accountingFor[1].toString(), accounting.accountBurned)
-	assert.equal(accountingFor[2].toString(), accounting.accountBalances)
-
+	totalMinted: number;
+	totalBurned: number;
+	accountMinted: number;
+	accountBurned: number;
+	accountBalances: number;
 }
 
-export const increaseTime = (ethers: any, time: number) => {
-	ethers.provider.send("evm_increaseTime", [time])
-	ethers.provider.send("evm_mine")
+type ContractName =
+	| "BaseToken"
+	| "ExpiringToken"
+	| "Organization"
+	| "ProxyWallet"
+	| "RestrictedResolver"
+	| "SystemAccessControl"
+	| "SystemRegistrar"
+	| "TokenFactory"
+	| "WalletFactory";
+
+export async function checkAllBalances(token: BaseToken, user: string, balance: number) {
+	expect(await token.balanceOf(user)).to.equal(balance, "total balance");
+}
+
+export async function checkTotalAccounting(
+	token: BaseToken,
+	org: Organization,
+	address: string,
+	accounting: Accounting,
+) {
+	const accountRole = await org.role(address);
+	const totalAccounting = await token.totalAccounting();
+	const roleAccounting = await token.accountingFor(accountRole);
+
+	expect(totalAccounting.minted).to.equal(accounting.totalMinted);
+	expect(totalAccounting.burned).to.equal(accounting.totalBurned);
+	expect(roleAccounting.minted).to.equal(accounting.accountMinted);
+	expect(roleAccounting.burned).to.equal(accounting.accountBurned);
+	expect(roleAccounting.balances).to.equal(accounting.accountBalances);
+}
+
+export async function increaseTime(time: number) {
+	await ethers.provider.send("evm_increaseTime", [time]);
+	await ethers.provider.send("evm_mine", []);
+}
+
+export async function getContractFactory(
+	contractName: "BaseToken",
+	owner: SignerWithAddress,
+): Promise<BaseToken__factory>;
+
+export async function getContractFactory(
+	contractName: "ExpiringToken",
+	owner: SignerWithAddress,
+): Promise<ExpiringToken__factory>;
+
+export async function getContractFactory(
+	contractName: "Organization",
+	owner: SignerWithAddress,
+): Promise<Organization__factory>;
+
+export async function getContractFactory(
+	contractName: "ProxyWallet",
+	owner: SignerWithAddress,
+): Promise<ProxyWallet__factory>;
+
+export async function getContractFactory(
+	contractName: "RestrictedResolver",
+	owner: SignerWithAddress,
+): Promise<RestrictedResolver__factory>;
+
+export async function getContractFactory(
+	contractName: "SystemAccessControl",
+	owner: SignerWithAddress,
+): Promise<SystemAccessControl__factory>;
+
+export async function getContractFactory(
+	contractName: "SystemRegistrar",
+	owner: SignerWithAddress,
+): Promise<SystemRegistrar__factory>;
+
+export async function getContractFactory(
+	contractName: "TokenFactory",
+	owner: SignerWithAddress,
+): Promise<TokenFactory__factory>;
+
+export async function getContractFactory(
+	contractName: "WalletFactory",
+	owner: SignerWithAddress,
+): Promise<WalletFactory__factory>;
+
+export async function getContractFactory(contractName: ContractName, owner: SignerWithAddress) {
+	const factory = await ethers.getContractFactory(contractName, owner);
+	return factory;
 }

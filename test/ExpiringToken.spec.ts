@@ -1,142 +1,122 @@
-import chai from "chai";
-import { ethers, waffle, artifacts } from "hardhat";
-import "@nomiclabs/hardhat-ethers";
-import "@nomiclabs/hardhat-waffle";
-chai.use(waffle.solidity);
-import { expect, assert } from "chai";
-import should from "should";
-import { checkAllBalances, checkTotalAccounting, increaseTime } from "./utils";
+import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
+import chai, { expect } from "chai";
+import { ethers, waffle } from "hardhat";
 
-describe("Base Token Positive tests", function () {
-	let token: any, alice: any, bob: any, owner: any, org: any, block: any;
-	const amountToMint = "1000000000000000000";
+import { ExpiringToken, Organization } from "../typechain";
+import { checkTotalAccounting, getContractFactory, increaseTime } from "./utils";
+
+chai.use(waffle.solidity);
+
+describe("ExpiringToken", () => {
+	let token: ExpiringToken, org: Organization;
+	let alice: SignerWithAddress, owner: SignerWithAddress;
+	let validFrom: number, validUntil: number;
+
+	const amountToMint = Math.pow(10, 8);
+	const decimals = 2;
 	const oneDay = 86400;
-	const tokenCategory = "0x0000000000000000000000000000000000000000000000000000000000000001";
-	const decimals = 2
+	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
-		[owner, alice, bob] = await ethers.getSigners();
+		[owner, alice] = await ethers.getSigners();
 
-		const ENS = await artifacts.readArtifact("SystemRegistrar");
-		const ens = await waffle.deployContract(owner, ENS, []);
+		const expiringTokenFactory = await getContractFactory("ExpiringToken", owner);
+		const organizationFactory = await getContractFactory("Organization", owner);
+		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
+
+		const ens = await registrarFactory.deploy();
 		await ens.deployed();
 
-		const ORG = await artifacts.readArtifact("Organization");
-		org = await waffle.deployContract(owner, ORG, [ens.address]);
+		org = await organizationFactory.deploy(ens.address);
 		await org.deployed();
 
-		const Token = await artifacts.readArtifact("ExpiringToken");
-		block = await ethers.provider.getBlock("latest");
-		token = await waffle.deployContract(owner, Token, [
-			tokenCategory,
+		const block = await ethers.provider.getBlock("latest");
+		validFrom = block.timestamp;
+		validUntil = block.timestamp + oneDay;
+
+		token = await expiringTokenFactory.deploy(
+			category,
 			"test",
 			"test",
 			decimals,
 			org.address,
-			block.timestamp,
-			block.timestamp + oneDay,
-		]);
+			validFrom,
+			validUntil,
+		);
 		await token.deployed();
+
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
-		const role = "0x0000000000000000000000000000000000000000000000000000000000000000";
-		await org.authorizeTransfer(role, role);
+		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 	});
-	it("should be valid", async function () {
+
+	it("should be valid", async () => {
 		const valid = await token.validity();
-		assert.equal(valid[0].toString(), block.timestamp);
-		assert.equal(valid[1].toString(), block.timestamp + oneDay);
-		const isValid = await token.isValid();
-		assert.equal(isValid, true);
+		expect(valid.validFrom).to.equal(validFrom);
+		expect(valid.validUntil).to.equal(validUntil);
+
+		expect(await token.isValid()).to.be.true;
 	});
-	it("should have base functionality when valid", async function () {
-		const balanceOfAliceBefore = await token.balanceOf(alice.address);
+
+	it("should have base functionality when valid", async () => {
+		expect(await token.balanceOf(alice.address)).to.equal(0, "alice should have no tokens to start");
+
 		await expect(token.mint(alice.address, amountToMint))
 			.to.emit(token, "Minted")
 			.withArgs(alice.address, amountToMint);
-		const balanceOfAliceAfter = await token.balanceOf(alice.address);
-		await checkTotalAccounting(assert, token, org, owner.address, {
+
+		expect(await token.balanceOf(alice.address)).to.equal(amountToMint, "alice should have gotten minted");
+		await checkTotalAccounting(token, org, owner.address, {
 			totalMinted: amountToMint,
-			totalBurned: "0",
+			totalBurned: 0,
 			accountMinted: amountToMint,
-			accountBurned: "0",
+			accountBurned: 0,
 			accountBalances: amountToMint,
 		});
-		assert.equal(balanceOfAliceBefore.toString(), "0", "alice should have no tokens to start");
-		assert.equal(balanceOfAliceAfter.toString(), amountToMint, "alice should have gotten minted");
 
 		await expect(token.burn(alice.address, amountToMint))
 			.to.emit(token, "Burned")
 			.withArgs(alice.address, amountToMint);
-		const balanceOfAliceAfterBurn = await token.balanceOf(alice.address);
 
-		assert.equal(balanceOfAliceAfterBurn.toString(), "0", "alice should have no tokens left");
-		await checkTotalAccounting(assert, token, org, owner.address, {
+		expect(await token.balanceOf(alice.address)).to.equal(0, "alice should have no tokens left");
+		await checkTotalAccounting(token, org, owner.address, {
 			totalMinted: amountToMint,
 			totalBurned: amountToMint,
 			accountMinted: amountToMint,
 			accountBurned: amountToMint,
-			accountBalances: "0",
+			accountBalances: 0,
 		});
 	});
-	it("should not have base functionality when invalid", async function () {
-		await token.mint(alice.address, amountToMint);
-		await increaseTime(ethers, oneDay);
-		const isValid = await token.isValid();
-		assert.equal(isValid, false);
+
+	it("should not have base functionality when invalid", async () => {
 		await token.mint(alice.address, amountToMint);
 
-		try {
-			await token.connect(alice).transfer(owner.address, amountToMint);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ExpiringToken: token is not valid",
-			);
-		}
+		await increaseTime(oneDay);
+		expect(await token.isValid()).to.be.false;
 
-		await token.updateValidity(block.timestamp, block.timestamp + oneDay + oneDay);
+		await token.mint(alice.address, amountToMint);
+		await expect(token.connect(alice).transfer(owner.address, amountToMint)).revertedWith(
+			"ExpiringToken: token is not valid",
+		);
 
-		const isValidUpdate = await token.isValid();
-		assert.equal(isValidUpdate, true);
+		await token.updateValidity(validFrom, validUntil + oneDay);
+		expect(await token.isValid()).to.be.true;
+
 		await token.connect(alice).transfer(owner.address, amountToMint);
 	});
-	it("should update validity", async function () {
-		await expect(token.updateValidity(block.timestamp + oneDay, block.timestamp + oneDay + oneDay))
+
+	it("should update validity", async () => {
+		await expect(token.updateValidity(validUntil, validUntil + oneDay))
 			.to.emit(token, "UpdatedValidity")
-			.withArgs(block.timestamp + oneDay, block.timestamp + oneDay + oneDay);
-		const isValidUpdate = await token.isValid();
-		assert.equal(isValidUpdate, false);
+			.withArgs(validUntil, validUntil + oneDay);
+		expect(await token.isValid()).to.be.false;
 
-		try {
-			await token.connect(alice).updateValidity(block.timestamp + oneDay, block.timestamp + oneDay + oneDay);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ERC20: caller is not authorized",
-			);
-		}
-
-		try {
-			await token.updateValidity(0, block.timestamp + oneDay + oneDay);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ExpiringToken: valid from is invalid",
-			);
-		}
-
-		try {
-			await token.updateValidity(block.timestamp + oneDay + oneDay, block.timestamp + oneDay + oneDay);
-			should.fail("no error was thrown when it should have been", "");
-		} catch (e) {
-			assert.equal(
-				e.message,
-				"VM Exception while processing transaction: revert ExpiringToken: valid until is too early",
-			);
-		}
+		await expect(token.connect(alice).updateValidity(validFrom, validUntil)).revertedWith(
+			"ERC20: caller is not authorized",
+		);
+		await expect(token.updateValidity(0, validUntil)).revertedWith("ExpiringToken: valid from is invalid");
+		await expect(token.updateValidity(validUntil, validFrom)).revertedWith(
+			"ExpiringToken: valid until is too early",
+		);
 	});
 });

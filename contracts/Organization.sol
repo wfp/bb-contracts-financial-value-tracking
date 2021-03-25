@@ -12,7 +12,6 @@ import "./interfaces/IBaseToken.sol";
 import "./interfaces/IOrganization.sol";
 import "./interfaces/ISystemRegistrar.sol";
 
-
 contract Organization is IOrganization, Pausable, AccessControl {
 	using SafeMath for uint256;
 	using SafeMath for uint128;
@@ -30,7 +29,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		int256 adjustments;
 	}
 
-	mapping(bytes32 => mapping(bytes32 => bool)) _authorizedTransfers;
+	mapping(bytes32 => mapping(bytes32 => bool)) private _authorizedTransfers;
 	mapping(bytes32 => Transaction) private _transactions;
 
 	// Mapping from token ID (bytes32) to the token contract address
@@ -44,9 +43,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	ISystemRegistrar public immutable registrar;
 
 	// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can add/remove `ORG_ADMIN` accounts
-    bytes32 public constant ORG_SUPER_ADMIN_ROLE = keccak256("ORG_SUPER_ADMIN_ROLE");
+	bytes32 public constant ORG_SUPER_ADMIN_ROLE = keccak256("ORG_SUPER_ADMIN_ROLE");
 	// Only accounts w/ `ORG_ADMIN_ROLE` can execute `onlyAdmin` actions
-    bytes32 public constant ORG_ADMIN_ROLE = keccak256("ORG_ADMIN_ROLE");
+	bytes32 public constant ORG_ADMIN_ROLE = keccak256("ORG_ADMIN_ROLE");
 
 	/*****************************************/
 	/*************** MODIFIERS ***************/
@@ -94,9 +93,16 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/**
 	 * @dev Ensures that the given `txid` has been registered, and corresponds to the specified `from` and `to` accounts
 	 */
-	modifier onlyValidTransaction(bytes32 txid, address from, address to) {
+	modifier onlyValidTransaction(
+		bytes32 txid,
+		address from,
+		address to
+	) {
 		require(_transactions[txid].accounts != bytes16(0x0), "Organization: unknown transaction");
-		require(_transactions[txid].accounts == _getTransactionHash(from, to), "Organization: invalid transaction accounts");
+		require(
+			_transactions[txid].accounts == _getTransactionHash(from, to),
+			"Organization: invalid transaction accounts"
+		);
 		_;
 	}
 
@@ -106,7 +112,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can grant/revoke `ORG_ADMIN` accounts
 		_setRoleAdmin(ORG_ADMIN_ROLE, ORG_SUPER_ADMIN_ROLE);
 		// By default, the contract creator is an `ORG_SUPER_ADMIN`
-        _setupRole(ORG_SUPER_ADMIN_ROLE, msg.sender);
+		_setupRole(ORG_SUPER_ADMIN_ROLE, msg.sender);
 
 		registrar = ISystemRegistrar(_registrar);
 	}
@@ -149,7 +155,11 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return _tokensAddress[tokenId] != address(0x0);
 	}
 
-	function registerToken(address token, bytes32 tokenId) public override onlyAdminOr(address(registrar.tokenFactory())) {
+	function registerToken(address token, bytes32 tokenId)
+		public
+		override
+		onlyAdminOr(address(registrar.tokenFactory()))
+	{
 		// Check that the given token address is not null
 		require(token != address(0x0), "Organization: invalid token address");
 		// Check that the given token ID is not null
@@ -170,7 +180,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** TOKENS TRANSACTIONS ***************/
 	/***************************************************/
 
-    function balanceOf(address account, address[] calldata tokens) public view override returns (uint256[] memory) {
+	function balanceOf(address account, address[] calldata tokens) public view override returns (uint256[] memory) {
 		uint256[] memory balances = new uint256[](tokens.length);
 		for (uint256 i = 0; i < tokens.length; i += 1) {
 			_ensureTokenValidity(tokens[i]);
@@ -179,15 +189,27 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return balances;
 	}
 
-	function getTransaction(bytes32 txid) public view override returns(bytes32 category, uint256 value, int256 adjustments) {
+	function getTransaction(bytes32 txid)
+		public
+		view
+		override
+		returns (
+			bytes32 category,
+			uint256 value,
+			int256 adjustments
+		)
+	{
 		Transaction memory tr = _transactions[txid];
 		return (tr.category, tr.value, tr.adjustments);
 	}
 
-    function transfer(bytes32 txid, bytes32 category, address to, address[] memory tokens, uint256[] memory amounts)
-		public override
-		onlyValidTokens(tokens, category)
-	{
+	function transfer(
+		bytes32 txid,
+		bytes32 category,
+		address to,
+		address[] memory tokens,
+		uint256[] memory amounts
+	) public override onlyValidTokens(tokens, category) {
 		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
@@ -196,71 +218,82 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account ; enforcing transfer validity
-			IBaseToken(token).send(msg.sender, to, amount, true);
+			require(IBaseToken(token).send(msg.sender, to, amount, true), "Organization: failed to send");
 			value = uint256(value).add(amount);
 		}
 
+		// solhint-disable-next-line reentrancy
 		_transactions[txid] = Transaction({
 			category: category,
 			accounts: _getTransactionHash(msg.sender, to),
 			value: value.toUint128(),
 			adjustments: 0
 		});
-    	emit Transfer(msg.sender, to, txid, value, category);
+		emit Transfer(msg.sender, to, txid, value, category);
 	}
 
-	function adjust(bytes32 txid, address from, address to, address token, int256 amount)
-		public override
+	function adjust(
+		bytes32 txid,
+		address from,
+		address to,
+		address token,
+		int256 amount
+	)
+		public
+		override
 		onlyAdmin
 		onlyValidTransaction(txid, from, to)
 		onlyValidToken(token, _transactions[txid].category)
 	{
 		if (amount >= 0) {
 			// We don't want to enforce transfer validity here
-			IBaseToken(token).send(from, to, uint256(amount), false);
+			require(IBaseToken(token).send(from, to, uint256(amount), false), "Organization: failed to send");
 		} else {
 			// Inverse sender and recipient if amount is negative
 			// We don't want to enforce transfer validity here
-			IBaseToken(token).send(to, from, uint256(-1 * amount), false);
+			require(IBaseToken(token).send(to, from, uint256(-1 * amount), false), "Organization: failed to send");
 		}
+
+		// solhint-disable-next-line reentrancy
 		_transactions[txid].adjustments = _transactions[txid].adjustments.add(amount);
 		emit Adjusted(from, to, txid, amount);
 	}
 
-	function swap(address account, bytes32 category, address tokenFrom, address tokenTo, uint256 amount)
-		public override
-		onlyAdmin
-		onlyValidToken(tokenFrom, category)
-		onlyValidToken(tokenTo, category)
-	{
+	function swap(
+		address account,
+		bytes32 category,
+		address tokenFrom,
+		address tokenTo,
+		uint256 amount
+	) public override onlyAdmin onlyValidToken(tokenFrom, category) onlyValidToken(tokenTo, category) {
 		IBaseToken(tokenFrom).burn(account, amount);
 		IBaseToken(tokenTo).mint(account, amount);
 
 		emit Swapped(account, tokenFrom, tokenTo, amount, category);
 	}
 
-    function mint(address token, address[] memory accounts, uint256[] memory values)
-		public override
-		onlyAdmin
-		onlyKnownToken(token)
-	{
+	function mint(
+		address token,
+		address[] memory accounts,
+		uint256[] memory values
+	) public override onlyAdmin onlyKnownToken(token) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		uint256 totalMinted = 0;
-		for (uint i = 0; i < accounts.length; i += 1) {
+		for (uint256 i = 0; i < accounts.length; i += 1) {
 			IBaseToken(token).mint(accounts[i], values[i]);
 			totalMinted = totalMinted.add(values[i]);
 		}
 		emit Minted(token, totalMinted);
 	}
 
-    function burn(address token, address[] memory accounts, uint256[] memory values)
-		public override
-		onlyAdmin
-		onlyKnownToken(token)
-	{
+	function burn(
+		address token,
+		address[] memory accounts,
+		uint256[] memory values
+	) public override onlyAdmin onlyKnownToken(token) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		uint256 totalBurned = 0;
-		for (uint i = 0; i < accounts.length; i += 1) {
+		for (uint256 i = 0; i < accounts.length; i += 1) {
 			IBaseToken(token).burn(accounts[i], values[i]);
 			totalBurned = totalBurned.add(values[i]);
 		}
@@ -279,21 +312,21 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return _authorizedTransfers[fromRole][toRole];
 	}
 
-    function authorizeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
+	function authorizeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
 		_authorizedTransfers[fromRole][toRole] = true;
 		emit AuthorizedTransfer(fromRole, toRole);
 	}
 
-    function revokeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
+	function revokeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
 		_authorizedTransfers[fromRole][toRole] = false;
 		emit RevokedTransfer(fromRole, toRole);
 	}
 
-    function pause() public override onlyAdmin {
+	function pause() public override onlyAdmin {
 		_pause();
 	}
 
-    function unpause() public override onlyAdmin {
+	function unpause() public override onlyAdmin {
 		_unpause();
 	}
 

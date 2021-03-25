@@ -1,6 +1,7 @@
-import { task, HardhatUserConfig } from "hardhat/config";
+import { HardhatUserConfig } from "hardhat/config";
 import "@nomiclabs/hardhat-ethers";
 import "@nomiclabs/hardhat-waffle";
+import "@typechain/hardhat";
 import "hardhat-gas-reporter";
 import "solidity-coverage";
 
@@ -17,8 +18,8 @@ const config: HardhatUserConfig = {
 		hardhat: {
 			blockGasLimit: 30_000_000,
 			gas: 20_000_000,
-			allowUnlimitedContractSize: true
-		}
+			allowUnlimitedContractSize: true,
+		},
 	},
 	solidity: "0.7.4",
 };

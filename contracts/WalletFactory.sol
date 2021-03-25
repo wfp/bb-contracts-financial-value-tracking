@@ -5,7 +5,6 @@ import "./interfaces/IWalletFactory.sol";
 import "./interfaces/ISystemRegistrar.sol";
 import "./ProxyWallet.sol";
 
-
 contract WalletFactory is IWalletFactory {
 	ISystemRegistrar private immutable _registrar;
 

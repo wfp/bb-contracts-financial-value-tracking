@@ -12,36 +12,36 @@ import "./IWalletFactory.sol";
  */
 interface ISystemRegistrar {
 	// Returns the instance of the current system's AccessControl contract
-    function accessControl() external view returns(SystemAccessControl);
+	function accessControl() external view returns (SystemAccessControl);
 
 	// Returns the instance of the current system's TokenFactory contract
-    function tokenFactory() external view returns(ITokenFactory);
+	function tokenFactory() external view returns (ITokenFactory);
 
 	// Returns the instance of the current system's WalletFactory contract
-    function walletFactory() external view returns(IWalletFactory);
+	function walletFactory() external view returns (IWalletFactory);
 
 	// Returns the registered address of the given node
-    function addr(bytes32 node) external view returns(address);
+	function addr(bytes32 node) external view returns (address);
 
 	// Returns the registered role of the given account
-    function role(address account) external view returns(bytes32);
+	function role(address account) external view returns (bytes32);
 
 	// Returns the instance of the current ENS contract
-    function ens() external view returns(ENS);
+	function ens() external view returns (ENS);
 
 	// Registers the given label hash at the specified address
 	// Will be resolved at `[label].contracts`, eg. `access-control.contracts`
 	// Only SUPER_ADMIN accounts can call this method
-    function registerContract(bytes32 label, address contractAddress) external;
+	function registerContract(bytes32 label, address contractAddress) external;
 
 	// Registers the given account at the specified address, w/ the specified
 	// role (as bytes32, so a hash)
 	// Will be resolved at `[account_address].accounts`, eg. `0xdeadbeef.accounts`
 	// Only USER_ADMIN || SUPER_ADMIN accounts can call this method
-    function registerAccount(address account, bytes32 newRole) external;
+	function registerAccount(address account, bytes32 newRole) external;
 
 	// Registers the given ogranization's label (hash of the id for example) at the specified address
 	// Will be resolved at `[account_id].org`, eg. `wfp.org`
 	// Only SUPER_ADMIN accounts can call this method
-    function registerOrganization(bytes32 label, address orgAddress) external;
+	function registerOrganization(bytes32 label, address orgAddress) external;
 }

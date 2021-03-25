@@ -9,7 +9,6 @@ import "@ensdomains/resolvers/contracts/profiles/TextResolver.sol";
 import "../interfaces/ISystemRegistrar.sol";
 import "./RoleResolver.sol";
 
-
 /**
  * A simple resolver for address, interface, name, text and role;
  * Restrict authorisation to the given role, checked on the SystemRegistrar's AccesControl contract
@@ -27,12 +26,18 @@ contract RestrictedResolver is AddrResolver, InterfaceResolver, NameResolver, Ro
 	 * @dev Returns whether the sender is authorised to modify this Resolver. It checks the system's
 	 * access-control contract against the set role to check ; or if the sender is the registrar
 	 */
-	function isAuthorised(bytes32 node) internal override view returns(bool) {
+	function isAuthorised(bytes32 node) internal view override returns (bool) {
 		node; // Ignore unused-variable
-        return msg.sender == address(registrar) || registrar.accessControl().hasRole(authorisedRole, msg.sender);
-    }
+		return msg.sender == address(registrar) || registrar.accessControl().hasRole(authorisedRole, msg.sender);
+	}
 
-    function supportsInterface(bytes4 interfaceID) virtual override(AddrResolver, InterfaceResolver, NameResolver, RoleResolver, TextResolver) public pure returns(bool) {
-        return super.supportsInterface(interfaceID);
-    }
+	function supportsInterface(bytes4 interfaceID)
+		public
+		pure
+		virtual
+		override(AddrResolver, InterfaceResolver, NameResolver, RoleResolver, TextResolver)
+		returns (bool)
+	{
+		return super.supportsInterface(interfaceID);
+	}
 }

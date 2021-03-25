@@ -9,7 +9,6 @@ import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 import "../interfaces/IBaseToken.sol";
 import "../interfaces/IOrganization.sol";
 
-
 contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
 	using SignedSafeMath for int256;
@@ -38,10 +37,10 @@ contract BaseToken is IBaseToken, ERC20 {
 	struct Accounting {
 		// key (eg. `sha3("BENEFICIARIES")`)
 		mapping(bytes32 => uint256) minted;
-  		mapping(bytes32 => uint256) burned;
-  		mapping(bytes32 => int256) balances;
-  		uint256 totalMinted;
-  		uint256 totalBurned;
+		mapping(bytes32 => uint256) burned;
+		mapping(bytes32 => int256) balances;
+		uint256 totalMinted;
+		uint256 totalBurned;
 	}
 
 	Accounting private _accounting;
@@ -51,79 +50,106 @@ contract BaseToken is IBaseToken, ERC20 {
 
 	IOrganization private immutable _organization;
 
-    /**
-     * @dev Throws if called by any account that is not an admin in the organization or the organization itself
-     */
-    modifier onlyAdmin() {
-        require(organization() == _msgSender() || _organization.isAdmin(_msgSender()), "ERC20: caller is not authorized");
-        _;
-    }
+	/**
+	 * @dev Throws if called by any account that is not an admin in the organization or the organization itself
+	 */
+	modifier onlyAdmin() {
+		require(
+			organization() == _msgSender() || _organization.isAdmin(_msgSender()),
+			"ERC20: caller is not authorized"
+		);
+		_;
+	}
 
-	constructor(bytes32 _category, string memory _name, string memory _symbol, uint8 _decimals, address _org) ERC20(_name, _symbol) {
+	constructor(
+		bytes32 _category,
+		string memory _name,
+		string memory _symbol,
+		uint8 _decimals,
+		address _org
+	) ERC20(_name, _symbol) {
 		_addCategory(_category);
 		_setupDecimals(_decimals);
 		_organization = IOrganization(_org);
 	}
 
-    /**
-     * @dev See {IBaseToken-organization}.
-     */
+	/**
+	 * @dev See {IBaseToken-organization}.
+	 */
 	function organization() public view override returns (address) {
 		return address(_organization);
 	}
 
 	/**
-     * @dev See {IBaseToken-categories}.
+	 * @dev See {IBaseToken-categories}.
 	 */
 	function categories() public view override returns (bytes32[] memory) {
 		bytes32[] memory values = new bytes32[](_categories.length());
-		for (uint i = 0; i < values.length; i += 1) {
+		for (uint256 i = 0; i < values.length; i += 1) {
 			values[i] = _categories.at(i);
 		}
 		return values;
 	}
 
 	/**
-     * @dev See {IBaseToken-isValidCategory}.
+	 * @dev See {IBaseToken-isValidCategory}.
 	 */
 	function isValidCategory(bytes32 category) public view override returns (bool) {
 		return _categories.contains(category);
 	}
 
-    /**
-     * @dev See {IBaseToken-totalAccounting}.
-     */
-	function totalAccounting() public view override returns(uint256 minted, uint256 burned) {
+	/**
+	 * @dev See {IBaseToken-totalAccounting}.
+	 */
+	function totalAccounting() public view override returns (uint256 minted, uint256 burned) {
 		return (_accounting.totalMinted, _accounting.totalBurned);
 	}
 
-    /**
-     * @dev See {IBaseToken-totalAccounting}.
-     */
-	function accountingFor(bytes32 role) public view override returns(uint256 minted, uint256 burned, int256 balances) {
+	/**
+	 * @dev See {IBaseToken-totalAccounting}.
+	 */
+	function accountingFor(bytes32 role)
+		public
+		view
+		override
+		returns (
+			uint256 minted,
+			uint256 burned,
+			int256 balances
+		)
+	{
 		return (_accounting.minted[role], _accounting.burned[role], _accounting.balances[role]);
 	}
 
-    /**
-     * @dev See {IERC20-transfer}.
-     */
-    function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
+	/**
+	 * @dev See {IERC20-transfer}.
+	 */
+	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
 		return super.transfer(recipient, amount);
 	}
 
-    /**
-     * @dev See {IERC20-transferFrom}.
-     */
-    function transferFrom(address sender, address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
+	/**
+	 * @dev See {IERC20-transferFrom}.
+	 */
+	function transferFrom(
+		address sender,
+		address recipient,
+		uint256 amount
+	) public override(ERC20, IERC20) returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
 		return super.transferFrom(sender, recipient, amount);
 	}
 
-    /**
-     * @dev See {IBaseToken-send}.
-     */
-	function send(address sender, address recipient, uint256 amount, bool checkValidity) public onlyAdmin override returns (bool) {
+	/**
+	 * @dev See {IBaseToken-send}.
+	 */
+	function send(
+		address sender,
+		address recipient,
+		uint256 amount,
+		bool checkValidity
+	) public override onlyAdmin returns (bool) {
 		if (checkValidity) {
 			_isValidTransfer(sender, recipient, amount);
 		}
@@ -131,35 +157,35 @@ contract BaseToken is IBaseToken, ERC20 {
 		return true;
 	}
 
-    /**
-     * @dev See {IBaseToken-mint}.
-     */
-    function mint(address account, uint256 amount) public onlyAdmin override returns (bool) {
+	/**
+	 * @dev See {IBaseToken-mint}.
+	 */
+	function mint(address account, uint256 amount) public override onlyAdmin returns (bool) {
 		_mint(account, amount);
 		emit Minted(account, amount);
 		return true;
 	}
 
-    /**
-     * @dev See {IBaseToken-burn}.
-     */
-	function burn(address account, uint256 amount) public onlyAdmin override returns (bool) {
+	/**
+	 * @dev See {IBaseToken-burn}.
+	 */
+	function burn(address account, uint256 amount) public override onlyAdmin returns (bool) {
 		_burn(account, amount);
 		emit Burned(account, amount);
 		return true;
 	}
 
-    /**
-     * @dev See {IBaseToken-addCategory}.
-     */
-	function addCategory(bytes32 category) public onlyAdmin override {
+	/**
+	 * @dev See {IBaseToken-addCategory}.
+	 */
+	function addCategory(bytes32 category) public override onlyAdmin {
 		_addCategory(category);
 	}
 
-    /**
-     * @dev See {IBaseToken-removeCategory}.
-     */
-	function removeCategory(bytes32 category) public onlyAdmin override {
+	/**
+	 * @dev See {IBaseToken-removeCategory}.
+	 */
+	function removeCategory(bytes32 category) public override onlyAdmin {
 		_removeCategory(category);
 	}
 
@@ -175,7 +201,11 @@ contract BaseToken is IBaseToken, ERC20 {
 	 *   - Token transfers **cannot** be from or to the `0x0` address
 	 *   - This means that any transfer from `0x0` is a mint, and to `0x0` is a burn
 	 */
-    function _beforeTokenTransfer(address from, address to, uint256 amount) internal virtual override {
+	function _beforeTokenTransfer(
+		address from,
+		address to,
+		uint256 amount
+	) internal virtual override {
 		bytes32 fromRole = _role(from);
 		bytes32 toRole = _role(to);
 
@@ -183,7 +213,6 @@ contract BaseToken is IBaseToken, ERC20 {
 			// Minting new tokens
 			_accounting.totalMinted = _accounting.totalMinted.add(amount);
 			_accounting.minted[toRole] = _accounting.minted[toRole].add(amount);
-
 		} else {
 			_accounting.balances[fromRole] = _accounting.balances[fromRole].sub(int256(amount));
 		}
@@ -197,7 +226,11 @@ contract BaseToken is IBaseToken, ERC20 {
 		}
 	}
 
-    function _isValidTransfer(address from, address to, uint256 amount) internal virtual {
+	function _isValidTransfer(
+		address from,
+		address to,
+		uint256 amount
+	) internal virtual {
 		amount;
 		// Ensure that the transfer is authorized for standard transfers (ie. not mint or burn)
 		if (from != address(0x0) && to != address(0x0)) {

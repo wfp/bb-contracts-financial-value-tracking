@@ -14,7 +14,14 @@ interface ITokenFactory {
 	/**
 	 * @dev Emitted when a new ExpiringToken is created
 	 */
-	event ExpiringTokenCreated(address indexed organization, address indexed token, string symbol, bytes32 category, uint256 validFrom, uint256 validUntil);
+	event ExpiringTokenCreated(
+		address indexed organization,
+		address indexed token,
+		string symbol,
+		bytes32 category,
+		uint256 validFrom,
+		uint256 validUntil
+	);
 
 	/**
 	 * @dev Emitted when a new PerpetualToken is created
@@ -26,19 +33,33 @@ interface ITokenFactory {
 	 * Note that token mint and burn will still be available.
 	 * It also registers this token in the specified `organization` contract
 	 *
-     * Requirements:
-     * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
+	 * Requirements:
+	 * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 	 */
-	function newExpiringToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization, uint256 validFrom, uint256 validUntil)
-		external;
+	function newExpiringToken(
+		bytes32 tokenId,
+		bytes32 category,
+		string calldata name,
+		string calldata symbol,
+		uint8 decimals,
+		address organization,
+		uint256 validFrom,
+		uint256 validUntil
+	) external;
 
 	/**
 	 * @dev Creates a new token contract, without any time limit.
 	 * It also registers this token in the specified `organization` contract
 	 *
-     * Requirements:
-     * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
+	 * Requirements:
+	 * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 	 */
-	function newPerpetualToken(bytes32 tokenId, bytes32 category, string calldata name, string calldata symbol, uint8 decimals, address organization)
-		external;
+	function newPerpetualToken(
+		bytes32 tokenId,
+		bytes32 category,
+		string calldata name,
+		string calldata symbol,
+		uint8 decimals,
+		address organization
+	) external;
 }

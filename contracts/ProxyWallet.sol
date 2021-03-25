@@ -5,7 +5,6 @@ import "@openzeppelin/contracts/utils/Address.sol";
 
 import "./interfaces/IOrganization.sol";
 
-
 contract ProxyWallet {
 	using Address for address;
 
@@ -22,11 +21,11 @@ contract ProxyWallet {
 	/**
 	 * @dev Emitted when a call is executed on the `to` contract
 	 */
-    event Executed(address indexed to, bytes data);
+	event Executed(address indexed to, bytes data);
 
 	// Mapping of authorized accounts for each organization account
 	// _authorizations[org][msg.sender] is the actual authorization
-	mapping(address => mapping(address => bool)) _authorizations;
+	mapping(address => mapping(address => bool)) private _authorizations;
 
 	modifier onlyOrgAdmin(address organization) {
 		require(IOrganization(organization).isAdmin(msg.sender), "ProxyWallet: not an organization admin");
@@ -45,10 +44,7 @@ contract ProxyWallet {
 	 * Requirements:
 	 * - the caller must be one of the `organization` admin
 	 */
-	function authorize(address organization, address account)
-		public
-		onlyOrgAdmin(organization)
-	{
+	function authorize(address organization, address account) public onlyOrgAdmin(organization) {
 		_authorizations[organization][account] = true;
 		emit Authorized(organization, account);
 	}
@@ -60,10 +56,7 @@ contract ProxyWallet {
 	 * Requirements:
 	 * - the caller must be one of the `organization` admin
 	 */
-	function revoke(address organization, address account)
-		public
-		onlyOrgAdmin(organization)
-	{
+	function revoke(address organization, address account) public onlyOrgAdmin(organization) {
 		_authorizations[organization][account] = false;
 		emit Revoked(organization, account);
 	}
@@ -73,26 +66,16 @@ contract ProxyWallet {
 	 * given `data` on the `to` contract target. It ensures that the sender is
 	 * authorized to execute the call on the `to` target
 	 */
-    function execute(address to, bytes memory data)
-		public
-		onlyAuthorized(to)
-		returns (bytes memory)
-	{
+	function execute(address to, bytes memory data) public onlyAuthorized(to) returns (bytes memory) {
 		bytes memory ret = to.functionCall(data);
 		emit Executed(to, data);
 		return ret;
 	}
 
-
 	/**
 	 * @dev returns the authorization of organization and account
 	 */
-	function isAuthorized(address organization, address account)
-		public
-		view
-		returns(bool)
-	{
+	function isAuthorized(address organization, address account) public view returns (bool) {
 		return _authorizations[organization][account];
 	}
-
 }

@@ -175,6 +175,6 @@ export async function count_lines(filepath: string) {
 	return parseInt(match[1]);
 }
 
-export async function sleep(duration_in_ms: number) {
+export function sleep(duration_in_ms: number) {
 	return new Promise((resolve) => setTimeout(resolve, duration_in_ms));
 }
