@@ -50,23 +50,32 @@ contract BaseToken is IBaseToken, ERC20 {
 
 	Organization private immutable _organization;
 
-    /**
-     * @dev Throws if called by any account that is not an admin in the organization or the organization itself
-     */
-    modifier onlyAdmin() {
-        require(organization() == _msgSender() || _organization.isAdmin(_msgSender()), "ERC20: caller is not authorized");
-        _;
-    }
+	/**
+	 * @dev Throws if called by any account that is not an admin in the organization or the organization itself
+	 */
+	modifier onlyAdmin() {
+		require(
+			organization() == _msgSender() || _organization.isAdmin(_msgSender()),
+			"ERC20: caller is not authorized"
+		);
+		_;
+	}
 
- 	/**
-     * @dev Throws if called when organization contract is paused
-     */
+	/**
+	 * @dev Throws if called when organization contract is paused
+	 */
 	modifier whenNotPaused() {
 		require(!_organization.paused(), "Pausable: paused");
 		_;
 	}
 
-	constructor(bytes32 _category, string memory _name, string memory _symbol, uint8 _decimals, address _org) ERC20(_name, _symbol) {
+	constructor(
+		bytes32 _category,
+		string memory _name,
+		string memory _symbol,
+		uint8 _decimals,
+		address _org
+	) ERC20(_name, _symbol) {
 		_addCategory(_category);
 		_setupDecimals(_decimals);
 		_organization = Organization(_org);
@@ -120,10 +129,10 @@ contract BaseToken is IBaseToken, ERC20 {
 		return (_accounting.minted[role], _accounting.burned[role], _accounting.balances[role]);
 	}
 
-    /**
-     * @dev See {IERC20-transfer}.
-     */
-    function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
+	/**
+	 * @dev See {IERC20-transfer}.
+	 */
+	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
 		return super.transfer(recipient, amount);
 	}
@@ -135,7 +144,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address sender,
 		address recipient,
 		uint256 amount
-	) public whenNotPaused override(ERC20, IERC20) returns (bool) {
+	) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
 		return super.transferFrom(sender, recipient, amount);
 	}
@@ -148,7 +157,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address recipient,
 		uint256 amount,
 		bool checkValidity
-	) public whenNotPaused override onlyAdmin returns (bool) {
+	) public override whenNotPaused onlyAdmin returns (bool) {
 		if (checkValidity) {
 			_isValidTransfer(sender, recipient, amount);
 		}
@@ -156,10 +165,10 @@ contract BaseToken is IBaseToken, ERC20 {
 		return true;
 	}
 
-    /**
-     * @dev See {IBaseToken-mint}.
-     */
-    function mint(address account, uint256 amount) public onlyAdmin whenNotPaused override returns (bool) {
+	/**
+	 * @dev See {IBaseToken-mint}.
+	 */
+	function mint(address account, uint256 amount) public override onlyAdmin whenNotPaused returns (bool) {
 		_mint(account, amount);
 		emit Minted(account, amount);
 		return true;
@@ -174,17 +183,17 @@ contract BaseToken is IBaseToken, ERC20 {
 		return true;
 	}
 
-    /**
-     * @dev See {IBaseToken-addCategory}.
-     */
-	function addCategory(bytes32 category) public whenNotPaused onlyAdmin override {
+	/**
+	 * @dev See {IBaseToken-addCategory}.
+	 */
+	function addCategory(bytes32 category) public override whenNotPaused onlyAdmin {
 		_addCategory(category);
 	}
 
-    /**
-     * @dev See {IBaseToken-removeCategory}.
-     */
-	function removeCategory(bytes32 category) public whenNotPaused onlyAdmin override {
+	/**
+	 * @dev See {IBaseToken-removeCategory}.
+	 */
+	function removeCategory(bytes32 category) public override whenNotPaused onlyAdmin {
 		_removeCategory(category);
 	}
 
