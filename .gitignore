@@ -14,3 +14,4 @@ artifacts
 solidity-files-chache.json
 coverage.json
 cache
+typechain

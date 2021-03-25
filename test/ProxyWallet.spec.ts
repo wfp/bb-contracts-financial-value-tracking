@@ -63,14 +63,13 @@ describe("ProxyWallet", () => {
 
 		await token.addCategory(category);
 
-		const transferTx = await org.populateTransaction.transfer(
+		const calldata = org.interface.encodeFunctionData("transfer", [
 			txid,
 			category,
 			alice.address,
 			[token.address],
 			[amountToMint],
-		);
-		const calldata = transferTx.data as string;
+		]);
 		await expect(wallet.execute(org.address, calldata)).to.emit(wallet, "Executed").withArgs(org.address, calldata);
 
 		expect(await token.balanceOf(alice.address)).to.equal(amountToMint);
@@ -100,15 +99,13 @@ describe("ProxyWallet", () => {
 		await wallet.authorize(org.address, owner.address);
 		await token.mint(wallet.address, amountToMint);
 
-		const transferTx = await org.populateTransaction.transfer(
+		const calldata = org.interface.encodeFunctionData("transfer", [
 			txid,
 			category,
 			alice.address,
 			[token.address],
 			[amountToMint],
-		);
-		const calldata = transferTx.data as string;
-
+		]);
 		await expect(wallet.execute(org.address, calldata)).revertedWith("Organization: unknown token");
 	});
 });
