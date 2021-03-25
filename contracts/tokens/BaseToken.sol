@@ -7,7 +7,7 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 
 import "../interfaces/IBaseToken.sol";
-import "../Organization.sol";
+import "../interfaces/IOrganization.sol";
 
 contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
@@ -48,7 +48,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	// A Set of the currently valid categories
 	EnumerableSet.Bytes32Set private _categories;
 
-	Organization private immutable _organization;
+	IOrganization private immutable _organization;
 
 	/**
 	 * @dev Throws if called by any account that is not an admin in the organization or the organization itself
@@ -78,7 +78,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	) ERC20(_name, _symbol) {
 		_addCategory(_category);
 		_setupDecimals(_decimals);
-		_organization = Organization(_org);
+		_organization = IOrganization(_org);
 	}
 
 	/**

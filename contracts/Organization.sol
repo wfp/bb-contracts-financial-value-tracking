@@ -332,6 +332,10 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		_unpause();
 	}
 
+	function paused() public view override(IOrganization, Pausable) returns (bool) {
+		return super.paused();
+	}
+
 	/************************************************/
 	/*************** INTERNAL METHODS ***************/
 	/************************************************/

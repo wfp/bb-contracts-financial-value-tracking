@@ -242,6 +242,11 @@ interface IOrganization {
 	function unpause() external;
 
 	/**
+	 * @dev Returns true if paused.
+	 */
+	function paused() external view returns (bool);
+
+	/**
 	 * @dev Enables transfers from accounts with role `fromRole` to accounts
 	 * with role `toRole`. If `fromRole` and `toRole` are *both* `0x0`, all
 	 * transfers will be authorized
