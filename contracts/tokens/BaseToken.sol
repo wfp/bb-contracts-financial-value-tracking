@@ -101,14 +101,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		)
 	{
 		RoleAccounting memory acc = _roleAccounting[role];
-		return (
-			acc.minted,
-			acc.burned,
-			acc.spendIn,
-			acc.spendOut,
-			acc.adjustIn,
-			acc.adjustOut
-		);
+		return (acc.minted, acc.burned, acc.spendIn, acc.spendOut, acc.adjustIn, acc.adjustOut);
 	}
 
 	/// @inheritdoc ERC20
@@ -190,7 +183,11 @@ contract BaseToken is IBaseToken, ERC20 {
 	/**
 	 * @dev Update the `spend` accounting data for the from and to roles accordingly
 	 */
-	function _updateSpendAccounting(address from, address to, uint256 amount) internal {
+	function _updateSpendAccounting(
+		address from,
+		address to,
+		uint256 amount
+	) internal {
 		bytes32 fromRole = _role(from);
 		bytes32 toRole = _role(to);
 
@@ -201,7 +198,11 @@ contract BaseToken is IBaseToken, ERC20 {
 	/**
 	 * @dev Update the `adjust` accounting data for the from and to roles accordingly
 	 */
-	function _updateAdjustAccounting(address from, address to, uint256 amount) internal {
+	function _updateAdjustAccounting(
+		address from,
+		address to,
+		uint256 amount
+	) internal {
 		bytes32 fromRole = _role(from);
 		bytes32 toRole = _role(to);
 
