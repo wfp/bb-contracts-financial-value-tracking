@@ -15,19 +15,25 @@
 
 
 
-
+Returns the current token's validity period (valid from and to),
+as a UNIX timestamp (in s.)
 
 ### `isValid() → bool` (public)
 
 
 
-
+Returns whether the Token is currently valid
 
 ### `updateValidity(uint256 validFrom, uint256 validUntil)` (public)
 
 
 
+Updates the current validity dates for the Expiring token.
 
+Emits an {UpdatedValidity} event.
+
+Requirement:
+- the caller must be an `ORG_ADMIN`
 
 ### `_isValidTransfer(address from, address to, uint256 amount)` (internal)
 

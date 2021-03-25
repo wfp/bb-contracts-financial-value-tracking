@@ -104,6 +104,7 @@ and the adjustments
 
 ### `transfer(bytes32 txid, bytes32 category, address to, address[] tokens, uint256[] amounts)` (external)
 
+Transfer tokens from the caller to a recipient
 
 
 Transfer tokens (if they are valid) from the `msg.sender` account to the `to` recipient account.
@@ -115,13 +116,14 @@ Requirements:
 - `txid` must be unique (haven't been used before)
 - all token `ids` *must* have the same `category`
 
-### `adjust(bytes32 txid, address from, address to, address token, int256 amount)` (external)
+
+
+### `adjust(bytes32 txid, address from, address to, address[] tokens, int256[] amounts)` (external)
 
 
 
-Adjust a finalized transaction by sending `amount` tokens between the `from` and `to` account
+Adjust a previous transaction by sending `amounts[i]` tokens between the `from` and `to` account
 depending on the sign of `amount` (negative means token are sent back to the initial sender).
-Tokens must be `free` in the account of the spender.
 
 Emits a {Adjusted} event.
 
@@ -153,12 +155,12 @@ for the specified accounts to the specified token
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
-### `burn(address token, address[] accounts, uint256[] values)` (external)
+### `burn(address[] tokens, address account, uint256[] values, bytes32 category)` (external)
 
 
 
-Batched version of burn. Burns tokens
-for the specified accounts from the specified token
+Batched version of burn. Burns tokens for the specified account from the specified list of tokens.
+The `category` is ensured to be valid for all given tokens
 
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
@@ -231,7 +233,7 @@ Emitted `amount` tokens are swapped from `tokenFrom` to `tokenTo` for `account`
 
 Emitted when new tokens are minted for the `token`, amounting to total `amount`
 
-### `Burned(address token, uint256 amount)`
+### `Burned(address account, uint256 amount, bytes32 category)`
 
 
 

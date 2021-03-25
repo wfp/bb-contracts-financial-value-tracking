@@ -52,7 +52,10 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 	ENS public override ens;
 
-	modifier isSuperAdmin() {
+	/**
+	 * @dev Checks that the caller has the `SUPER_ADMIN_ROLE` role
+	 */
+	modifier onlySuperAdmin() {
 		require(this.accessControl().hasRole(SUPER_ADMIN_ROLE, msg.sender), "SystemRegistry: not authorised");
 		_;
 	}
@@ -60,7 +63,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	/**
 	 * @dev Checks that the caller can register a new user (ie. Super or User admins, as well as the WalletFactory contract)
 	 */
-	modifier isUserAdmin() {
+	modifier onlyUserAdmin() {
 		SystemAccessControl accessContol = this.accessControl();
 		require(
 			address(walletFactory()) == msg.sender ||
@@ -93,41 +96,28 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
 	}
 
-	/**
-	 * @dev Returns the current SystemAccessControl contract. Throws if it's not set.
-	 * @return The SystemAccessControl address.
-	 */
+	/// @inheritdoc ISystemRegistrar
 	function accessControl() public view override returns (SystemAccessControl) {
 		address acAddress = addr(ACCESS_CONTROL_NODE);
 		require(acAddress != address(0x0), "SystemRegistrar: SystemAccessControl is not set");
 		return SystemAccessControl(acAddress);
 	}
 
-	/**
-	 * @dev Returns the current TokenFactory contract. Throws if it's not set.
-	 * @return The TokenFactory address.
-	 */
+	/// @inheritdoc ISystemRegistrar
 	function tokenFactory() public view override returns (ITokenFactory) {
 		address tfAddress = addr(TOKEN_FACTORY_NODE);
 		require(tfAddress != address(0x0), "SystemRegistrar: TokenFactory is not set");
 		return ITokenFactory(tfAddress);
 	}
 
-	/**
-	 * @dev Returns the current WalletFactory contract. Throws if it's not set.
-	 * @return The WalletFactory address.
-	 */
+	/// @inheritdoc ISystemRegistrar
 	function walletFactory() public view override returns (IWalletFactory) {
 		address wfAddress = addr(WALLET_FACTORY_NODE);
 		require(wfAddress != address(0x0), "SystemRegistrar: WalletFactory is not set");
 		return IWalletFactory(wfAddress);
 	}
 
-	/**
-	 * @dev Returns the address associated with the specified node
-	 * @param node The specified node.
-	 * @return The associated address.
-	 */
+	/// @inheritdoc ISystemRegistrar
 	function addr(bytes32 node) public view override returns (address) {
 		AddrResolver res = AddrResolver(ens.resolver(node));
 		// If no resolver is set, return the empty address
@@ -137,52 +127,30 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		return res.addr(node);
 	}
 
-	/**
-	 * @dev Returns the role associated with the specified account
-	 * @param account The specified account.
-	 * @return The associated role.
-	 */
+	/// @inheritdoc ISystemRegistrar
 	function role(address account) public view override returns (bytes32) {
 		return _role(_node(account));
 	}
 
-	/**
-	 * @dev Returns the address of the give node
-	 * @param node The specified node.
-	 * @return The associated address.
-	 */
-	function resolver(bytes32 node) external view virtual returns (address) {
+	/// @inheritdoc ISystemRegistrar
+	function resolver(bytes32 node) external view override returns (address) {
 		return ens.resolver(node);
 	}
 
-	/**
-	 * @dev Register an account with the specified address, with the specified role.
-	 * @param account The address of the account to register.
-	 * @param accRole The role of the account to register.
-	 */
-	function registerAccount(address account, bytes32 accRole) public override isUserAdmin {
+	/// @inheritdoc ISystemRegistrar
+	function registerAccount(address account, bytes32 accRole) public override onlyUserAdmin {
 		bytes32 label = _label(account);
 		_registerAddress(label, account, ACCOUNTS_NODE);
 		_registerRole(label, accRole, ACCOUNTS_NODE);
 	}
 
-	/**
-	 * @dev Register an organization at the specified address with the specified label
-	 * The contract address will be available at `label.org`
-	 * @param label The hash of the label specifying the subnode.
-	 * @param organization The address of the organization to register.
-	 */
-	function registerOrganization(bytes32 label, address organization) public override isSuperAdmin {
+	/// @inheritdoc ISystemRegistrar
+	function registerOrganization(bytes32 label, address organization) public override onlySuperAdmin {
 		_registerAddress(label, organization, ORGANIZATION_NODE);
 	}
 
-	/**
-	 * @dev Register a contract at the specified address with the specified label
-	 * The contract address will be available at `label.contracts`
-	 * @param label The hash of the label specifying the subnode.
-	 * @param contractAddress The address of the contract to register.
-	 */
-	function registerContract(bytes32 label, address contractAddress) public override isSuperAdmin {
+	/// @inheritdoc ISystemRegistrar
+	function registerContract(bytes32 label, address contractAddress) public override onlySuperAdmin {
 		_registerAddress(label, contractAddress, CONTRACTS_NODE);
 	}
 

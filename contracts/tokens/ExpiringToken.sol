@@ -20,15 +20,18 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 		_updateValidity(validFrom, validUntil);
 	}
 
+	/// @inheritdoc IExpiringToken
 	function validity() public view override returns (uint256 validFrom, uint256 validUntil) {
 		return (_validFrom, _validUntil);
 	}
 
+	/// @inheritdoc IExpiringToken
 	function isValid() public view override returns (bool) {
 		// solhint-disable-next-line not-rely-on-time
 		return _validFrom <= block.timestamp && block.timestamp <= _validUntil;
 	}
 
+	/// @inheritdoc IExpiringToken
 	function updateValidity(uint256 validFrom, uint256 validUntil) public override onlyAdmin {
 		_updateValidity(validFrom, validUntil);
 	}

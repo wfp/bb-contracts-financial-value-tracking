@@ -59,6 +59,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		_;
 	}
 
+	/**
+	 * @dev Ensures that the caller is an Organization administrator or the given address
+	 */
 	modifier onlyAdminOr(address expectedSender) {
 		require(msg.sender == expectedSender || isAdmin(msg.sender), "Organization: not an admin");
 		_;
@@ -117,10 +120,12 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		registrar = ISystemRegistrar(_registrar);
 	}
 
+	/// @inheritdoc IOrganization
 	function isAdmin(address account) public view override returns (bool) {
 		return hasRole(ORG_ADMIN_ROLE, account);
 	}
 
+	/// @inheritdoc IOrganization
 	function role(address account) public view override returns (bytes32) {
 		return registrar.role(account);
 	}
@@ -129,32 +134,39 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** TOKENS REGISTRY ***************/
 	/***********************************************/
 
+	/// @inheritdoc IOrganization
 	function getTokensCount() public view override returns (uint256) {
 		return _tokens.length;
 	}
 
+	/// @inheritdoc IOrganization
 	function getTokenAt(uint256 index) public view override returns (address token, bytes32 id) {
 		require(index < _tokens.length, "Organization: index out of bounds");
 		token = _tokens[index];
 		return (token, _tokensId[token]);
 	}
 
+	/// @inheritdoc IOrganization
 	function getTokenById(bytes32 tokenId) public view override returns (address token) {
 		return _tokensAddress[tokenId];
 	}
 
+	/// @inheritdoc IOrganization
 	function getTokenByAddress(address token) public view override returns (bytes32 tokenId) {
 		return _tokensId[token];
 	}
 
+	/// @inheritdoc IOrganization
 	function hasToken(address token) public view override returns (bool) {
 		return _tokensId[token] != bytes32(0x0);
 	}
 
+	/// @inheritdoc IOrganization
 	function hasTokenId(bytes32 tokenId) public view override returns (bool) {
 		return _tokensAddress[tokenId] != address(0x0);
 	}
 
+	/// @inheritdoc IOrganization
 	function registerToken(address token, bytes32 tokenId)
 		public
 		override
@@ -180,6 +192,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** TOKENS TRANSACTIONS ***************/
 	/***************************************************/
 
+	/// @inheritdoc IOrganization
 	function balanceOf(address account, address[] calldata tokens) public view override returns (uint256[] memory) {
 		uint256[] memory balances = new uint256[](tokens.length);
 		for (uint256 i = 0; i < tokens.length; i += 1) {
@@ -189,6 +202,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return balances;
 	}
 
+	/// @inheritdoc IOrganization
 	function getTransaction(bytes32 txid)
 		public
 		view
@@ -203,6 +217,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return (tr.category, tr.value, tr.adjustments);
 	}
 
+	/// @inheritdoc IOrganization
 	function transfer(
 		bytes32 txid,
 		bytes32 category,
@@ -218,7 +233,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account ; enforcing transfer validity
-			require(IBaseToken(token).send(msg.sender, to, amount, true), "Organization: failed to send");
+			require(IBaseToken(token).send(msg.sender, to, amount), "Organization: failed to send");
 			value = uint256(value).add(amount);
 		}
 
@@ -232,33 +247,43 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		emit Transfer(msg.sender, to, txid, value, category);
 	}
 
+	/// @inheritdoc IOrganization
 	function adjust(
 		bytes32 txid,
 		address from,
 		address to,
-		address token,
-		int256 amount
+		address[] memory tokens,
+		int256[] memory amounts
 	)
 		public
 		override
 		onlyAdmin
 		onlyValidTransaction(txid, from, to)
-		onlyValidToken(token, _transactions[txid].category)
+		onlyValidTokens(tokens, _transactions[txid].category)
 	{
-		if (amount >= 0) {
-			// We don't want to enforce transfer validity here
-			require(IBaseToken(token).send(from, to, uint256(amount), false), "Organization: failed to send");
-		} else {
-			// Inverse sender and recipient if amount is negative
-			// We don't want to enforce transfer validity here
-			require(IBaseToken(token).send(to, from, uint256(-1 * amount), false), "Organization: failed to send");
+		require(tokens.length == amounts.length, "Organization: tokens and amounts length mismatch");
+		int256 totalAdjusted = 0;
+		for (uint256 i = 0; i < tokens.length; i += 1) {
+			int256 amount = amounts[i];
+			if (amount >= 0) {
+				require(totalAdjusted >= 0, "Organization: mixed adjustment signs");
+				// We don't want to enforce transfer validity here
+				require(IBaseToken(tokens[i]).adjust(from, to, uint256(amount)), "Organization: failed to adjust");
+			} else {
+				require(totalAdjusted <= 0, "Organization: mixed adjustment signs");
+				// Inverse sender and recipient if amount is negative
+				// We don't want to enforce transfer validity here
+				require(IBaseToken(tokens[i]).adjust(to, from, uint256(-1 * amount)), "Organization: failed to adjust");
+			}
+			totalAdjusted = totalAdjusted.add(amount);
 		}
 
 		// solhint-disable-next-line reentrancy
-		_transactions[txid].adjustments = _transactions[txid].adjustments.add(amount);
-		emit Adjusted(from, to, txid, amount);
+		_transactions[txid].adjustments = _transactions[txid].adjustments.add(totalAdjusted);
+		emit Adjusted(from, to, txid, totalAdjusted);
 	}
 
+	/// @inheritdoc IOrganization
 	function swap(
 		address account,
 		bytes32 category,
@@ -272,6 +297,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		emit Swapped(account, tokenFrom, tokenTo, amount, category);
 	}
 
+	/// @inheritdoc IOrganization
 	function mint(
 		address token,
 		address[] memory accounts,
@@ -286,24 +312,27 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		emit Minted(token, totalMinted);
 	}
 
+	/// @inheritdoc IOrganization
 	function burn(
-		address token,
-		address[] memory accounts,
-		uint256[] memory values
-	) public override onlyAdmin onlyKnownToken(token) {
-		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
+		address[] memory tokens,
+		address account,
+		uint256[] memory values,
+		bytes32 category
+	) public override onlyAdmin onlyValidTokens(tokens, category) {
+		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
 		uint256 totalBurned = 0;
-		for (uint256 i = 0; i < accounts.length; i += 1) {
-			IBaseToken(token).burn(accounts[i], values[i]);
+		for (uint256 i = 0; i < tokens.length; i += 1) {
+			IBaseToken(tokens[i]).burn(account, values[i]);
 			totalBurned = totalBurned.add(values[i]);
 		}
-		emit Burned(token, totalBurned);
+		emit Burned(account, totalBurned, category);
 	}
 
 	/*******************************************************/
 	/*************** TRANSFERS AUTHORIZATION ***************/
 	/*******************************************************/
 
+	/// @inheritdoc IOrganization
 	function isTransferAuthorized(bytes32 fromRole, bytes32 toRole) public view override returns (bool) {
 		// If 0x0 -> 0x0 is authorized, treat all transfers as valid
 		if (_authorizedTransfers[bytes32(0x0)][bytes32(0x0)]) {
@@ -312,20 +341,24 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return _authorizedTransfers[fromRole][toRole];
 	}
 
+	/// @inheritdoc IOrganization
 	function authorizeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
 		_authorizedTransfers[fromRole][toRole] = true;
 		emit AuthorizedTransfer(fromRole, toRole);
 	}
 
+	/// @inheritdoc IOrganization
 	function revokeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
 		_authorizedTransfers[fromRole][toRole] = false;
 		emit RevokedTransfer(fromRole, toRole);
 	}
 
+	/// @inheritdoc IOrganization
 	function pause() public override onlyAdmin {
 		_pause();
 	}
 
+	/// @inheritdoc IOrganization
 	function unpause() public override onlyAdmin {
 		_unpause();
 	}

@@ -4,13 +4,13 @@ The System ENS registry contract.
 
 
 
-### `isSuperAdmin()`
+### `onlySuperAdmin()`
 
 
 
+Checks that the caller has the `SUPER_ADMIN_ROLE` role
 
-
-### `isUserAdmin()`
+### `onlyUserAdmin()`
 
 
 
@@ -19,44 +19,44 @@ Checks that the caller can register a new user (ie. Super or User admins, as wel
 
 ### `accessControl() → contract SystemAccessControl` (public)
 
-
-
 Returns the current SystemAccessControl contract. Throws if it's not set.
+
+
 
 
 ### `tokenFactory() → contract ITokenFactory` (public)
 
-
-
 Returns the current TokenFactory contract. Throws if it's not set.
+
+
 
 
 ### `walletFactory() → contract IWalletFactory` (public)
 
-
-
 Returns the current WalletFactory contract. Throws if it's not set.
+
+
 
 
 ### `addr(bytes32 node) → address` (public)
 
-
-
 Returns the address associated with the specified node
+
+
 
 
 ### `role(address account) → bytes32` (public)
 
-
-
 Returns the role associated with the specified account
+
+
 
 
 ### `resolver(bytes32 node) → address` (external)
 
+Returns the address of the given node's resolver
 
 
-Returns the address of the give node
 
 
 ### `registerAccount(address account, bytes32 accRole)` (public)

@@ -37,7 +37,7 @@ interface IOrganization {
 	/**
 	 * @dev Emitted when tokens are burnt from the `token`, amounting to total `amount`
 	 */
-	event Burned(address indexed token, uint256 amount);
+	event Burned(address indexed account, uint256 amount, bytes32 category);
 
 	/**
 	 * @dev Emitted when a new `token` is registered.
@@ -144,6 +144,7 @@ interface IOrganization {
 		);
 
 	/**
+	 * @notice Transfer tokens from the caller to a recipient
 	 * @dev Transfer tokens (if they are valid) from the `msg.sender` account to the `to` recipient account.
 	 *
 	 * Emits a {Transfer} event.
@@ -152,19 +153,20 @@ interface IOrganization {
 	 * - `ids` and `amounts` must have the same length.
 	 * - `txid` must be unique (haven't been used before)
 	 * - all token `ids` *must* have the same `category`
+	 *
+	 * @param txid A unique transaction ID
 	 */
 	function transfer(
 		bytes32 txid,
 		bytes32 category,
 		address to,
-		address[] calldata tokens,
-		uint256[] calldata amounts
+		address[] memory tokens,
+		uint256[] memory amounts
 	) external;
 
 	/**
-	 * @dev Adjust a finalized transaction by sending `amount` tokens between the `from` and `to` account
+	 * @dev Adjust a previous transaction by sending `amounts[i]` tokens between the `from` and `to` account
 	 * depending on the sign of `amount` (negative means token are sent back to the initial sender).
-	 * Tokens must be `free` in the account of the spender.
 	 *
 	 * Emits a {Adjusted} event.
 	 *
@@ -177,8 +179,8 @@ interface IOrganization {
 		bytes32 txid,
 		address from,
 		address to,
-		address token,
-		int256 amount
+		address[] memory tokens,
+		int256[] memory amounts
 	) external;
 
 	/**
@@ -213,16 +215,17 @@ interface IOrganization {
 	) external;
 
 	/**
-	 * @dev Batched version of burn. Burns tokens
-	 * for the specified accounts from the specified token
+	 * @dev Batched version of burn. Burns tokens for the specified account from the specified list of tokens.
+	 * The `category` is ensured to be valid for all given tokens
 	 *
 	 * Requirements:
 	 * - the caller must have the `ORG_ADMIN_ROLE`.
 	 */
 	function burn(
-		address token,
-		address[] memory accounts,
-		uint256[] memory values
+		address[] memory tokens,
+		address account,
+		uint256[] memory values,
+		bytes32 category
 	) external;
 
 	/**
