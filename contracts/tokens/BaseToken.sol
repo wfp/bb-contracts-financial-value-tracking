@@ -61,6 +61,14 @@ contract BaseToken is IBaseToken, ERC20 {
 		_;
 	}
 
+	/**
+	 * @dev Throws if called when organization contract is paused
+	 */
+	modifier whenNotPaused() {
+		require(!_organization.paused(), "Pausable: paused");
+		_;
+	}
+
 	constructor(
 		bytes32 _category,
 		string memory _name,
@@ -124,7 +132,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	/**
 	 * @dev See {IERC20-transfer}.
 	 */
-	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
+	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
 		return super.transfer(recipient, amount);
 	}
@@ -136,7 +144,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address sender,
 		address recipient,
 		uint256 amount
-	) public override(ERC20, IERC20) returns (bool) {
+	) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
 		return super.transferFrom(sender, recipient, amount);
 	}
@@ -149,7 +157,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address recipient,
 		uint256 amount,
 		bool checkValidity
-	) public override onlyAdmin returns (bool) {
+	) public override whenNotPaused onlyAdmin returns (bool) {
 		if (checkValidity) {
 			_isValidTransfer(sender, recipient, amount);
 		}
@@ -160,7 +168,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	/**
 	 * @dev See {IBaseToken-mint}.
 	 */
-	function mint(address account, uint256 amount) public override onlyAdmin returns (bool) {
+	function mint(address account, uint256 amount) public override onlyAdmin whenNotPaused returns (bool) {
 		_mint(account, amount);
 		emit Minted(account, amount);
 		return true;
@@ -169,7 +177,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	/**
 	 * @dev See {IBaseToken-burn}.
 	 */
-	function burn(address account, uint256 amount) public override onlyAdmin returns (bool) {
+	function burn(address account, uint256 amount) public override onlyAdmin whenNotPaused returns (bool) {
 		_burn(account, amount);
 		emit Burned(account, amount);
 		return true;
@@ -178,14 +186,14 @@ contract BaseToken is IBaseToken, ERC20 {
 	/**
 	 * @dev See {IBaseToken-addCategory}.
 	 */
-	function addCategory(bytes32 category) public override onlyAdmin {
+	function addCategory(bytes32 category) public override whenNotPaused onlyAdmin {
 		_addCategory(category);
 	}
 
 	/**
 	 * @dev See {IBaseToken-removeCategory}.
 	 */
-	function removeCategory(bytes32 category) public override onlyAdmin {
+	function removeCategory(bytes32 category) public override whenNotPaused onlyAdmin {
 		_removeCategory(category);
 	}
 
