@@ -19,8 +19,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	using SafeCast for uint256;
 
 	struct Transaction {
-		// Category of this transaction
-		bytes32 category;
 		// Hash of `from | to` that *must* be checked when operating on this transaction
 		bytes16 accounts;
 		// Sum of all the amounts transfered, which is the overall transaction value
@@ -70,25 +68,17 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/**
 	 * @dev Ensures that the specified `token` has been registered
 	 */
-	modifier onlyKnownToken(address token) {
+	modifier onlyValidToken(address token) {
 		_ensureTokenValidity(token);
 		_;
 	}
 
 	/**
-	 * @dev Ensures that the specified `token` has been registered and has the specified `category`
+	 * @dev Ensures that the specified `tokens` have been registered
 	 */
-	modifier onlyValidToken(address token, bytes32 category) {
-		_ensureTokenValidity(token, category);
-		_;
-	}
-
-	/**
-	 * @dev Ensures that the specified `tokens` have been registered and have the specified `category`
-	 */
-	modifier onlyValidTokens(address[] memory tokens, bytes32 category) {
+	modifier onlyValidTokens(address[] memory tokens) {
 		for (uint256 i = 0; i < tokens.length; i += 1) {
-			_ensureTokenValidity(tokens[i], category);
+			_ensureTokenValidity(tokens[i]);
 		}
 		_;
 	}
@@ -103,7 +93,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) {
 		require(_transactions[txid].accounts != bytes16(0x0), "Organization: unknown transaction");
 		require(
-			_transactions[txid].accounts == _getTransactionHash(from, to),
+			_transactions[txid].accounts == _getTransactionAccountHash(from, to),
 			"Organization: invalid transaction accounts"
 		);
 		_;
@@ -203,28 +193,18 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/// @inheritdoc IOrganization
-	function getTransaction(bytes32 txid)
-		public
-		view
-		override
-		returns (
-			bytes32 category,
-			uint256 value,
-			int256 adjustments
-		)
-	{
+	function getTransaction(bytes32 txid) public view override returns (uint256 value, int256 adjustments) {
 		Transaction memory tr = _transactions[txid];
-		return (tr.category, tr.value, tr.adjustments);
+		return (tr.value, tr.adjustments);
 	}
 
 	/// @inheritdoc IOrganization
 	function transfer(
 		bytes32 txid,
-		bytes32 category,
 		address to,
 		address[] memory tokens,
 		uint256[] memory amounts
-	) public override onlyValidTokens(tokens, category) {
+	) public override onlyValidTokens(tokens) {
 		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
@@ -239,12 +219,11 @@ contract Organization is IOrganization, Pausable, AccessControl {
 
 		// solhint-disable-next-line reentrancy
 		_transactions[txid] = Transaction({
-			category: category,
-			accounts: _getTransactionHash(msg.sender, to),
+			accounts: _getTransactionAccountHash(msg.sender, to),
 			value: value.toUint128(),
 			adjustments: 0
 		});
-		emit Transfer(msg.sender, to, txid, value, category);
+		emit Transfer(msg.sender, to, txid, value);
 	}
 
 	/// @inheritdoc IOrganization
@@ -254,13 +233,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address to,
 		address[] memory tokens,
 		int256[] memory amounts
-	)
-		public
-		override
-		onlyAdmin
-		onlyValidTransaction(txid, from, to)
-		onlyValidTokens(tokens, _transactions[txid].category)
-	{
+	) public override onlyAdmin onlyValidTransaction(txid, from, to) onlyValidTokens(tokens) {
 		require(tokens.length == amounts.length, "Organization: tokens and amounts length mismatch");
 		int256 totalAdjusted = 0;
 		for (uint256 i = 0; i < tokens.length; i += 1) {
@@ -286,15 +259,15 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/// @inheritdoc IOrganization
 	function swap(
 		address account,
-		bytes32 category,
 		address tokenFrom,
 		address tokenTo,
-		uint256 amount
-	) public override onlyAdmin onlyValidToken(tokenFrom, category) onlyValidToken(tokenTo, category) {
-		IBaseToken(tokenFrom).burn(account, amount);
-		IBaseToken(tokenTo).mint(account, amount);
+		uint256 amountFrom,
+		uint256 amountTo
+	) public override onlyAdmin onlyValidToken(tokenFrom) onlyValidToken(tokenTo) {
+		IBaseToken(tokenFrom).burn(account, amountFrom);
+		IBaseToken(tokenTo).mint(account, amountTo);
 
-		emit Swapped(account, tokenFrom, tokenTo, amount, category);
+		emit Swapped(account, tokenFrom, tokenTo, amountFrom, amountTo);
 	}
 
 	/// @inheritdoc IOrganization
@@ -302,7 +275,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address token,
 		address[] memory accounts,
 		uint256[] memory values
-	) public override onlyAdmin onlyKnownToken(token) {
+	) public override onlyAdmin onlyValidToken(token) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		uint256 totalMinted = 0;
 		for (uint256 i = 0; i < accounts.length; i += 1) {
@@ -316,16 +289,15 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	function burn(
 		address[] memory tokens,
 		address account,
-		uint256[] memory values,
-		bytes32 category
-	) public override onlyAdmin onlyValidTokens(tokens, category) {
+		uint256[] memory values
+	) public override onlyAdmin onlyValidTokens(tokens) {
 		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
 		uint256 totalBurned = 0;
 		for (uint256 i = 0; i < tokens.length; i += 1) {
 			IBaseToken(tokens[i]).burn(account, values[i]);
 			totalBurned = totalBurned.add(values[i]);
 		}
-		emit Burned(account, totalBurned, category);
+		emit Burned(account, totalBurned);
 	}
 
 	/*******************************************************/
@@ -371,7 +343,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 * @dev Returns what will be used as `accountHash` in the Transaction struct
 	 * It corresponds to a hash of `from|to`, and can be checked against given from and to accounts
 	 */
-	function _getTransactionHash(address from, address to) internal pure returns (bytes16) {
+	function _getTransactionAccountHash(address from, address to) internal pure returns (bytes16) {
 		return bytes16(keccak256(abi.encodePacked(from, to)));
 	}
 
@@ -380,14 +352,5 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 */
 	function _ensureTokenValidity(address token) internal view {
 		require(hasToken(token), "Organization: unknown token");
-	}
-
-	/**
-	 * @dev Ensures that the given token is registered in this contract as well as can be used for the
-	 * given category
-	 */
-	function _ensureTokenValidity(address token, bytes32 category) internal view {
-		_ensureTokenValidity(token);
-		require(IBaseToken(token).isValidCategory(category), "Organization: invalid category");
 	}
 }

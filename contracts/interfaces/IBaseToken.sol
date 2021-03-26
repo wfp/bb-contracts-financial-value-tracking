@@ -5,40 +5,14 @@ import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 interface IBaseToken is IERC20 {
 	/**
-	 * @dev Emitted when new tokens are minted to the `to` account
-	 */
-	event Minted(address indexed to, uint256 amount);
-
-	/**
-	 * @dev Emitted when tokens are burnt from the `from` account
-	 */
-	event Burned(address indexed from, uint256 amount);
-
-	/**
-	 * @dev Emitted when a new category is added
-	 */
-	event AddedCategory(bytes32 indexed category);
-
-	/**
-	 * @dev Emitted when a category is removed
-	 */
-	event RemovedCategory(bytes32 indexed category);
-
-	/**
 	 * @dev Returns the address of the registered Organization (this should be immutable)
 	 */
 	function organization() external view returns (address);
 
 	/**
-	 * @dev Returns the list of this token's categories
+	 * @dev Returns this token's category
 	 */
-	function categories() external view returns (bytes32[] memory);
-
-	/**
-	 * @dev Returns whether the given category is valid for this token
-	 * A category could be eg. `keccak256("FOOD")`
-	 */
-	function isValidCategory(bytes32 category) external view returns (bool);
+	function category() external view returns (bytes32);
 
 	/**
 	 * @dev Returns the global accounting values for `totalMinted` and `totalBurned`
@@ -101,7 +75,7 @@ interface IBaseToken is IERC20 {
 	 * @dev Creates `amount` tokens and assigns them to `account`, increasing
 	 * the total supply.
 	 *
-	 * Emits {Minted} and {IERC20-Transfer} events.
+	 * Emits a {IERC20-Transfer} event.
 	 *
 	 * Requirements:
 	 * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
@@ -112,31 +86,11 @@ interface IBaseToken is IERC20 {
 	/**
 	 * @dev Removes `amount` tokens and from `account`, decreasing the total supply.
 	 *
-	 * Emits {Burned} and {IERC20-Transfer} events.
+	 * Emits a {IERC20-Transfer} event.
 	 *
 	 * Requirements:
 	 * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
 	 * - `account` cannot be the zero address.
 	 */
 	function burn(address account, uint256 amount) external returns (bool);
-
-	/**
-	 * @dev Add a new category as valid for this token
-	 *
-	 * Emits {AddedCategory} event.
-	 *
-	 * Requirements:
-	 * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
-	 */
-	function addCategory(bytes32 category) external;
-
-	/**
-	 * @dev Removes category as valid for this token
-	 *
-	 * Emits {RemovedCategory} event.
-	 *
-	 * Requirements:
-	 * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
-	 */
-	function removeCategory(bytes32 category) external;
 }

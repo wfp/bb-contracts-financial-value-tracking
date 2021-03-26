@@ -4,7 +4,6 @@ pragma solidity >=0.7.0 <0.8.0;
 import "@openzeppelin/contracts/math/SafeMath.sol";
 import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 
 import "../interfaces/IBaseToken.sol";
 import "../interfaces/IOrganization.sol";
@@ -12,8 +11,6 @@ import "../interfaces/IOrganization.sol";
 contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
 	using SignedSafeMath for int256;
-
-	using EnumerableSet for EnumerableSet.Bytes32Set;
 
 	// Holds accounting data for each account's role, specified by the `bytes32` key
 	struct RoleAccounting {
@@ -34,8 +31,8 @@ contract BaseToken is IBaseToken, ERC20 {
 	GlobalAccounting private _globalAccounting;
 	mapping(bytes32 => RoleAccounting) private _roleAccounting;
 
-	// A Set of the currently valid categories
-	EnumerableSet.Bytes32Set private _categories;
+	// The token category
+	bytes32 private _category;
 
 	IOrganization private immutable _organization;
 
@@ -51,13 +48,18 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	constructor(
-		bytes32 _category,
+		// eg. hash("FOOD")
+		bytes32 _tCategory,
+		// eg. "WFP Jordan Food Jan. 2021"
 		string memory _name,
+		// eg. "WFP_JOR_FOOD_JAN_2021"
 		string memory _symbol,
+		// eg. 2
 		uint8 _decimals,
+		// eg. addressOf(WFP_ORG)
 		address _org
 	) ERC20(_name, _symbol) {
-		_addCategory(_category);
+		_category = _tCategory;
 		_setupDecimals(_decimals);
 		_organization = IOrganization(_org);
 	}
@@ -68,17 +70,8 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function categories() public view override returns (bytes32[] memory) {
-		bytes32[] memory values = new bytes32[](_categories.length());
-		for (uint256 i = 0; i < values.length; i += 1) {
-			values[i] = _categories.at(i);
-		}
-		return values;
-	}
-
-	/// @inheritdoc IBaseToken
-	function isValidCategory(bytes32 category) public view override returns (bool) {
-		return _categories.contains(category);
+	function category() public view override returns (bytes32) {
+		return _category;
 	}
 
 	/// @inheritdoc IBaseToken
@@ -148,25 +141,13 @@ contract BaseToken is IBaseToken, ERC20 {
 	/// @inheritdoc IBaseToken
 	function mint(address account, uint256 amount) public override onlyAdmin returns (bool) {
 		_mint(account, amount);
-		emit Minted(account, amount);
 		return true;
 	}
 
 	/// @inheritdoc IBaseToken
 	function burn(address account, uint256 amount) public override onlyAdmin returns (bool) {
 		_burn(account, amount);
-		emit Burned(account, amount);
 		return true;
-	}
-
-	/// @inheritdoc IBaseToken
-	function addCategory(bytes32 category) public override onlyAdmin {
-		_addCategory(category);
-	}
-
-	/// @inheritdoc IBaseToken
-	function removeCategory(bytes32 category) public override onlyAdmin {
-		_removeCategory(category);
 	}
 
 	/**
@@ -248,24 +229,6 @@ contract BaseToken is IBaseToken, ERC20 {
 			bytes32 toRole = _role(to);
 
 			require(_organization.isTransferAuthorized(fromRole, toRole), "ERC20: transfer is not authorized");
-		}
-	}
-
-	/**
-	 * @dev Add a category to the `_categories` set and emit an event, only if not already set
-	 */
-	function _addCategory(bytes32 category) internal {
-		if (_categories.add(category)) {
-			emit AddedCategory(category);
-		}
-	}
-
-	/**
-	 * @dev Remove a category from the `_categories` set and emit an event, only if already set
-	 */
-	function _removeCategory(bytes32 category) internal {
-		if (_categories.remove(category)) {
-			emit RemovedCategory(category);
 		}
 	}
 }
