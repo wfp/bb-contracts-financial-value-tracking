@@ -160,6 +160,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	function registerToken(address token, bytes32 tokenId)
 		public
 		override
+		whenNotPaused
 		onlyAdminOr(address(registrar.tokenFactory()))
 	{
 		// Check that the given token address is not null
@@ -204,7 +205,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address to,
 		address[] memory tokens,
 		uint256[] memory amounts
-	) public override onlyValidTokens(tokens) {
+	) public override whenNotPaused onlyValidTokens(tokens) {
 		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
@@ -233,7 +234,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address to,
 		address[] memory tokens,
 		int256[] memory amounts
-	) public override onlyAdmin onlyValidTransaction(txid, from, to) onlyValidTokens(tokens) {
+	) public override whenNotPaused onlyAdmin onlyValidTransaction(txid, from, to) onlyValidTokens(tokens) {
 		require(tokens.length == amounts.length, "Organization: tokens and amounts length mismatch");
 		int256 totalAdjusted = 0;
 		for (uint256 i = 0; i < tokens.length; i += 1) {
@@ -263,7 +264,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address tokenTo,
 		uint256 amountFrom,
 		uint256 amountTo
-	) public override onlyAdmin onlyValidToken(tokenFrom) onlyValidToken(tokenTo) {
+	) public override whenNotPaused onlyAdmin onlyValidToken(tokenFrom) onlyValidToken(tokenTo) {
 		IBaseToken(tokenFrom).burn(account, amountFrom);
 		IBaseToken(tokenTo).mint(account, amountTo);
 
@@ -275,7 +276,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address token,
 		address[] memory accounts,
 		uint256[] memory values
-	) public override onlyAdmin onlyValidToken(token) {
+	) public override whenNotPaused onlyAdmin onlyValidToken(token) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		uint256 totalMinted = 0;
 		for (uint256 i = 0; i < accounts.length; i += 1) {
@@ -290,7 +291,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address[] memory tokens,
 		address account,
 		uint256[] memory values
-	) public override onlyAdmin onlyValidTokens(tokens) {
+	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
 		uint256 totalBurned = 0;
 		for (uint256 i = 0; i < tokens.length; i += 1) {
@@ -333,6 +334,10 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/// @inheritdoc IOrganization
 	function unpause() public override onlyAdmin {
 		_unpause();
+	}
+
+	function paused() public view override(IOrganization, Pausable) returns (bool) {
+		return super.paused();
 	}
 
 	/************************************************/

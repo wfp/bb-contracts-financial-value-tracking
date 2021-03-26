@@ -47,6 +47,14 @@ contract BaseToken is IBaseToken, ERC20 {
 		_;
 	}
 
+	/**
+	 * @dev Throws if called when organization contract is paused
+	 */
+	modifier whenNotPaused() {
+		require(!_organization.paused(), "Pausable: paused");
+		_;
+	}
+
 	constructor(
 		// eg. hash("FOOD")
 		bytes32 _tCategory,
@@ -98,7 +106,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc ERC20
-	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) returns (bool) {
+	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
 		_updateSpendAccounting(msg.sender, recipient, amount);
 		return super.transfer(recipient, amount);
@@ -109,7 +117,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address sender,
 		address recipient,
 		uint256 amount
-	) public override(ERC20, IERC20) returns (bool) {
+	) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
 		_updateSpendAccounting(sender, recipient, amount);
 		return super.transferFrom(sender, recipient, amount);
@@ -120,7 +128,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address sender,
 		address recipient,
 		uint256 amount
-	) public override onlyAdmin returns (bool) {
+	) public override whenNotPaused onlyAdmin returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
 		_updateSpendAccounting(sender, recipient, amount);
 		_transfer(sender, recipient, amount);
@@ -132,20 +140,20 @@ contract BaseToken is IBaseToken, ERC20 {
 		address sender,
 		address recipient,
 		uint256 amount
-	) public override onlyAdmin returns (bool) {
+	) public override whenNotPaused onlyAdmin returns (bool) {
 		_updateAdjustAccounting(sender, recipient, amount);
 		_transfer(sender, recipient, amount);
 		return true;
 	}
 
 	/// @inheritdoc IBaseToken
-	function mint(address account, uint256 amount) public override onlyAdmin returns (bool) {
+	function mint(address account, uint256 amount) public override whenNotPaused onlyAdmin returns (bool) {
 		_mint(account, amount);
 		return true;
 	}
 
 	/// @inheritdoc IBaseToken
-	function burn(address account, uint256 amount) public override onlyAdmin returns (bool) {
+	function burn(address account, uint256 amount) public override whenNotPaused onlyAdmin returns (bool) {
 		_burn(account, amount);
 		return true;
 	}

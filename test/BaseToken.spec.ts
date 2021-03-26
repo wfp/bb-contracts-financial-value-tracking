@@ -114,6 +114,7 @@ describe("BaseToken - invalid actions", () => {
 
 	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const decimals = 2;
+	const amountToMint = Math.pow(10, 8);
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -130,6 +131,9 @@ describe("BaseToken - invalid actions", () => {
 
 		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
 		await token.deployed();
+
+		const adminRole = await org.ORG_ADMIN_ROLE();
+		await org.grantRole(adminRole, owner.address);
 	});
 
 	it("should fail to transfer more than owned", async () => {
@@ -154,5 +158,16 @@ describe("BaseToken - invalid actions", () => {
 	it("should fail to add and remove catagories from non admin", async () => {
 		await expect(token.connect(alice).addCategory(category)).revertedWith("ERC20: caller is not authorized");
 		await expect(token.connect(alice).removeCategory(category)).revertedWith("ERC20: caller is not authorized");
+	});
+
+	it("should fail all paused calls", async () => {
+		await org.pause()
+		await expect(token.transfer(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.transferFrom(alice.address, alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.send(alice.address, bob.address, amountToMint, true)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.mint(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.burn(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.addCategory(category)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.removeCategory(category)).revertedWith("transaction: revert Pausable: paused");
 	});
 });

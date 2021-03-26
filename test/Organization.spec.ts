@@ -345,6 +345,12 @@ describe("Organization - invalid actions", () => {
 	});
 
 	it("should fail all paused calls", async () => {
-		//TODO
+		await org.pause()
+		await expect(org.registerToken(token.address, tokenInfo.id)).revertedWith("transaction: revert Pausable: paused");
+		await expect(org.transfer(tokenInfo.id, tokenInfo.id, alice.address, [token.address], [amountToMint])).revertedWith("transaction: revert Pausable: paused");
+		await expect(org.adjust(tokenInfo.id, alice.address, bob.address, token.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(org.swap(alice.address, tokenInfo.id, token.address, token.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(org.mint(token.address, [alice.address], [amountToMint])).revertedWith("transaction: revert Pausable: paused");
+		await expect(org.burn(token.address, [alice.address], [amountToMint])).revertedWith("transaction: revert Pausable: paused");
 	});
 });
