@@ -33,6 +33,7 @@ interface ISystemRegistrar {
 	// Returns the instance of the current ENS contract
 	function ens() external view returns (ENS);
 
+	// Gives Registar control to other address
 	function setApprovalForAll(address operator, bool approved) external;
 
 	// Registers the given label hash at the specified address
@@ -50,10 +51,10 @@ interface ISystemRegistrar {
 	// Will be resolved at `[account_id].org`, eg. `wfp.org`
 	// Only SUPER_ADMIN accounts can call this method
 	function registerOrganization(bytes32 label, address orgAddress) external;
+
 	// Creates a new label on any designated registar
 	// Does not set address
 	// Will be resolved at non hashed label.node
 	// Only proper admin for resolver can call this method
 	function registerRecord(bytes32 label, bytes32 node) external;
-
 }

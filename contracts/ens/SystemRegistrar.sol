@@ -52,9 +52,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	bytes32 public constant WALLET_FACTORY_LABEL = 0x6256ca28978f52b8b8954688f04ed8db42dde197a1ca97218e2e18c0aaf1ba04;
 
 	// namehash("organization-factory.contracts")
-	bytes32 public constant ORGANIZATION_FACTORY_NODE = 0x04fffe892bf001d24c83715c6e26e9de16125ce1e02229a865f5de3655ce153c;
+	bytes32 public constant ORGANIZATION_FACTORY_NODE =
+		0x04fffe892bf001d24c83715c6e26e9de16125ce1e02229a865f5de3655ce153c;
 	// keccak256("organization-factory")
-	bytes32 public constant ORGANIZATION_FACTORY_LABEL = 0x86bb7dd5210f2c294f7f63218eaeb0d89ece7e0e339d7d601ad2b2a06f6639cb;
+	bytes32 public constant ORGANIZATION_FACTORY_LABEL =
+		0x86bb7dd5210f2c294f7f63218eaeb0d89ece7e0e339d7d601ad2b2a06f6639cb;
 
 	ENS public override ens;
 
@@ -140,6 +142,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		require(wfAddress != address(0x0), "SystemRegistrar: OrganizationFactory is not set");
 		return IOrganizationFactory(wfAddress);
 	}
+
 	/**
 	 * @dev Returns the address associated with the specified node
 	 * @param node The specified node.
@@ -217,8 +220,13 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		// Add a new record for the given label
 		ens.setSubnodeRecord(node, label, address(this), address(res), 0);
 	}
+
 	//TODO should this exist if so document and put in interface
-	function setAddr(bytes32 node, bytes32 name, address target) public {
+	function setAddr(
+		bytes32 node,
+		bytes32 name,
+		address target
+	) public {
 		// Query the Resolver for the `node` domain
 		RestrictedResolver res = RestrictedResolver(ens.resolver(node));
 		require(address(res) != address(0x0), "SystemRegistrar: resolver is not set");
@@ -227,6 +235,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		RestrictedResolver(res).setAddr(name, target);
 	}
 
+	/**
+	 * @dev Gives control of the ens contract to a new address
+	 * @param operator The hash of the label specifying the subnode.
+	 * @param approved Bool if to give or revoke approval
+	 */
 	function setApprovalForAll(address operator, bool approved) public override isSuperAdmin {
 		ens.setApprovalForAll(operator, approved);
 	}
