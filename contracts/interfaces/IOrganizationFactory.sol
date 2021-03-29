@@ -9,14 +9,14 @@ interface IOrganizationFactory {
 	/**
 	 * @dev Emitted when a new Prganization is created
 	 */
-	event OrganizationCreated(address indexed organization, bytes32 indexed role);
+	event OrganizationCreated(address indexed organization, bytes32 indexed label);
 
 	/**
 	 * @dev Creates a new Organization contract, registering this new account with the given
-	 * role in the Registrar
+	 * label in the Registrar
 	 *
 	 * Requirements:
 	 * - the caller must have the `SUPER_ADMIN_ROLE` in the SystemRegistrar
 	 */
-	function newOrganization(bytes32 role) external;
+	function newOrganization(bytes32 label) external;
 }

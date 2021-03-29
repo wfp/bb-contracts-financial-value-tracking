@@ -24,9 +24,9 @@ contract OrganizationFactory is IOrganizationFactory {
 		_;
 	}
 
-	function newOrganization(bytes32 role) public override onlySuperAdmin {
+	function newOrganization(bytes32 label) public override onlySuperAdmin {
 		Organization org = new Organization(registrar());
-		_registrar.registerOrganization(role, address(org));
-		emit OrganizationCreated(address(org), role);
+		_registrar.registerOrganization(label, address(org));
+		emit OrganizationCreated(address(org), label);
 	}
 }
