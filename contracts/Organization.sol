@@ -19,8 +19,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	using SafeCast for uint256;
 
 	struct Transaction {
-		// Category of this transaction
-		bytes32 category;
 		// Hash of `from | to` that *must* be checked when operating on this transaction
 		bytes16 accounts;
 		// Sum of all the amounts transfered, which is the overall transaction value
@@ -59,6 +57,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		_;
 	}
 
+	/**
+	 * @dev Ensures that the caller is an Organization administrator or the given address
+	 */
 	modifier onlyAdminOr(address expectedSender) {
 		require(msg.sender == expectedSender || isAdmin(msg.sender), "Organization: not an admin");
 		_;
@@ -67,25 +68,17 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/**
 	 * @dev Ensures that the specified `token` has been registered
 	 */
-	modifier onlyKnownToken(address token) {
+	modifier onlyValidToken(address token) {
 		_ensureTokenValidity(token);
 		_;
 	}
 
 	/**
-	 * @dev Ensures that the specified `token` has been registered and has the specified `category`
+	 * @dev Ensures that the specified `tokens` have been registered
 	 */
-	modifier onlyValidToken(address token, bytes32 category) {
-		_ensureTokenValidity(token, category);
-		_;
-	}
-
-	/**
-	 * @dev Ensures that the specified `tokens` have been registered and have the specified `category`
-	 */
-	modifier onlyValidTokens(address[] memory tokens, bytes32 category) {
+	modifier onlyValidTokens(address[] memory tokens) {
 		for (uint256 i = 0; i < tokens.length; i += 1) {
-			_ensureTokenValidity(tokens[i], category);
+			_ensureTokenValidity(tokens[i]);
 		}
 		_;
 	}
@@ -100,7 +93,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) {
 		require(_transactions[txid].accounts != bytes16(0x0), "Organization: unknown transaction");
 		require(
-			_transactions[txid].accounts == _getTransactionHash(from, to),
+			_transactions[txid].accounts == _getTransactionAccountHash(from, to),
 			"Organization: invalid transaction accounts"
 		);
 		_;
@@ -117,10 +110,12 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		registrar = ISystemRegistrar(_registrar);
 	}
 
+	/// @inheritdoc IOrganization
 	function isAdmin(address account) public view override returns (bool) {
 		return hasRole(ORG_ADMIN_ROLE, account);
 	}
 
+	/// @inheritdoc IOrganization
 	function role(address account) public view override returns (bytes32) {
 		return registrar.role(account);
 	}
@@ -129,32 +124,39 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** TOKENS REGISTRY ***************/
 	/***********************************************/
 
+	/// @inheritdoc IOrganization
 	function getTokensCount() public view override returns (uint256) {
 		return _tokens.length;
 	}
 
+	/// @inheritdoc IOrganization
 	function getTokenAt(uint256 index) public view override returns (address token, bytes32 id) {
 		require(index < _tokens.length, "Organization: index out of bounds");
 		token = _tokens[index];
 		return (token, _tokensId[token]);
 	}
 
+	/// @inheritdoc IOrganization
 	function getTokenById(bytes32 tokenId) public view override returns (address token) {
 		return _tokensAddress[tokenId];
 	}
 
+	/// @inheritdoc IOrganization
 	function getTokenByAddress(address token) public view override returns (bytes32 tokenId) {
 		return _tokensId[token];
 	}
 
+	/// @inheritdoc IOrganization
 	function hasToken(address token) public view override returns (bool) {
 		return _tokensId[token] != bytes32(0x0);
 	}
 
+	/// @inheritdoc IOrganization
 	function hasTokenId(bytes32 tokenId) public view override returns (bool) {
 		return _tokensAddress[tokenId] != address(0x0);
 	}
 
+	/// @inheritdoc IOrganization
 	function registerToken(address token, bytes32 tokenId)
 		public
 		override
@@ -181,6 +183,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/*************** TOKENS TRANSACTIONS ***************/
 	/***************************************************/
 
+	/// @inheritdoc IOrganization
 	function balanceOf(address account, address[] calldata tokens) public view override returns (uint256[] memory) {
 		uint256[] memory balances = new uint256[](tokens.length);
 		for (uint256 i = 0; i < tokens.length; i += 1) {
@@ -190,27 +193,19 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return balances;
 	}
 
-	function getTransaction(bytes32 txid)
-		public
-		view
-		override
-		returns (
-			bytes32 category,
-			uint256 value,
-			int256 adjustments
-		)
-	{
+	/// @inheritdoc IOrganization
+	function getTransaction(bytes32 txid) public view override returns (uint256 value, int256 adjustments) {
 		Transaction memory tr = _transactions[txid];
-		return (tr.category, tr.value, tr.adjustments);
+		return (tr.value, tr.adjustments);
 	}
 
+	/// @inheritdoc IOrganization
 	function transfer(
 		bytes32 txid,
-		bytes32 category,
 		address to,
 		address[] memory tokens,
 		uint256[] memory amounts
-	) public override whenNotPaused onlyValidTokens(tokens, category) {
+	) public override whenNotPaused onlyValidTokens(tokens) {
 		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
@@ -225,60 +220,63 @@ contract Organization is IOrganization, Pausable, AccessControl {
 
 		// solhint-disable-next-line reentrancy
 		_transactions[txid] = Transaction({
-			category: category,
-			accounts: _getTransactionHash(msg.sender, to),
+			accounts: _getTransactionAccountHash(msg.sender, to),
 			value: value.toUint128(),
 			adjustments: 0
 		});
-		emit Transfer(msg.sender, to, txid, value, category);
+		emit Transfer(msg.sender, to, txid, value);
 	}
 
+	/// @inheritdoc IOrganization
 	function adjust(
 		bytes32 txid,
 		address from,
 		address to,
-		address token,
-		int256 amount
-	)
-		public
-		override
-		onlyAdmin
-		whenNotPaused
-		onlyValidTransaction(txid, from, to)
-		onlyValidToken(token, _transactions[txid].category)
-	{
-		if (amount >= 0) {
-			// We don't want to enforce transfer validity here
-			require(IBaseToken(token).send(from, to, uint256(amount), false), "Organization: failed to send");
-		} else {
-			// Inverse sender and recipient if amount is negative
-			// We don't want to enforce transfer validity here
-			require(IBaseToken(token).send(to, from, uint256(-1 * amount), false), "Organization: failed to send");
+		address[] memory tokens,
+		int256[] memory amounts
+	) public override whenNotPaused onlyAdmin onlyValidTransaction(txid, from, to) onlyValidTokens(tokens) {
+		require(tokens.length == amounts.length, "Organization: tokens and amounts length mismatch");
+		int256 totalAdjusted = 0;
+		for (uint256 i = 0; i < tokens.length; i += 1) {
+			int256 amount = amounts[i];
+			if (amount >= 0) {
+				require(totalAdjusted >= 0, "Organization: mixed adjustment signs");
+				// We don't want to enforce transfer validity here
+				require(IBaseToken(tokens[i]).adjust(from, to, uint256(amount)), "Organization: failed to adjust");
+			} else {
+				require(totalAdjusted <= 0, "Organization: mixed adjustment signs");
+				// Inverse sender and recipient if amount is negative
+				// We don't want to enforce transfer validity here
+				require(IBaseToken(tokens[i]).adjust(to, from, uint256(-1 * amount)), "Organization: failed to adjust");
+			}
+			totalAdjusted = totalAdjusted.add(amount);
 		}
 
 		// solhint-disable-next-line reentrancy
-		_transactions[txid].adjustments = _transactions[txid].adjustments.add(amount);
-		emit Adjusted(from, to, txid, amount);
+		_transactions[txid].adjustments = _transactions[txid].adjustments.add(totalAdjusted);
+		emit Adjusted(from, to, txid, totalAdjusted);
 	}
 
+	/// @inheritdoc IOrganization
 	function swap(
 		address account,
-		bytes32 category,
 		address tokenFrom,
 		address tokenTo,
-		uint256 amount
-	) public override onlyAdmin whenNotPaused onlyValidToken(tokenFrom, category) onlyValidToken(tokenTo, category) {
-		IBaseToken(tokenFrom).burn(account, amount);
-		IBaseToken(tokenTo).mint(account, amount);
+		uint256 amountFrom,
+		uint256 amountTo
+	) public override whenNotPaused onlyAdmin onlyValidToken(tokenFrom) onlyValidToken(tokenTo) {
+		IBaseToken(tokenFrom).burn(account, amountFrom);
+		IBaseToken(tokenTo).mint(account, amountTo);
 
-		emit Swapped(account, tokenFrom, tokenTo, amount, category);
+		emit Swapped(account, tokenFrom, tokenTo, amountFrom, amountTo);
 	}
 
+	/// @inheritdoc IOrganization
 	function mint(
 		address token,
 		address[] memory accounts,
 		uint256[] memory values
-	) public override onlyAdmin whenNotPaused onlyKnownToken(token) {
+	) public override whenNotPaused onlyAdmin onlyValidToken(token) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		uint256 totalMinted = 0;
 		for (uint256 i = 0; i < accounts.length; i += 1) {
@@ -288,24 +286,26 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		emit Minted(token, totalMinted);
 	}
 
+	/// @inheritdoc IOrganization
 	function burn(
-		address token,
-		address[] memory accounts,
+		address[] memory tokens,
+		address account,
 		uint256[] memory values
-	) public override onlyAdmin whenNotPaused onlyKnownToken(token) {
-		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
+	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
+		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
 		uint256 totalBurned = 0;
-		for (uint256 i = 0; i < accounts.length; i += 1) {
-			IBaseToken(token).burn(accounts[i], values[i]);
+		for (uint256 i = 0; i < tokens.length; i += 1) {
+			IBaseToken(tokens[i]).burn(account, values[i]);
 			totalBurned = totalBurned.add(values[i]);
 		}
-		emit Burned(token, totalBurned);
+		emit Burned(account, totalBurned);
 	}
 
 	/*******************************************************/
 	/*************** TRANSFERS AUTHORIZATION ***************/
 	/*******************************************************/
 
+	/// @inheritdoc IOrganization
 	function isTransferAuthorized(bytes32 fromRole, bytes32 toRole) public view override returns (bool) {
 		// If 0x0 -> 0x0 is authorized, treat all transfers as valid
 		if (_authorizedTransfers[bytes32(0x0)][bytes32(0x0)]) {
@@ -314,24 +314,29 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		return _authorizedTransfers[fromRole][toRole];
 	}
 
+	/// @inheritdoc IOrganization
 	function authorizeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
 		_authorizedTransfers[fromRole][toRole] = true;
 		emit AuthorizedTransfer(fromRole, toRole);
 	}
 
+	/// @inheritdoc IOrganization
 	function revokeTransfer(bytes32 fromRole, bytes32 toRole) public override onlyAdmin {
 		_authorizedTransfers[fromRole][toRole] = false;
 		emit RevokedTransfer(fromRole, toRole);
 	}
 
+	/// @inheritdoc IOrganization
 	function pause() public override onlyAdmin {
 		_pause();
 	}
 
+	/// @inheritdoc IOrganization
 	function unpause() public override onlyAdmin {
 		_unpause();
 	}
 
+	/// @inheritdoc Pausable
 	function paused() public view override(IOrganization, Pausable) returns (bool) {
 		return super.paused();
 	}
@@ -344,7 +349,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 * @dev Returns what will be used as `accountHash` in the Transaction struct
 	 * It corresponds to a hash of `from|to`, and can be checked against given from and to accounts
 	 */
-	function _getTransactionHash(address from, address to) internal pure returns (bytes16) {
+	function _getTransactionAccountHash(address from, address to) internal pure returns (bytes16) {
 		return bytes16(keccak256(abi.encodePacked(from, to)));
 	}
 
@@ -353,14 +358,5 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 */
 	function _ensureTokenValidity(address token) internal view {
 		require(hasToken(token), "Organization: unknown token");
-	}
-
-	/**
-	 * @dev Ensures that the given token is registered in this contract as well as can be used for the
-	 * given category
-	 */
-	function _ensureTokenValidity(address token, bytes32 category) internal view {
-		_ensureTokenValidity(token);
-		require(IBaseToken(token).isValidCategory(category), "Organization: invalid category");
 	}
 }

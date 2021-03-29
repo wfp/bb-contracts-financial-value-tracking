@@ -12,6 +12,12 @@ interface IWalletFactory {
 	event ProxyWalletCreated(address indexed wallet, bytes32 indexed role);
 
 	/**
+	 * @dev Returns the address of the SystemRegistrar
+	 * @return The address of the SystemRegistrar
+	 */
+	function registrar() external view returns (address);
+
+	/**
 	 * @dev Creates a new Proxy Wallet contract, registering this new account with the given
 	 * role in the Registrar
 	 *

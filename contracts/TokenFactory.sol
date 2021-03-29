@@ -15,6 +15,7 @@ contract TokenFactory is ITokenFactory {
 		_;
 	}
 
+	/// @inheritdoc ITokenFactory
 	function newExpiringToken(
 		bytes32 tokenId,
 		bytes32 category,
@@ -30,6 +31,7 @@ contract TokenFactory is ITokenFactory {
 		emit ExpiringTokenCreated(organization, address(token), symbol, category, validFrom, validUntil);
 	}
 
+	/// @inheritdoc ITokenFactory
 	function newPerpetualToken(
 		bytes32 tokenId,
 		bytes32 category,

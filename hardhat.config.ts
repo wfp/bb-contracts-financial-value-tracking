@@ -1,4 +1,5 @@
-import { HardhatUserConfig } from "hardhat/config";
+import { HardhatUserConfig, task } from "hardhat/config";
+import { TASK_COMPILE_SOLIDITY_GET_ARTIFACT_FROM_COMPILATION_OUTPUT } from "hardhat/builtin-tasks/task-names";
 import "@nomiclabs/hardhat-ethers";
 import "@nomiclabs/hardhat-waffle";
 import "@typechain/hardhat";
@@ -21,7 +22,42 @@ const config: HardhatUserConfig = {
 			allowUnlimitedContractSize: true,
 		},
 	},
-	solidity: "0.7.4",
+	solidity: {
+		version: "0.7.4",
+		settings: {
+			optimizer: {
+				enabled: true,
+				// Optimize for how many times you intend to run the code.
+				// Lower values will optimize more for initial deployment cost, higher
+				// values will optimize more for high-frequency usage.
+				runs: 200,
+			},
+			outputSelection: {
+				"*": {
+					"*": ["devdoc", "userdoc", "metadata"],
+					"": [],
+				},
+			},
+		},
+	},
 };
+
+// Copy over the `metadata`, `userdoc` and `devdoc` compilation outputs to the Artifacts
+// in order for TypeChain to generate comments for methods and events
+task(TASK_COMPILE_SOLIDITY_GET_ARTIFACT_FROM_COMPILATION_OUTPUT).setAction(async (taskArgs, __, runSuper) => {
+	const input = await runSuper();
+
+	if (taskArgs?.contractOutput?.metadata && !input.metadata) {
+		input.metadata = taskArgs.contractOutput.metadata;
+	}
+	if (taskArgs?.contractOutput?.devdoc && !input.devdoc) {
+		input.devdoc = taskArgs.contractOutput.devdoc;
+	}
+	if (taskArgs?.contractOutput?.userdoc && !input.userdoc) {
+		input.userdoc = taskArgs.contractOutput.userdoc;
+	}
+
+	return input;
+});
 
 export default config;

@@ -62,8 +62,8 @@ describe("ExpiringToken", () => {
 		expect(await token.balanceOf(alice.address)).to.equal(0, "alice should have no tokens to start");
 
 		await expect(token.mint(alice.address, amountToMint))
-			.to.emit(token, "Minted")
-			.withArgs(alice.address, amountToMint);
+			.to.emit(token, "Transfer")
+			.withArgs(ethers.constants.AddressZero, alice.address, amountToMint);
 
 		expect(await token.balanceOf(alice.address)).to.equal(amountToMint, "alice should have gotten minted");
 		await checkTotalAccounting(token, org, owner.address, {
@@ -75,8 +75,8 @@ describe("ExpiringToken", () => {
 		});
 
 		await expect(token.burn(alice.address, amountToMint))
-			.to.emit(token, "Burned")
-			.withArgs(alice.address, amountToMint);
+			.to.emit(token, "Transfer")
+			.withArgs(alice.address, ethers.constants.AddressZero, amountToMint);
 
 		expect(await token.balanceOf(alice.address)).to.equal(0, "alice should have no tokens left");
 		await checkTotalAccounting(token, org, owner.address, {

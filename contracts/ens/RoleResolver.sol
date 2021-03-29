@@ -11,7 +11,7 @@ abstract contract RoleResolver is ResolverBase {
 	mapping(bytes32 => bytes32) private _roles;
 
 	/**
-	 * Sets the role associated with an ENS node.
+	 * @notice Sets the role associated with an ENS node.
 	 * @param node The node to update.
 	 * @param newRole The role to set.
 	 */
@@ -21,7 +21,7 @@ abstract contract RoleResolver is ResolverBase {
 	}
 
 	/**
-	 * Returns the role associated with an ENS node.
+	 * @notice Returns the role associated with an ENS node.
 	 * @param node The ENS node to query.
 	 * @return The associated role.
 	 */
@@ -29,6 +29,7 @@ abstract contract RoleResolver is ResolverBase {
 		return _roles[node];
 	}
 
+	/// @inheritdoc ResolverBase
 	function supportsInterface(bytes4 interfaceID) public pure virtual override returns (bool) {
 		return interfaceID == ROLE_INTERFACE_ID || super.supportsInterface(interfaceID);
 	}

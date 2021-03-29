@@ -6,6 +6,13 @@ This contract should be used to create new ProxyWallet contracts, and register t
 
 
 
+### `registrar() → address` (external)
+
+
+
+Returns the address of the SystemRegistrar
+
+
 ### `newWallet(bytes32 role)` (external)
 
 

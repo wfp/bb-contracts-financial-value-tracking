@@ -31,6 +31,7 @@ contract RestrictedResolver is AddrResolver, InterfaceResolver, NameResolver, Ro
 		return msg.sender == address(registrar) || registrar.accessControl().hasRole(authorisedRole, msg.sender);
 	}
 
+	/// @inheritdoc InterfaceResolver
 	function supportsInterface(bytes4 interfaceID)
 		public
 		pure

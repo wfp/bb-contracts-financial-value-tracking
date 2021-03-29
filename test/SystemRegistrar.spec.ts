@@ -72,26 +72,31 @@ describe("SystemRegistrar - valid actions", () => {
 
 		await access.grantRole(await access.USER_ADMIN(), owner.address);
 		const testLabel = ethers.utils.id("test");
-		const accountNode = await registrar.ACCOUNTS_NODE()
+		const accountNode = await registrar.ACCOUNTS_NODE();
 		await registrar.registerRecord(testLabel, accountNode);
 
-		const accountResolverAddress = await registrar.resolver(accountNode)
-		// const resolver = (await getContractFactory("RestrictedResolver", owner)).attach(accountResolverAddress);
+		const accountResolverAddress = await registrar.resolver(accountNode);
+		const resolver = (await getContractFactory("RestrictedResolver", owner)).attach(accountResolverAddress);
 		const name = ethers.utils.namehash("test.accounts");
-		await registrar.setAddr(accountNode, name, alice.address)
+		await resolver["setAddr(bytes32,address)"](name, alice.address);
 
 		expect(await registrar.addr(name)).to.equal(alice.address);
 	});
+
 	it("should transfer control to another contract", async () => {
 		const testLabel = ethers.utils.namehash("access-control.contracts");
-		const ensAddress = await registrar.ens()
-		const ens = (await ethers.getContractAt("ENS", ensAddress, owner));
-		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith("Transaction reverted without a reason")
-		await registrar.setApprovalForAll(alice.address, true)
-		await ens.connect(alice).setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")
-		await registrar.setApprovalForAll(alice.address, false)
-		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith("Transaction reverted without a reason")
-	})
+		const ensAddress = await registrar.ens();
+		const ens = await ethers.getContractAt("ENS", ensAddress, owner);
+		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith(
+			"Transaction reverted without a reason",
+		);
+		await registrar.setApprovalForAll(alice.address, true);
+		await ens.connect(alice).setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0");
+		await registrar.setApprovalForAll(alice.address, false);
+		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith(
+			"Transaction reverted without a reason",
+		);
+	});
 });
 
 describe("SystemRegistrar - invalid actions ", () => {
@@ -151,18 +156,22 @@ describe("SystemRegistrar - invalid actions ", () => {
 
 		await expect(resolverContract.connect(alice).setRole(node, role)).revertedWith("");
 	});
-	it("should fail to can register record and set addr from non admin", async () => {
-		const accountNode = await registrar.ACCOUNTS_NODE()
+
+	it("should fail to register record and set addr from non admin", async () => {
+		const accountNode = await registrar.ACCOUNTS_NODE();
 		await expect(registrar.connect(alice).registerRecord(testLabel, accountNode)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
-		await expect(registrar.connect(alice).setAddr(accountNode, testLabel, alice.address)).revertedWith(
-			"SystemRegistry: not authorised",
-		);
-	})
+
+		const accountResolverAddress = await registrar.resolver(accountNode);
+		const resolver = (await getContractFactory("RestrictedResolver", owner)).attach(accountResolverAddress);
+		const name = ethers.utils.namehash("test.accounts");
+		await expect(resolver.connect(alice)["setAddr(bytes32,address)"](name, alice.address)).reverted;
+	});
+
 	it("should fail to set approval from non super admin", async () => {
 		await expect(registrar.connect(alice).setApprovalForAll(alice.address, true)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
-	})
+	});
 });

@@ -4,7 +4,6 @@ pragma solidity >=0.7.0 <0.8.0;
 import "@openzeppelin/contracts/math/SafeMath.sol";
 import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 
 import "../interfaces/IBaseToken.sol";
 import "../interfaces/IOrganization.sol";
@@ -13,40 +12,27 @@ contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
 	using SignedSafeMath for int256;
 
-	using EnumerableSet for EnumerableSet.Bytes32Set;
-
-	// Beneficiary Net Uploads
-	//       	=> minted[BENEF] - burned[BENEF]
-
-	// Beneficiary Net Expenditure
-	// 		=> (minted[BENEF] - burned[BENEF]) - balances[BENEF]
-
-	// Vendor Net Payements
-	// 		=> burned[VENDOR] - minted[VENDOR]
-
-	// Total Benef balances => balances[BENEF]
-	// Total Vendor balances => balances[VENDOR]
-	// Total WFP Liability => totalSupply
-	// 							== totalMinted - totalBurned
-	// 							== balances[BENEF] + balances[VENDOR]
-
-	/**
-	 * Holds accounting data for each account's role,
-	 * specified by the `bytes32` key
-	 */
-	struct Accounting {
-		// key (eg. `sha3("BENEFICIARIES")`)
-		mapping(bytes32 => uint256) minted;
-		mapping(bytes32 => uint256) burned;
-		mapping(bytes32 => int256) balances;
-		uint256 totalMinted;
-		uint256 totalBurned;
+	// Holds accounting data for each account's role, specified by the `bytes32` key
+	struct RoleAccounting {
+		uint256 minted;
+		uint256 burned;
+		uint256 spendIn;
+		uint256 spendOut;
+		uint256 adjustIn;
+		uint256 adjustOut;
 	}
 
-	Accounting private _accounting;
+	// Accounting data for the whole contract
+	struct GlobalAccounting {
+		uint256 minted;
+		uint256 burned;
+	}
 
-	// A Set of the currently valid categories
-	EnumerableSet.Bytes32Set private _categories;
+	GlobalAccounting private _globalAccounting;
+	mapping(bytes32 => RoleAccounting) private _roleAccounting;
+
+	// The token category
+	bytes32 private _category;
 
 	IOrganization private immutable _organization;
 
@@ -70,88 +56,74 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	constructor(
-		bytes32 _category,
+		// eg. hash("FOOD")
+		bytes32 _tCategory,
+		// eg. "WFP Jordan JOD Food"
 		string memory _name,
+		// eg. "WFP_JOR_JOD_FOOD"
 		string memory _symbol,
+		// eg. 2
 		uint8 _decimals,
+		// eg. addressOf(WFP_ORG)
 		address _org
 	) ERC20(_name, _symbol) {
-		_addCategory(_category);
+		_category = _tCategory;
 		_setupDecimals(_decimals);
 		_organization = IOrganization(_org);
 	}
 
-	/**
-	 * @dev See {IBaseToken-organization}.
-	 */
+	/// @inheritdoc IBaseToken
 	function organization() public view override returns (address) {
 		return address(_organization);
 	}
 
-	/**
-	 * @dev See {IBaseToken-categories}.
-	 */
-	function categories() public view override returns (bytes32[] memory) {
-		bytes32[] memory values = new bytes32[](_categories.length());
-		for (uint256 i = 0; i < values.length; i += 1) {
-			values[i] = _categories.at(i);
-		}
-		return values;
+	/// @inheritdoc IBaseToken
+	function category() public view override returns (bytes32) {
+		return _category;
 	}
 
-	/**
-	 * @dev See {IBaseToken-isValidCategory}.
-	 */
-	function isValidCategory(bytes32 category) public view override returns (bool) {
-		return _categories.contains(category);
+	/// @inheritdoc IBaseToken
+	function globalAccounting() public view override returns (uint256 minted, uint256 burned) {
+		return (_globalAccounting.minted, _globalAccounting.burned);
 	}
 
-	/**
-	 * @dev See {IBaseToken-totalAccounting}.
-	 */
-	function totalAccounting() public view override returns (uint256 minted, uint256 burned) {
-		return (_accounting.totalMinted, _accounting.totalBurned);
-	}
-
-	/**
-	 * @dev See {IBaseToken-totalAccounting}.
-	 */
-	function accountingFor(bytes32 role)
+	/// @inheritdoc IBaseToken
+	function roleAccounting(bytes32 role)
 		public
 		view
 		override
 		returns (
 			uint256 minted,
 			uint256 burned,
-			int256 balances
+			uint256 spendIn,
+			uint256 spendOut,
+			uint256 adjustIn,
+			uint256 adjustOut
 		)
 	{
-		return (_accounting.minted[role], _accounting.burned[role], _accounting.balances[role]);
+		RoleAccounting memory acc = _roleAccounting[role];
+		return (acc.minted, acc.burned, acc.spendIn, acc.spendOut, acc.adjustIn, acc.adjustOut);
 	}
 
-	/**
-	 * @dev See {IERC20-transfer}.
-	 */
+	/// @inheritdoc ERC20
 	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
+		_updateSpendAccounting(msg.sender, recipient, amount);
 		return super.transfer(recipient, amount);
 	}
 
-	/**
-	 * @dev See {IERC20-transferFrom}.
-	 */
+	/// @inheritdoc ERC20
 	function transferFrom(
 		address sender,
 		address recipient,
 		uint256 amount
 	) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
+		_updateSpendAccounting(sender, recipient, amount);
 		return super.transferFrom(sender, recipient, amount);
 	}
 
-	/**
-	 * @dev See {IBaseToken-send}.
-	 */
+	/// @inheritdoc IBaseToken
 	function send(
 		address sender,
 		address recipient,
@@ -161,42 +133,38 @@ contract BaseToken is IBaseToken, ERC20 {
 		if (checkValidity) {
 			_isValidTransfer(sender, recipient, amount);
 		}
+		_updateSpendAccounting(sender, recipient, amount);
 		_transfer(sender, recipient, amount);
 		return true;
 	}
 
-	/**
-	 * @dev See {IBaseToken-mint}.
-	 */
-	function mint(address account, uint256 amount) public override onlyAdmin whenNotPaused returns (bool) {
+	/// @inheritdoc IBaseToken
+	function adjust(
+		address sender,
+		address recipient,
+		uint256 amount
+	) public override whenNotPaused onlyAdmin returns (bool) {
+		_updateAdjustAccounting(sender, recipient, amount);
+		_transfer(sender, recipient, amount);
+		return true;
+	}
+
+	/// @inheritdoc IBaseToken
+	function mint(address account, uint256 amount) public override whenNotPaused onlyAdmin returns (bool) {
 		_mint(account, amount);
-		emit Minted(account, amount);
 		return true;
 	}
 
-	/**
-	 * @dev See {IBaseToken-burn}.
-	 */
-	function burn(address account, uint256 amount) public override onlyAdmin whenNotPaused returns (bool) {
+	/// @inheritdoc IBaseToken
+	function burn(address account, uint256 amount) public override whenNotPaused onlyAdmin returns (bool) {
 		_burn(account, amount);
-		emit Burned(account, amount);
 		return true;
 	}
 
 	/**
-	 * @dev See {IBaseToken-addCategory}.
+	 * @dev Returns the `role` registered with the given account. Returns `0x0` for the
+	 * null account.
 	 */
-	function addCategory(bytes32 category) public override whenNotPaused onlyAdmin {
-		_addCategory(category);
-	}
-
-	/**
-	 * @dev See {IBaseToken-removeCategory}.
-	 */
-	function removeCategory(bytes32 category) public override whenNotPaused onlyAdmin {
-		_removeCategory(category);
-	}
-
 	function _role(address _account) internal view returns (bytes32) {
 		if (_account == address(0x0)) {
 			return bytes32(0x0);
@@ -205,35 +173,61 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/**
-	 * @dev Using the _beforeTokenTransfer hook to update the accounting data:
-	 *   - Token transfers **cannot** be from or to the `0x0` address
-	 *   - This means that any transfer from `0x0` is a mint, and to `0x0` is a burn
+	 * @dev Update the `spend` accounting data for the from and to roles accordingly
 	 */
-	function _beforeTokenTransfer(
+	function _updateSpendAccounting(
 		address from,
 		address to,
 		uint256 amount
-	) internal virtual override {
+	) internal {
 		bytes32 fromRole = _role(from);
 		bytes32 toRole = _role(to);
 
-		if (from == address(0x0)) {
-			// Minting new tokens
-			_accounting.totalMinted = _accounting.totalMinted.add(amount);
-			_accounting.minted[toRole] = _accounting.minted[toRole].add(amount);
-		} else {
-			_accounting.balances[fromRole] = _accounting.balances[fromRole].sub(int256(amount));
-		}
-
-		if (to == address(0x0)) {
-			// Burning tokens
-			_accounting.totalBurned = _accounting.totalBurned.add(amount);
-			_accounting.burned[fromRole] = _accounting.burned[fromRole].add(amount);
-		} else {
-			_accounting.balances[toRole] = _accounting.balances[toRole].add(int256(amount));
-		}
+		_roleAccounting[fromRole].spendOut = _roleAccounting[fromRole].spendOut.add(amount);
+		_roleAccounting[toRole].spendIn = _roleAccounting[toRole].spendIn.add(amount);
 	}
 
+	/**
+	 * @dev Update the `adjust` accounting data for the from and to roles accordingly
+	 */
+	function _updateAdjustAccounting(
+		address from,
+		address to,
+		uint256 amount
+	) internal {
+		bytes32 fromRole = _role(from);
+		bytes32 toRole = _role(to);
+
+		_roleAccounting[fromRole].adjustOut = _roleAccounting[fromRole].adjustOut.add(amount);
+		_roleAccounting[toRole].adjustIn = _roleAccounting[toRole].adjustIn.add(amount);
+	}
+
+	/**
+	 * @dev Override the `_mint` method to update accouting data
+	 */
+	function _mint(address account, uint256 amount) internal override {
+		super._mint(account, amount);
+
+		bytes32 accRole = _role(account);
+		_globalAccounting.minted = _globalAccounting.minted.add(amount);
+		_roleAccounting[accRole].minted = _roleAccounting[accRole].minted.add(amount);
+	}
+
+	/**
+	 * @dev Override the `_burn` method to update accouting data
+	 */
+	function _burn(address account, uint256 amount) internal override {
+		super._burn(account, amount);
+
+		bytes32 accRole = _role(account);
+		_globalAccounting.burned = _globalAccounting.burned.add(amount);
+		_roleAccounting[accRole].burned = _roleAccounting[accRole].burned.add(amount);
+	}
+
+	/**
+	 * @dev Ensure that a transfer is valid, given the `from` and `to` accounts. This can be extended
+	 * in any Token extending this contract, in order to add new transfer validity checks (cf. ExpiringToken)
+	 */
 	function _isValidTransfer(
 		address from,
 		address to,
@@ -246,18 +240,6 @@ contract BaseToken is IBaseToken, ERC20 {
 			bytes32 toRole = _role(to);
 
 			require(_organization.isTransferAuthorized(fromRole, toRole), "ERC20: transfer is not authorized");
-		}
-	}
-
-	function _addCategory(bytes32 category) internal {
-		if (_categories.add(category)) {
-			emit AddedCategory(category);
-		}
-	}
-
-	function _removeCategory(bytes32 category) internal {
-		if (_categories.remove(category)) {
-			emit RemovedCategory(category);
 		}
 	}
 }
