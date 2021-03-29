@@ -214,7 +214,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account ; enforcing transfer validity
-			require(IBaseToken(token).send(msg.sender, to, amount), "Organization: failed to send");
+			require(IBaseToken(token).send(msg.sender, to, amount, true), "Organization: failed to send");
 			value = uint256(value).add(amount);
 		}
 

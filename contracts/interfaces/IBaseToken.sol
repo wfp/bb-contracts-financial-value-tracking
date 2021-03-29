@@ -51,7 +51,8 @@ interface IBaseToken is IERC20 {
 	function send(
 		address sender,
 		address recipient,
-		uint256 amount
+		uint256 amount,
+		bool checkValidity
 	) external returns (bool);
 
 	/**

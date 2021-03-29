@@ -58,9 +58,9 @@ contract BaseToken is IBaseToken, ERC20 {
 	constructor(
 		// eg. hash("FOOD")
 		bytes32 _tCategory,
-		// eg. "WFP Jordan Food Jan. 2021"
+		// eg. "WFP Jordan JOD Food"
 		string memory _name,
-		// eg. "WFP_JOR_FOOD_JAN_2021"
+		// eg. "WFP_JOR_JOD_FOOD"
 		string memory _symbol,
 		// eg. 2
 		uint8 _decimals,
@@ -127,9 +127,12 @@ contract BaseToken is IBaseToken, ERC20 {
 	function send(
 		address sender,
 		address recipient,
-		uint256 amount
+		uint256 amount,
+		bool checkValidity
 	) public override whenNotPaused onlyAdmin returns (bool) {
-		_isValidTransfer(sender, recipient, amount);
+		if (checkValidity) {
+			_isValidTransfer(sender, recipient, amount);
+		}
 		_updateSpendAccounting(sender, recipient, amount);
 		_transfer(sender, recipient, amount);
 		return true;
