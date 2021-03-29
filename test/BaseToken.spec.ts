@@ -43,21 +43,15 @@ describe("BaseToken - valid actions", () => {
 		expect(await token.decimals()).to.equal(decimals);
 	});
 
-	it("should add remove and return catagories", async () => {
-		const category2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-
-		await expect(token.addCategory(category2)).to.emit(token, "AddedCategory").withArgs(category2);
-		expect(await token.categories()).to.deep.equal([category, category2]);
-
-		await expect(token.removeCategory(category2)).to.emit(token, "RemovedCategory").withArgs(category2);
-		expect(await token.categories()).to.deep.equal([category]);
+	it("should return catagory", async () => {
+		expect(await token["category()"]()).to.equal(category);
 	});
 
 	it("should mint then burn", async () => {
 		const balanceOfAliceBefore = await token.balanceOf(alice.address);
 		await expect(token.mint(alice.address, amountToMint))
-			.to.emit(token, "Minted")
-			.withArgs(alice.address, amountToMint);
+			.to.emit(token, "Transfer")
+			.withArgs(ethers.constants.AddressZero, alice.address, amountToMint);
 
 		const balanceOfAliceAfter = await token.balanceOf(alice.address);
 		await checkTotalAccounting(token, org, owner.address, {
@@ -72,8 +66,8 @@ describe("BaseToken - valid actions", () => {
 		expect(balanceOfAliceAfter).to.equal(amountToMint, "alice should have gotten minted");
 
 		await expect(token.burn(alice.address, amountToMint))
-			.to.emit(token, "Burned")
-			.withArgs(alice.address, amountToMint);
+			.to.emit(token, "Transfer")
+			.withArgs(alice.address, ethers.constants.AddressZero, amountToMint);
 
 		expect(await token.balanceOf(alice.address)).equal(0, "alice should have no tokens left");
 		await checkTotalAccounting(token, org, owner.address, {
@@ -155,19 +149,16 @@ describe("BaseToken - invalid actions", () => {
 		);
 	});
 
-	it("should fail to add and remove catagories from non admin", async () => {
-		await expect(token.connect(alice).addCategory(category)).revertedWith("ERC20: caller is not authorized");
-		await expect(token.connect(alice).removeCategory(category)).revertedWith("ERC20: caller is not authorized");
-	});
-
 	it("should fail all paused calls", async () => {
-		await org.pause()
+		await org.pause();
 		await expect(token.transfer(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
-		await expect(token.transferFrom(alice.address, alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
-		await expect(token.send(alice.address, bob.address, amountToMint, true)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.transferFrom(alice.address, alice.address, amountToMint)).revertedWith(
+			"transaction: revert Pausable: paused",
+		);
+		await expect(token.send(alice.address, bob.address, amountToMint, true)).revertedWith(
+			"transaction: revert Pausable: paused",
+		);
 		await expect(token.mint(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
 		await expect(token.burn(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
-		await expect(token.addCategory(category)).revertedWith("transaction: revert Pausable: paused");
-		await expect(token.removeCategory(category)).revertedWith("transaction: revert Pausable: paused");
 	});
 });

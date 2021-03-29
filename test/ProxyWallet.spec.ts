@@ -14,7 +14,6 @@ describe("ProxyWallet", () => {
 	const amountToMint = Math.pow(10, 8);
 	const decimals = 2;
 	const tokenId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
 		[owner, alice] = await ethers.getSigners();
@@ -30,6 +29,7 @@ describe("ProxyWallet", () => {
 		org = await organizationFactory.deploy(registrar.address);
 		await org.deployed();
 
+		const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
 		await token.deployed();
 
@@ -61,11 +61,8 @@ describe("ProxyWallet", () => {
 		await org.registerToken(token.address, tokenId);
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 
-		await token.addCategory(category);
-
 		const calldata = org.interface.encodeFunctionData("transfer", [
 			txid,
-			category,
 			alice.address,
 			[token.address],
 			[amountToMint],
@@ -101,7 +98,6 @@ describe("ProxyWallet", () => {
 
 		const calldata = org.interface.encodeFunctionData("transfer", [
 			txid,
-			category,
 			alice.address,
 			[token.address],
 			[amountToMint],
