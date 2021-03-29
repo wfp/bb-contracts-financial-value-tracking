@@ -15,7 +15,7 @@ import {
 	TokenFactory__factory,
 	WalletFactory__factory,
 	OrganizationFactory__factory,
-	ENSRegistry__factory
+	ENSRegistry__factory,
 } from "../typechain";
 
 interface Accounting {
@@ -117,10 +117,7 @@ export async function getContractFactory(
 	owner: SignerWithAddress,
 ): Promise<OrganizationFactory__factory>;
 
-export async function getContractFactory(
-	contractName: "ENS",
-	owner: SignerWithAddress,
-): Promise<ENSRegistry__factory>;
+export async function getContractFactory(contractName: "ENS", owner: SignerWithAddress): Promise<ENSRegistry__factory>;
 
 export async function getContractFactory(contractName: ContractName, owner: SignerWithAddress) {
 	const factory = await ethers.getContractFactory(contractName, owner);

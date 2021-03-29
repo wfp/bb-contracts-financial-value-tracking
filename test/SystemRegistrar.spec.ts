@@ -66,7 +66,7 @@ describe("SystemRegistrar - valid actions", () => {
 		expect(ethers.utils.isAddress(resolver)).to.be.true;
 	});
 
-	it("should properly register an arbitrary record", async () => {
+	it.only("should properly register an arbitrary record", async () => {
 		const accessAddress = await registrar.accessControl();
 		const access = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
 
@@ -76,12 +76,14 @@ describe("SystemRegistrar - valid actions", () => {
 		await registrar.registerRecord(testLabel, accountNode);
 
 		const accountResolverAddress = await registrar.resolver(accountNode);
-		// const resolver = (await getContractFactory("RestrictedResolver", owner)).attach(accountResolverAddress);
+		const resolver = (await getContractFactory("RestrictedResolver", owner)).attach(accountResolverAddress);
 		const name = ethers.utils.namehash("test.accounts");
-		await registrar.setAddr(accountNode, name, alice.address);
+		// await registrar.setAddr(accountNode, name, alice.address);
+		await resolver["setAddr(bytes32,address)"](name, alice.address);
 
 		expect(await registrar.addr(name)).to.equal(alice.address);
 	});
+
 	it("should transfer control to another contract", async () => {
 		const testLabel = ethers.utils.namehash("access-control.contracts");
 		const ensAddress = await registrar.ens();
@@ -155,6 +157,7 @@ describe("SystemRegistrar - invalid actions ", () => {
 
 		await expect(resolverContract.connect(alice).setRole(node, role)).revertedWith("");
 	});
+
 	it("should fail to can register record and set addr from non admin", async () => {
 		const accountNode = await registrar.ACCOUNTS_NODE();
 		await expect(registrar.connect(alice).registerRecord(testLabel, accountNode)).revertedWith(
@@ -164,6 +167,7 @@ describe("SystemRegistrar - invalid actions ", () => {
 			"SystemRegistry: not authorised",
 		);
 	});
+
 	it("should fail to set approval from non super admin", async () => {
 		await expect(registrar.connect(alice).setApprovalForAll(alice.address, true)).revertedWith(
 			"SystemRegistry: not authorised",
