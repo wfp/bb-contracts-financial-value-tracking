@@ -186,20 +186,6 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		ens.setSubnodeRecord(node, label, address(this), address(res), 0);
 	}
 
-	//TODO should this exist if so document and put in interface
-	function setAddr(
-		bytes32 node,
-		bytes32 name,
-		address target
-	) public {
-		// Query the Resolver for the `node` domain
-		RestrictedResolver res = RestrictedResolver(ens.resolver(node));
-		require(address(res) != address(0x0), "SystemRegistrar: resolver is not set");
-		require(accessControl().hasRole(res.authorisedRole(), msg.sender), "SystemRegistry: not authorised");
-		// Add a new record for the given label
-		RestrictedResolver(res).setAddr(name, target);
-	}
-
 	/**
 	 * @dev Gives control of the ens contract to a new address
 	 * @param operator The hash of the label specifying the subnode.
