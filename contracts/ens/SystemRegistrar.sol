@@ -11,6 +11,7 @@ import "./RoleResolver.sol";
 import "../Strings.sol";
 import "../TokenFactory.sol";
 import "../WalletFactory.sol";
+import "../OrganizationFactory.sol";
 import "../interfaces/ISystemRegistrar.sol";
 import "../interfaces/ITokenFactory.sol";
 import "../interfaces/IWalletFactory.sol";
@@ -50,6 +51,13 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	// keccak256("wallet-factory")
 	bytes32 public constant WALLET_FACTORY_LABEL = 0x6256ca28978f52b8b8954688f04ed8db42dde197a1ca97218e2e18c0aaf1ba04;
 
+	// namehash("organization-factory.contracts")
+	bytes32 public constant ORGANIZATION_FACTORY_NODE =
+		0x04fffe892bf001d24c83715c6e26e9de16125ce1e02229a865f5de3655ce153c;
+	// keccak256("organization-factory")
+	bytes32 public constant ORGANIZATION_FACTORY_LABEL =
+		0x86bb7dd5210f2c294f7f63218eaeb0d89ece7e0e339d7d601ad2b2a06f6639cb;
+
 	ENS public override ens;
 
 	/**
@@ -77,6 +85,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	constructor() {
 		TokenFactory _tokenFactory = new TokenFactory();
 		WalletFactory _walletFactory = new WalletFactory(address(this));
+		OrganizationFactory _organizationFactory = new OrganizationFactory(address(this));
 		SystemAccessControl _accessControl = new SystemAccessControl(msg.sender);
 
 		ens = new ENSRegistry();
@@ -94,6 +103,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_registerAddress(ACCESS_CONTROL_LABEL, address(_accessControl), CONTRACTS_NODE);
 		_registerAddress(TOKEN_FACTORY_LABEL, address(_tokenFactory), CONTRACTS_NODE);
 		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
+		_registerAddress(ORGANIZATION_FACTORY_LABEL, address(_organizationFactory), CONTRACTS_NODE);
 	}
 
 	/// @inheritdoc ISystemRegistrar
@@ -115,6 +125,13 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		address wfAddress = addr(WALLET_FACTORY_NODE);
 		require(wfAddress != address(0x0), "SystemRegistrar: WalletFactory is not set");
 		return IWalletFactory(wfAddress);
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function organizationFactory() public view override returns (IOrganizationFactory) {
+		address wfAddress = addr(ORGANIZATION_FACTORY_NODE);
+		require(wfAddress != address(0x0), "SystemRegistrar: OrganizationFactory is not set");
+		return IOrganizationFactory(wfAddress);
 	}
 
 	/// @inheritdoc ISystemRegistrar
@@ -152,6 +169,44 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	/// @inheritdoc ISystemRegistrar
 	function registerContract(bytes32 label, address contractAddress) public override onlySuperAdmin {
 		_registerAddress(label, contractAddress, CONTRACTS_NODE);
+	}
+
+	/**
+	 * @dev Register an address with a specified label ex. (abcd.account)
+	 * should also call AccountsResolver.setAddr("")
+	 * @param label The hash of the label specifying the subnode.
+	 * @param node The hash of the name you are trying to register
+	 */
+	function registerRecord(bytes32 label, bytes32 node) public override {
+		// Query the Resolver for the `node` domain
+		RestrictedResolver res = RestrictedResolver(ens.resolver(node));
+		require(address(res) != address(0x0), "SystemRegistrar: resolver is not set");
+		require(accessControl().hasRole(res.authorisedRole(), msg.sender), "SystemRegistry: not authorised");
+		// Add a new record for the given label
+		ens.setSubnodeRecord(node, label, address(this), address(res), 0);
+	}
+
+	//TODO should this exist if so document and put in interface
+	function setAddr(
+		bytes32 node,
+		bytes32 name,
+		address target
+	) public {
+		// Query the Resolver for the `node` domain
+		RestrictedResolver res = RestrictedResolver(ens.resolver(node));
+		require(address(res) != address(0x0), "SystemRegistrar: resolver is not set");
+		require(accessControl().hasRole(res.authorisedRole(), msg.sender), "SystemRegistry: not authorised");
+		// Add a new record for the given label
+		RestrictedResolver(res).setAddr(name, target);
+	}
+
+	/**
+	 * @dev Gives control of the ens contract to a new address
+	 * @param operator The hash of the label specifying the subnode.
+	 * @param approved Bool if to give or revoke approval
+	 */
+	function setApprovalForAll(address operator, bool approved) public override onlySuperAdmin {
+		ens.setApprovalForAll(operator, approved);
 	}
 
 	function _label(address account) internal pure returns (bytes32) {

@@ -6,6 +6,7 @@ import "@ensdomains/ens/contracts/ENS.sol";
 import "../SystemAccessControl.sol";
 import "./ITokenFactory.sol";
 import "./IWalletFactory.sol";
+import "./IOrganizationFactory.sol";
 
 /**
  * @notice The System Registrar interface
@@ -28,6 +29,9 @@ interface ISystemRegistrar {
 	 * @return The WalletFactory address.
 	 */
 	function walletFactory() external view returns (IWalletFactory);
+
+	// Returns the instance of the current system's OrganiztionFactory contract
+	function organizationFactory() external view returns (IOrganizationFactory);
 
 	/**
 	 * @notice Returns the address associated with the specified node
@@ -55,6 +59,9 @@ interface ISystemRegistrar {
 	 */
 	function resolver(bytes32 node) external view returns (address);
 
+	// Gives Registar control to other address
+	function setApprovalForAll(address operator, bool approved) external;
+
 	/**
 	 * @dev Register a contract at the specified address with the specified label
 	 * The contract address will be available at `label.contracts`
@@ -77,4 +84,10 @@ interface ISystemRegistrar {
 	 * @param orgAddress The address of the organization to register.
 	 */
 	function registerOrganization(bytes32 label, address orgAddress) external;
+
+	// Creates a new label on any designated registar
+	// Does not set address
+	// Will be resolved at non hashed label.node
+	// Only proper admin for resolver can call this method
+	function registerRecord(bytes32 label, bytes32 node) external;
 }
