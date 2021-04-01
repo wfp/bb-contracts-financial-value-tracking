@@ -10,6 +10,12 @@
 
 Throws if called by any account that is not an admin in the organization or the organization itself
 
+### `whenNotPaused()`
+
+
+
+Throws if called when organization contract is paused
+
 
 ### `constructor(bytes32 _category, string _name, string _symbol, uint8 _decimals, address _org)` (public)
 

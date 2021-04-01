@@ -15,7 +15,6 @@ module.exports = {
 		"plugin:prettier/recommended",
 	],
 	rules: {
-		"@typescript-eslint/camelcase": "off",
 		"@typescript-eslint/no-var-requires": "off",
 		"@typescript-eslint/explicit-function-return-type": "off",
 		"@typescript-eslint/no-use-before-define": "off",

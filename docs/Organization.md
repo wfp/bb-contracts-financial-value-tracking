@@ -247,6 +247,12 @@ Unpauses all token transfers.
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
+### `paused() → bool` (public)
+
+
+
+
+
 ### `_getTransactionHash(address from, address to) → bytes16` (internal)
 
 

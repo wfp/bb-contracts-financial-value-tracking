@@ -183,6 +183,12 @@ Unpauses all token transfers.
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
+### `paused() → bool` (external)
+
+
+
+Returns true if paused.
+
 ### `authorizeTransfer(bytes32 fromRole, bytes32 toRole)` (external)
 
 

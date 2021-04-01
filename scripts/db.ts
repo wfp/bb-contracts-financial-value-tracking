@@ -4,30 +4,31 @@
  */
 import "reflect-metadata";
 
-import path from "path";
+import { ethers } from "ethers";
 import { createConnection } from "typeorm";
-import Web3 from "web3";
+
 import { ChainConfig } from "./entity/ChainConfig";
 import { ContractCreation } from "./entity/ContractCreation";
 import { ContractEvent } from "./entity/ContractEvent";
 import { ChainTransaction } from "./entity/ChainTransaction";
 import { ChainCheckpoint } from "./entity/ChainCheckpoint";
+import { ContractCall } from "./entity/ContractCall";
 
-// const DB_FILEPATH = path.resolve(__dirname, "../db.sqlite");
 const POSTGRESQL_URL = "postgresql://postgres:mysecretpassword@localhost:5432/bb-smartcontracts";
 
-export async function getDbConnection(web3: Web3) {
+export async function getDbConnection(provider: ethers.providers.Provider) {
 	const connection = await createConnection({
 		// type: "sqlite",
 		// database: DB_FILEPATH,
 		type: "postgres",
 		url: POSTGRESQL_URL,
-		entities: [ChainConfig, ChainCheckpoint, ContractCreation, ContractEvent, ChainTransaction],
+		entities: [ChainConfig, ChainCheckpoint, ContractCreation, ContractEvent, ChainTransaction, ContractCall],
 		synchronize: true,
 		logging: false,
 	});
 
-	const chainId = await web3.eth.getChainId();
+	const network = await provider.getNetwork();
+	const chainId = network.chainId;
 	const dbChainId = await ChainConfig.getChainId(connection);
 
 	// Save chain ID on first run

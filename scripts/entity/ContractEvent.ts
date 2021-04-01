@@ -1,6 +1,8 @@
-import { Entity, Column, PrimaryColumn, Connection } from "typeorm";
-import Web3 from "web3";
-import { chunk, get_progress_bar } from "../utils";
+import { ethers } from "ethers";
+import ProgressBar from "progress";
+import { Entity, Column, PrimaryColumn, Connection, Index } from "typeorm";
+
+import { chunk } from "../utils";
 import { ChainCheckpoint } from "./ChainCheckpoint";
 import { ContractCreation } from "./ContractCreation";
 
@@ -10,6 +12,7 @@ export class ContractEvent {
 	id!: string;
 
 	@Column()
+	@Index()
 	searchId!: string;
 
 	@Column()
@@ -36,17 +39,37 @@ export class ContractEvent {
 	/**
 	 * Finds all the events given the topics for the contract, since its creation
 	 */
-	static async findAll(
+	static async getAll(
 		db: Connection,
-		web3: Web3,
 		_contractAddress: string,
 		_topics: (string | null)[],
 	): Promise<ContractEvent[]> {
-		const contractAddress = Web3.utils.toChecksumAddress(_contractAddress);
+		const contractAddress = ethers.utils.getAddress(_contractAddress);
 		const topics = _topics.map((t) => (t === null ? t : t.toLowerCase()));
 
 		const searchId = `${contractAddress}::${topics.join(";")}`;
-		const searchHash = (Web3.utils.sha3(searchId) as string).slice(2);
+		const repo = db.getRepository(ContractEvent);
+		const allEvents = await repo.find({
+			where: { searchId: searchId },
+			order: { blockNumber: "ASC", transactionIndex: "ASC", logIndex: "ASC" },
+		});
+		return allEvents;
+	}
+
+	/**
+	 * Finds all the events given the topics for the contract, since its creation
+	 */
+	static async findAll(
+		db: Connection,
+		provider: ethers.providers.Provider,
+		_contractAddress: string,
+		_topics: (string | null)[],
+	): Promise<ContractEvent[]> {
+		const contractAddress = ethers.utils.getAddress(_contractAddress);
+		const topics = _topics.map((t) => (t === null ? t : t.toLowerCase()));
+
+		const searchId = `${contractAddress}::${topics.join(";")}`;
+		const searchHash = ethers.utils.id(searchId).slice(2);
 
 		// Find the latest transaction added to DB
 		const repo = db.getRepository(ContractEvent);
@@ -66,11 +89,11 @@ export class ContractEvent {
 		} else if (lastTx !== undefined) {
 			startBlockNumber = lastTx.blockNumber;
 		} else {
-			const contractCreation = await ContractCreation.findOne(db, web3, contractAddress);
+			const contractCreation = await ContractCreation.findOne(db, provider, contractAddress);
 			startBlockNumber = contractCreation.blockNumber;
 		}
 
-		const endBlockNumber = (await web3.eth.getBlockNumber()) - 10;
+		const endBlockNumber = (await provider.getBlockNumber()) - 10;
 
 		const numBlocks = endBlockNumber - startBlockNumber + 1;
 		// Batch size is the number of blocks in 1 batch : roughly 1/2d w/ 6s block time
@@ -80,14 +103,24 @@ export class ContractEvent {
 			fromBlock: startBlockNumber + i * batchSize,
 			toBlock: Math.min(endBlockNumber, startBlockNumber + (i + 1) * batchSize - 1),
 		}));
-		const progressBar = get_progress_bar(numBlocks);
+
+		const progressBar = new ProgressBar(
+			`  working [:bar] :percent :etas :elapseds (:current/:total) (:events new events)`,
+			{
+				complete: "=",
+				incomplete: " ",
+				width: 20,
+				total: numBlocks,
+			},
+		);
 		progressBar.render();
+		let newEventsCount = 0;
 		for (const blockBatch of blockBatches) {
-			const web3Logs = await web3.eth.getPastLogs({
+			const web3Logs = await provider.getLogs({
 				fromBlock: blockBatch.fromBlock,
 				toBlock: blockBatch.toBlock,
 				address: contractAddress,
-				topics: topics,
+				topics: topics as Array<string | Array<string>>,
 			});
 			const contractEvents = web3Logs.map(
 				(log): ContractEvent =>
@@ -103,6 +136,7 @@ export class ContractEvent {
 						transactionIndex: log.transactionIndex,
 					}),
 			);
+			newEventsCount += contractEvents.length;
 			await db.transaction(async (entityManager) => {
 				for (const chunkedEvents of chunk(contractEvents, 50)) {
 					await entityManager
@@ -115,7 +149,7 @@ export class ContractEvent {
 				}
 				await ChainCheckpoint.set(db, checkpointKey, blockBatch.toBlock - 1);
 			});
-			progressBar.tick(blockBatch.toBlock - blockBatch.fromBlock + 1);
+			progressBar.tick(blockBatch.toBlock - blockBatch.fromBlock + 1, { events: newEventsCount });
 		}
 		progressBar.terminate();
 

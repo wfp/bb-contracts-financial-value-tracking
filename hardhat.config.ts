@@ -21,9 +21,14 @@ const config: HardhatUserConfig = {
 			gas: 20_000_000,
 			allowUnlimitedContractSize: true,
 		},
+		"wfp-production": {
+			url: "http://127.0.0.1:8545",
+			timeout: 30_000,
+			chainId: 16962,
+		},
 	},
 	solidity: {
-		version: "0.7.4",
+		version: "0.7.6",
 		settings: {
 			optimizer: {
 				enabled: true,
