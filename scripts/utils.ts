@@ -31,6 +31,30 @@ export function chunk<T>(values: T[], chunk_size: number): T[][] {
 	return chunks;
 }
 
+export async function retry<T>(asyncFn: () => Promise<T>): Promise<T> {
+	let retriesCount = 0;
+	while (retriesCount < 5) {
+		try {
+			return await asyncFn();
+		} catch (error) {
+			retriesCount += 1;
+			// console.error(`[ERROR] Failed with ${error.message} ; retry #${retriesCount}`);
+		}
+		await sleep(250 * retriesCount);
+	}
+	return asyncFn();
+}
+
+export async function wrap<T>(name: string, p: Promise<T>): Promise<T> {
+	try {
+		const r = await p;
+		return r;
+	} catch (error) {
+		error.message = `[${name}] ${error.message}`;
+		throw error;
+	}
+}
+
 /// Returns an array of 0..num
 export function range(num: number): number[] {
 	return Array.from(new Array(num)).map((_, i) => i);
