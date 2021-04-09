@@ -16,7 +16,7 @@ interface IOrganizationFactory {
 	 * label in the Registrar
 	 *
 	 * Requirements:
-	 * - the caller must have the `SUPER_ADMIN_ROLE` in the SystemRegistrar
+	 * - the caller must have the `ADMIN_MANAGER_ROLE` in the SystemRegistrar
 	 */
 	function newOrganization(bytes32 label) external;
 }

@@ -28,7 +28,6 @@ contract WalletFactory is IWalletFactory {
 	/// @inheritdoc IWalletFactory
 	function newWallet(bytes32 role) public override onlyUserAdmin {
 		ProxyWallet wallet = new ProxyWallet();
-		_registrar.registerAccount(address(wallet), role);
 		emit ProxyWalletCreated(address(wallet), role);
 	}
 }

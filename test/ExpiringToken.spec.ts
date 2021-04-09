@@ -15,7 +15,6 @@ describe("ExpiringToken", () => {
 	const amountToMint = Math.pow(10, 8);
 	const decimals = 2;
 	const oneDay = 86400;
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
 		[owner, alice] = await ethers.getSigners();
@@ -35,7 +34,6 @@ describe("ExpiringToken", () => {
 		validUntil = block.timestamp + oneDay;
 
 		token = await expiringTokenFactory.deploy(
-			category,
 			"test",
 			"test",
 			decimals,
@@ -72,6 +70,10 @@ describe("ExpiringToken", () => {
 			accountMinted: amountToMint,
 			accountBurned: 0,
 			accountBalances: amountToMint,
+			spendIn: 0,
+			spendOut: 0,
+			adjustIn: 0,
+			adjustOut: 0
 		});
 
 		await expect(token.burn(alice.address, amountToMint))
@@ -85,6 +87,10 @@ describe("ExpiringToken", () => {
 			accountMinted: amountToMint,
 			accountBurned: amountToMint,
 			accountBalances: 0,
+			spendIn: 0,
+			spendOut: 0,
+			adjustIn: 0,
+			adjustOut: 0
 		});
 	});
 

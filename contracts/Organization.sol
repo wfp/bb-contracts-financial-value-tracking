@@ -18,18 +18,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	using SignedSafeMath for int256;
 	using SafeCast for uint256;
 
-	struct Transaction {
-		// Hash of `from | to` that *must* be checked when operating on this transaction
-		bytes16 accounts;
-		// Sum of all the amounts transfered, which is the overall transaction value
-		uint128 value;
-		// Sum of all adjustments after finalization
-		int256 adjustments;
-	}
-
 	mapping(bytes32 => mapping(bytes32 => bool)) private _authorizedTransfers;
-	mapping(bytes32 => Transaction) private _transactions;
-
+	mapping(bytes32 => bytes16) private _transactions;
+	mapping(address => bytes32) private _role;
 	// Mapping from token ID (bytes32) to the token contract address
 	mapping(bytes32 => address) private _tokensAddress;
 	// Mapping from token contract address to token ID (bytes32)
@@ -40,8 +31,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	// The system registrar
 	ISystemRegistrar public immutable registrar;
 
-	// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can add/remove `ORG_ADMIN` accounts
-	bytes32 public constant ORG_SUPER_ADMIN_ROLE = keccak256("ORG_SUPER_ADMIN_ROLE");
+	// Accounts w/ `ORG_ADMIN_MANAGER_ROLE` can add/remove `ORG_ADMIN` accounts
+	bytes32 public constant ORG_ADMIN_MANAGER_ROLE = keccak256("ORG_ADMIN_MANAGER_ROLE");
 	// Only accounts w/ `ORG_ADMIN_ROLE` can execute `onlyAdmin` actions
 	bytes32 public constant ORG_ADMIN_ROLE = keccak256("ORG_ADMIN_ROLE");
 
@@ -91,21 +82,21 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address from,
 		address to
 	) {
-		require(_transactions[txid].accounts != bytes16(0x0), "Organization: unknown transaction");
+		require(knownTransaction(txid), "Organization: unknown transaction");
 		require(
-			_transactions[txid].accounts == _getTransactionAccountHash(from, to),
+			_transactions[txid] == _getTransactionAccountHash(from, to),
 			"Organization: invalid transaction accounts"
 		);
 		_;
 	}
 
 	constructor(address _registrar) {
-		// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can grant/revoke other `ORG_SUPER_ADMIN` accounts
-		_setRoleAdmin(ORG_SUPER_ADMIN_ROLE, ORG_SUPER_ADMIN_ROLE);
-		// Accounts w/ `ORG_SUPER_ADMIN_ROLE` can grant/revoke `ORG_ADMIN` accounts
-		_setRoleAdmin(ORG_ADMIN_ROLE, ORG_SUPER_ADMIN_ROLE);
-		// By default, the contract creator is an `ORG_SUPER_ADMIN`
-		_setupRole(ORG_SUPER_ADMIN_ROLE, msg.sender);
+		// Accounts w/ `ORG_ADMIN_MANAGER_ROLE` can grant/revoke other `ORG_ADMIN_MANAGER` accounts
+		_setRoleAdmin(ORG_ADMIN_MANAGER_ROLE, ORG_ADMIN_MANAGER_ROLE);
+		// Accounts w/ `ORG_ADMIN_MANAGER_ROLE` can grant/revoke `ORG_ADMIN` accounts
+		_setRoleAdmin(ORG_ADMIN_ROLE, ORG_ADMIN_MANAGER_ROLE);
+		// By default, the contract creator is an `ORG_ADMIN_MANAGER`
+		_setupRole(ORG_ADMIN_MANAGER_ROLE, msg.sender);
 
 		registrar = ISystemRegistrar(_registrar);
 	}
@@ -116,8 +107,20 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/// @inheritdoc IOrganization
+	function isAdminManager(address account) public view override returns (bool) {
+		return hasRole(ORG_ADMIN_MANAGER_ROLE, account);
+	}
+
+	/// @inheritdoc IOrganization
 	function role(address account) public view override returns (bytes32) {
-		return registrar.role(account);
+		return _role[account];
+	}
+
+	/// @inheritdoc IOrganization
+	function adjustRole(address account, bytes32 role) public override onlyAdmin {
+		_role[account] = role;
+		emit RoleAdjusted(account, address(this), role);
+		//emit event
 	}
 
 	/***********************************************/
@@ -194,9 +197,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/// @inheritdoc IOrganization
-	function getTransaction(bytes32 txid) public view override returns (uint256 value, int256 adjustments) {
-		Transaction memory tr = _transactions[txid];
-		return (tr.value, tr.adjustments);
+	function knownTransaction(bytes32 txid) public view override returns (bool) {
+		return _transactions[txid] != bytes16(0x0) ? true : false;
 	}
 
 	/// @inheritdoc IOrganization
@@ -206,7 +208,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address[] memory tokens,
 		uint256[] memory amounts
 	) public override whenNotPaused onlyValidTokens(tokens) {
-		require(_transactions[txid].accounts == bytes16(0x0), "Organization: transaction already known");
+		require(!knownTransaction(txid), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
 		uint256 value = 0;
@@ -214,16 +216,15 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account ; enforcing transfer validity
-			require(IBaseToken(token).send(msg.sender, to, amount, true), "Organization: failed to send");
+			require(
+				IBaseToken(token).forceTransfer(msg.sender, to, amount, true, false),
+				"Organization: failed to send"
+			);
 			value = uint256(value).add(amount);
 		}
 
 		// solhint-disable-next-line reentrancy
-		_transactions[txid] = Transaction({
-			accounts: _getTransactionAccountHash(msg.sender, to),
-			value: value.toUint128(),
-			adjustments: 0
-		});
+		_transactions[txid] = _getTransactionAccountHash(msg.sender, to);
 		emit Transfer(msg.sender, to, txid, value);
 	}
 
@@ -242,18 +243,21 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			if (amount >= 0) {
 				require(totalAdjusted >= 0, "Organization: mixed adjustment signs");
 				// We don't want to enforce transfer validity here
-				require(IBaseToken(tokens[i]).adjust(from, to, uint256(amount)), "Organization: failed to adjust");
+				require(
+					IBaseToken(tokens[i]).forceTransfer(from, to, uint256(amount), true, true),
+					"Organization: failed to adjust"
+				);
 			} else {
 				require(totalAdjusted <= 0, "Organization: mixed adjustment signs");
 				// Inverse sender and recipient if amount is negative
 				// We don't want to enforce transfer validity here
-				require(IBaseToken(tokens[i]).adjust(to, from, uint256(-1 * amount)), "Organization: failed to adjust");
+				require(
+					IBaseToken(tokens[i]).forceTransfer(to, from, uint256(-1 * amount), true, true),
+					"Organization: failed to adjust"
+				);
 			}
 			totalAdjusted = totalAdjusted.add(amount);
 		}
-
-		// solhint-disable-next-line reentrancy
-		_transactions[txid].adjustments = _transactions[txid].adjustments.add(totalAdjusted);
 		emit Adjusted(from, to, txid, totalAdjusted);
 	}
 

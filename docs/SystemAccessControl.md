@@ -17,10 +17,10 @@
 
 Returns whether the specified `account` is a UserAdmin
 
-### `isSuperAdmin(address account) → bool` (public)
+### `isAdminManager(address account) → bool` (public)
 
 
 
-Returns whether the specified `account` is a SuperAdmin
+Returns whether the specified `account` is a AdminManager
 
 

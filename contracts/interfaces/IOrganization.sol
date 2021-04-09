@@ -55,9 +55,24 @@ interface IOrganization {
 	event RevokedTransfer(bytes32 indexed fromRole, bytes32 indexed toRole);
 
 	/**
+	 * @dev Emitted when a role is given
+	 */
+	event RoleAdjusted(address indexed account, address indexed organization, bytes32 indexed role);
+
+	/**
 	 * @dev Returns whether the specified `account` is an admin of this Organization
 	 */
 	function isAdmin(address account) external view returns (bool);
+
+	/**
+	 * @dev Returns whether the specified `account` is an admin manager of this Organization
+	 */
+	function isAdminManager(address account) external view returns (bool);
+
+	/**
+	 * @dev Gives a role to an account. Requires an admin
+	 */
+	function adjustRole(address account, bytes32 role) external;
 
 	/**
 	 * @dev Returns the role of the specified `account`. This should be read from the System Reigstrar
@@ -131,9 +146,9 @@ interface IOrganization {
 	function balanceOf(address account, address[] calldata tokens) external view returns (uint256[] memory);
 
 	/**
-	 * @dev Returns the current transaction data, including the overall value and the adjustments
+	 * @dev Returns the if the transaction is known
 	 */
-	function getTransaction(bytes32 txid) external view returns (uint256 value, int256 adjustments);
+	function knownTransaction(bytes32 txid) external view returns (bool);
 
 	/**
 	 * @notice Transfer tokens from the caller to a recipient

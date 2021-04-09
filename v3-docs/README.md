@@ -26,7 +26,7 @@ See [https://docs.openzeppelin.com/contracts/3.x/api/access](https://docs.openze
 
 It provides ways to restrict who can access the functions of a contract or when they can do it. AccessControl provides a general role based access control mechanism. Multiple hierarchical roles can be created and assigned each to multiple accounts.
 
-For example, we can define a `SUPER_ADMIN` role which will have access to most methods within the system. We can also define a `USER_ADMIN` role which only has access to methods that affect the registration of users (register/unregister users, edit their role, names, etc.).
+For example, we can define a `MANAGER_ADMIN` role which will have access to most methods within the system. We can also define a `USER_ADMIN` role which only has access to methods that affect the registration of users (register/unregister users, edit their role, names, etc.).
 
 This base contract will be used in different parts of the project to effortlessly enable restrictions for parts of the system.
 
@@ -84,17 +84,17 @@ For example, let’s look at the `wfp.org` *name*:
 
 This contract will implement the `AccessControl` base-contract, with 2 defined roles:
 
-* `SUPER_ADMIN` : these accounts will have access to any write-methods within the contract
+* `ADMIN_MANAGER` : these accounts will have access to any write-methods within the contract
 
 These methods are:
 
-* Register/Unregister/Edit an organization ; limited to `SUPER_ADMIN`
+* Register/Unregister/Edit an organization ; limited to `ADMIN_MANAGER`
 This should only be used to edit an organization’s contract address
 
-* Register/Unregister/Edit a contract ; limited to `SUPER_ADMIN`
+* Register/Unregister/Edit a contract ; limited to `ADMIN_MANAGER`
 This should only be used to edit a contract’s address (eg. `access-control`, `token-factory`)
 
-At first, when this contract will be deployed, the sender account will initially be set as the only `SUPER_ADMIN`. If needed, other `SUPER_ADMIN` users can be added.
+At first, when this contract will be deployed, the sender account will initially be set as the only `ADMIN_MANAGER`. If needed, other `ADMIN_MANAGER` users can be added.
 
 ## 2. Proxy Wallets
 
@@ -126,7 +126,7 @@ Another token that could be used in the system would be *Perpetual Tokens*. Thos
 
 ![image alt text](image_2.png)
 
-The *Token Factory *contract will initially be created with those 2 options to choose from, and will be registered at `token-factory.contracts` in the *System Registrar*. This could be updated by a `SUPER_ADMIN` in the future, with a new contract with more token options
+The *Token Factory *contract will initially be created with those 2 options to choose from, and will be registered at `token-factory.contracts` in the *System Registrar*. This could be updated by a `ADMIN_MANAGER` in the future, with a new contract with more token options
 
 ## 4. Wallet Factory
 
@@ -183,7 +183,7 @@ With this contract, there are a few important public view methods available:
 
 * `accessControl() returns (address)`
 
-This method returns the address of the current SystemAccessControl control, which manages the roles for the system (super-admin and user-admin).
+This method returns the address of the current SystemAccessControl control, which manages the roles for the system (admin-manager and user-admin).
 
 * `tokenFactory() returns (address)`
 
@@ -207,11 +207,11 @@ There are 2 main *write* methods: registerOrganization and registerContract whic
 
 ### 2. Add a new Organization
 
-The first action on this contract should be to register a new Organization. To do so, an administrator of the Organization should deploy a new `Organization` contract, and communicate to a `SUPER_ADMIN` the new contract address, as well as the *label* with which it should be registered (eg. `wfp`), and one or multiple accounts that will be used by the Organization as user administrators.
+The first action on this contract should be to register a new Organization. To do so, an administrator of the Organization should deploy a new `Organization` contract, and communicate to a `ADMIN_MANAGER` the new contract address, as well as the *label* with which it should be registered (eg. `wfp`), and one or multiple accounts that will be used by the Organization as user administrators.
 
 The only argument of the Organization contract’s constructor is the SystemRegistrar address.
 
-With this information, the `SUPER_ADMIN` will register the new contract under the given label (eg. `wfp.org`), and in subsequent transactions add as many `USER_ADMIN` as requested.
+With this information, the `ADMIN_MANAGER` will register the new contract under the given label (eg. `wfp.org`), and in subsequent transactions add as many `USER_ADMIN` as requested.
 
 ![image alt text](image_3.png)
 

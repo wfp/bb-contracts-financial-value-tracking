@@ -30,11 +30,9 @@ contract BaseToken is IBaseToken, ERC20 {
 
 	GlobalAccounting private _globalAccounting;
 	mapping(bytes32 => RoleAccounting) private _roleAccounting;
-
-	// The token category
-	bytes32 private _category;
-
-	IOrganization private immutable _organization;
+	bool private editing;
+	bytes32 public metadata;
+	IOrganization private _organization;
 
 	/**
 	 * @dev Throws if called by any account that is not an admin in the organization or the organization itself
@@ -48,6 +46,16 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/**
+	 * @dev Throws if called by any account that is not an admin manager in the organization or the organization itself
+	 */
+	modifier onlyAdminManager() {
+		require(
+			organization() == _msgSender() || _organization.isAdminManager(_msgSender()),
+			"ERC20: caller is not authorized"
+		);
+		_;
+	}
+	/**
 	 * @dev Throws if called when organization contract is paused
 	 */
 	modifier whenNotPaused() {
@@ -55,9 +63,15 @@ contract BaseToken is IBaseToken, ERC20 {
 		_;
 	}
 
+	/**
+	 * @dev Throws if called when contract is not in editing state
+	 */
+	modifier whenEditing() {
+		require(isEditing(), "Token: not editing");
+		_;
+	}
+
 	constructor(
-		// eg. hash("FOOD")
-		bytes32 _tCategory,
 		// eg. "WFP Jordan JOD Food"
 		string memory _name,
 		// eg. "WFP_JOR_JOD_FOOD"
@@ -67,7 +81,6 @@ contract BaseToken is IBaseToken, ERC20 {
 		// eg. addressOf(WFP_ORG)
 		address _org
 	) ERC20(_name, _symbol) {
-		_category = _tCategory;
 		_setupDecimals(_decimals);
 		_organization = IOrganization(_org);
 	}
@@ -78,13 +91,57 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function category() public view override returns (bytes32) {
-		return _category;
+	function changeOrganization(address _newOrganization) public override onlyAdminManager {
+		_organization = IOrganization(_newOrganization);
 	}
 
 	/// @inheritdoc IBaseToken
 	function globalAccounting() public view override returns (uint256 minted, uint256 burned) {
 		return (_globalAccounting.minted, _globalAccounting.burned);
+	}
+
+	/// @inheritdoc IBaseToken
+	function isEditing() public view override returns (bool) {
+		return editing;
+	}
+
+	/// @inheritdoc IBaseToken
+	function edit(bool _editing) public override onlyAdminManager {
+		editing = _editing;
+		emit EditStateChange(_editing);
+	}
+
+	/// @inheritdoc IBaseToken
+	function setMetadata(bytes32 _metadata) public override onlyAdmin {
+		metadata = _metadata;
+		emit MetadataChange(_metadata);
+	}
+
+	/// @inheritdoc IBaseToken
+	function setRoleAccounting(
+		bytes32 role,
+		uint256 minted,
+		uint256 burned,
+		uint256 spendIn,
+		uint256 spendOut,
+		uint256 adjustIn,
+		uint256 adjustOut
+	) public override whenEditing onlyAdmin {
+		_roleAccounting[role] = RoleAccounting({
+			minted: minted,
+			burned: burned,
+			spendIn: spendIn,
+			spendOut: spendOut,
+			adjustIn: adjustIn,
+			adjustOut: adjustOut
+		});
+		emit RoleAccountingEdited(role, minted, burned, spendIn, spendOut, adjustIn, adjustOut);
+	}
+
+	/// @inheritdoc IBaseToken
+	function setGlobalAccounting(uint256 _minted, uint256 _burned) public override whenEditing onlyAdmin {
+		_globalAccounting = GlobalAccounting(_minted, _burned);
+		emit GlobalAccountingEdited(_minted, _burned);
 	}
 
 	/// @inheritdoc IBaseToken
@@ -124,27 +181,21 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function send(
+	function forceTransfer(
 		address sender,
 		address recipient,
 		uint256 amount,
-		bool checkValidity
+		bool checkValidity,
+		bool isAdjust
 	) public override whenNotPaused onlyAdmin returns (bool) {
 		if (checkValidity) {
 			_isValidTransfer(sender, recipient, amount);
 		}
-		_updateSpendAccounting(sender, recipient, amount);
-		_transfer(sender, recipient, amount);
-		return true;
-	}
-
-	/// @inheritdoc IBaseToken
-	function adjust(
-		address sender,
-		address recipient,
-		uint256 amount
-	) public override whenNotPaused onlyAdmin returns (bool) {
-		_updateAdjustAccounting(sender, recipient, amount);
+		if (isAdjust) {
+			_updateAdjustAccounting(sender, recipient, amount);
+		} else {
+			_updateSpendAccounting(sender, recipient, amount);
+		}
 		_transfer(sender, recipient, amount);
 		return true;
 	}

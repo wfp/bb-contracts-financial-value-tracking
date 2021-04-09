@@ -14,7 +14,6 @@ describe("TokenFactory", () => {
 	const oneDay = 86400;
 	const decimals = 2;
 	const tokenId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
 		[owner, alice] = await ethers.getSigners();
@@ -37,7 +36,7 @@ describe("TokenFactory", () => {
 
 	it("should deploy perp token", async () => {
 		await expect(
-			await tokenFactory.newPerpetualToken(tokenId, category, "test", "test", decimals, org.address),
+			await tokenFactory.newPerpetualToken(tokenId, "test", "test", decimals, org.address),
 		).to.emit(tokenFactory, "PerpetualTokenCreated");
 
 		const tokenAddress = await org.getTokenById(tokenId);
@@ -54,7 +53,6 @@ describe("TokenFactory", () => {
 		await expect(
 			await tokenFactory.newExpiringToken(
 				tokenId,
-				category,
 				"test",
 				"test",
 				decimals,
@@ -73,7 +71,7 @@ describe("TokenFactory", () => {
 
 	it("should fail to deploy perp token from non admin", async () => {
 		await expect(
-			tokenFactory.connect(alice).newPerpetualToken(tokenId, category, "test", "test", decimals, org.address),
+			tokenFactory.connect(alice).newPerpetualToken(tokenId, "test", "test", decimals, org.address),
 		).revertedWith("TokenFactory: not an organization admin");
 	});
 
@@ -81,7 +79,7 @@ describe("TokenFactory", () => {
 		await expect(
 			tokenFactory
 				.connect(alice)
-				.newExpiringToken(tokenId, category, "test", "test", decimals, org.address, 1, 2),
+				.newExpiringToken(tokenId, "test", "test", decimals, org.address, 1, 2),
 		).revertedWith("TokenFactory: not an organization admin");
 	});
 });

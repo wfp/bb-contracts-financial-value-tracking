@@ -29,8 +29,7 @@ describe("ProxyWallet", () => {
 		org = await organizationFactory.deploy(registrar.address);
 		await org.deployed();
 
-		const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
+		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);
 		await token.deployed();
 
 		wallet = await proxyWalletFactory.deploy();

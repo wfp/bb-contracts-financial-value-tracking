@@ -4,18 +4,18 @@ pragma solidity >=0.7.0 <0.8.0;
 import "@openzeppelin/contracts/access/AccessControl.sol";
 
 contract SystemRoles {
-	bytes32 public constant SUPER_ADMIN_ROLE = keccak256("SUPER_ADMIN_ROLE");
+	bytes32 public constant ADMIN_MANAGER_ROLE = keccak256("ADMIN_MANAGER_ROLE");
 	bytes32 public constant USER_ADMIN = keccak256("USER_ADMIN");
 }
 
 contract SystemAccessControl is AccessControl, SystemRoles {
 	constructor(address initialAdmin) {
-		// SUPER_ADMIN users can add/remove other SUPER_ADMIN users
-		_setRoleAdmin(SUPER_ADMIN_ROLE, SUPER_ADMIN_ROLE);
-		// SUPER_ADMIN users can add/remove USER_ADMIN users
-		_setRoleAdmin(USER_ADMIN, SUPER_ADMIN_ROLE);
-		// Contract creator is by default a SUPER_ADMIN
-		_setupRole(SUPER_ADMIN_ROLE, initialAdmin);
+		// ADMIN_MANAGER users can add/remove other ADMIN_MANAGER users
+		_setRoleAdmin(ADMIN_MANAGER_ROLE, ADMIN_MANAGER_ROLE);
+		// ADMIN_MANAGER users can add/remove USER_ADMIN users
+		_setRoleAdmin(USER_ADMIN, ADMIN_MANAGER_ROLE);
+		// Contract creator is by default a ADMIN_MANAGER
+		_setupRole(ADMIN_MANAGER_ROLE, initialAdmin);
 	}
 
 	/**
@@ -26,9 +26,9 @@ contract SystemAccessControl is AccessControl, SystemRoles {
 	}
 
 	/**
-	 * @dev Returns whether the specified `account` is a SuperAdmin
+	 * @dev Returns whether the specified `account` is a AdminManager
 	 */
-	function isSuperAdmin(address account) public view returns (bool) {
-		return hasRole(SUPER_ADMIN_ROLE, account);
+	function isAdminManager(address account) public view returns (bool) {
+		return hasRole(ADMIN_MANAGER_ROLE, account);
 	}
 }

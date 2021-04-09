@@ -12,7 +12,6 @@ describe("BaseToken - valid actions", () => {
 
 	const amountToMint = Math.pow(10, 8);
 	const decimals = 2;
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -27,7 +26,7 @@ describe("BaseToken - valid actions", () => {
 		org = await organizationFactory.deploy(registrar.address);
 		await org.deployed();
 
-		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
+		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);
 		await token.deployed();
 
 		const adminRole = await org.ORG_ADMIN_ROLE();
@@ -39,12 +38,14 @@ describe("BaseToken - valid actions", () => {
 		expect(await token.organization()).to.equal(org.address);
 	});
 
-	it("should get decimals", async () => {
-		expect(await token.decimals()).to.equal(decimals);
+	it("should set metadata", async () => {
+		const metadata = ethers.utils.formatBytes32String("test")
+		expect(await token.setMetadata(metadata)).to.emit(token, "MetadataChange").withArgs(metadata)
+		expect(await token.metadata()).to.equal(metadata);
 	});
 
-	it("should return catagory", async () => {
-		expect(await token["category()"]()).to.equal(category);
+	it("should get decimals", async () => {
+		expect(await token.decimals()).to.equal(decimals);
 	});
 
 	it("should mint then burn", async () => {
@@ -60,6 +61,10 @@ describe("BaseToken - valid actions", () => {
 			accountMinted: amountToMint,
 			accountBurned: 0,
 			accountBalances: amountToMint,
+			spendIn: 0,
+			spendOut: 0,
+			adjustIn: 0,
+			adjustOut: 0,
 		});
 
 		expect(balanceOfAliceBefore).to.equal(0, "alice should have no tokens to start");
@@ -76,6 +81,10 @@ describe("BaseToken - valid actions", () => {
 			accountMinted: amountToMint,
 			accountBurned: amountToMint,
 			accountBalances: 0,
+			spendIn: 0,
+			spendOut: 0,
+			adjustIn: 0,
+			adjustOut: 0,
 		});
 	});
 
@@ -84,11 +93,11 @@ describe("BaseToken - valid actions", () => {
 
 		await token.mint(alice.address, amountToMint);
 
-		await expect(token.send(alice.address, bob.address, halfAmountToMint, true))
+		await expect(token.forceTransfer(alice.address, bob.address, halfAmountToMint, true, false))
 			.to.emit(token, "Transfer")
 			.withArgs(alice.address, bob.address, halfAmountToMint);
 
-		await expect(token.send(alice.address, owner.address, amountToMint, true)).revertedWith(
+		await expect(token.forceTransfer(alice.address, owner.address, amountToMint, true, false)).revertedWith(
 			"ERC20: transfer amount exceeds balance",
 		);
 
@@ -100,16 +109,53 @@ describe("BaseToken - valid actions", () => {
 
 		await checkAllBalances(token, alice.address, amountToMint);
 		await checkAllBalances(token, bob.address, 0);
+
+		await checkTotalAccounting(token, org, owner.address, {
+			totalMinted: amountToMint,
+			totalBurned: 0,
+			accountMinted: amountToMint,
+			accountBurned: 0,
+			accountBalances: amountToMint,
+			spendIn: amountToMint,
+			spendOut: amountToMint,
+			adjustIn: 0,
+			adjustOut: 0,
+		});
+	});
+	it("should change accounting while in editing", async () => {
+		await token.edit(true);
+		const role = await org.role(owner.address);
+		expect(await token.setRoleAccounting(role, 1, 1, 1, 1, 1, 1))
+			.to.emit(token, "RoleAccountingEdited")
+			.withArgs(role, 1, 1, 1, 1, 1, 1);
+		expect(await token.setGlobalAccounting(1, 1))
+			.to.emit(token, "GlobalAccountingEdited")
+			.withArgs(1, 1);
+		await checkTotalAccounting(token, org, owner.address, {
+			totalMinted: 1,
+			totalBurned: 1,
+			accountMinted: 1,
+			accountBurned: 1,
+			accountBalances: 1,
+			spendIn: 1,
+			spendOut: 1,
+			adjustIn: 1,
+			adjustOut: 1,
+		});
+	});
+	it("should change organization", async () => {
+		await token.changeOrganization(alice.address);
+		const org = await token.organization();
+		expect(org).to.equal(alice.address);
 	});
 });
 
 describe("BaseToken - invalid actions", () => {
 	let token: BaseToken, alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress, org: Organization;
 
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const decimals = 2;
 	const amountToMint = Math.pow(10, 8);
-
+	const role = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
 
@@ -123,7 +169,7 @@ describe("BaseToken - invalid actions", () => {
 		org = await organizationFactory.deploy(registrar.address);
 		await org.deployed();
 
-		token = await baseTokenFactory.deploy(category, "test", "test", decimals, org.address);
+		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);
 		await token.deployed();
 
 		const adminRole = await org.ORG_ADMIN_ROLE();
@@ -135,7 +181,7 @@ describe("BaseToken - invalid actions", () => {
 		await org.grantRole(adminRole, owner.address);
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 
-		await expect(token.send(alice.address, bob.address, 1, true)).revertedWith(
+		await expect(token.forceTransfer(alice.address, bob.address, 1, true, false)).revertedWith(
 			"ERC20: transfer amount exceeds balance",
 		);
 		await expect(token.connect(alice).mint(alice.address, 1)).revertedWith("ERC20: caller is not authorized");
@@ -143,10 +189,9 @@ describe("BaseToken - invalid actions", () => {
 	});
 
 	it("should fail transfer and transfer from", async () => {
-		await expect(token.transfer(alice.address, 1)).revertedWith("ERC20: transfer is not authorized");
-		await expect(token.transferFrom(alice.address, bob.address, 1)).revertedWith(
-			"ERC20: transfer is not authorized",
-		);
+		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
+		await expect(token.transfer(alice.address, 1)).to.be.reverted;
+		await expect(token.transferFrom(alice.address, bob.address, 1)).to.be.reverted;
 	});
 
 	it("should fail all paused calls", async () => {
@@ -155,10 +200,39 @@ describe("BaseToken - invalid actions", () => {
 		await expect(token.transferFrom(alice.address, alice.address, amountToMint)).revertedWith(
 			"transaction: revert Pausable: paused",
 		);
-		await expect(token.send(alice.address, bob.address, amountToMint, true)).revertedWith(
+		await expect(token.forceTransfer(alice.address, bob.address, amountToMint, true, false)).revertedWith(
 			"transaction: revert Pausable: paused",
 		);
 		await expect(token.mint(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
 		await expect(token.burn(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+	});
+	it("should fail all setting accounting when not editing and also from not admin", async () => {
+		await expect(token.setRoleAccounting(role, 0, 0, 0, 0, 0, 0)).revertedWith("Token: not editing");
+		await expect(token.setGlobalAccounting(0, 0)).revertedWith("Token: not editing");
+
+		await token.edit(true);
+
+		await expect(token.connect(alice).setRoleAccounting(role, 0, 0, 0, 0, 0, 0)).revertedWith(
+			"ERC20: caller is not authorized",
+		);
+		await expect(token.connect(alice).setGlobalAccounting(0, 0)).revertedWith("ERC20: caller is not authorized");
+	});
+	it("should fail to set the state to editing from non manager admin", async () => {
+		const adminRole = await org.ORG_ADMIN_ROLE();
+		await org.grantRole(adminRole, alice.address);
+		await expect(token.connect(alice).edit(true)).revertedWith("ERC20: caller is not authorized");
+	});
+	it("should fail to set the state to editing from non manager admin", async () => {
+		const adminRole = await org.ORG_ADMIN_ROLE();
+		await org.grantRole(adminRole, alice.address);
+		await expect(token.connect(alice).changeOrganization(alice.address)).revertedWith(
+			"ERC20: caller is not authorized",
+		);
+	});
+	it("should fail to set metadata from non admin", async () => {
+		const metadata = ethers.utils.formatBytes32String("test")
+		await expect(token.connect(alice).setMetadata(metadata)).revertedWith(
+			"ERC20: caller is not authorized",
+		);
 	});
 });

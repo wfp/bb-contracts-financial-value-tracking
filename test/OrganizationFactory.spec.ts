@@ -38,7 +38,7 @@ describe("OrganizationFactory", () => {
 		const access = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
 
 		await access.grantRole(await access.USER_ADMIN(), owner.address);
-		await access.grantRole(await access.SUPER_ADMIN_ROLE(), orgFactory.address);
+		await access.grantRole(await access.ADMIN_MANAGER_ROLE(), orgFactory.address);
 		const tx = await orgFactory.newOrganization(role);
 		const txReceipt = await tx.wait();
 		const searchOrgCreatedEvent = txReceipt.events?.find((e) => e.event === "OrganizationCreated");
@@ -58,7 +58,7 @@ describe("OrganizationFactory", () => {
 
 	it("should fail to deploy a new wallet", async () => {
 		await expect(orgFactory.connect(alice).newOrganization(role)).revertedWith(
-			"OrganizationFactory: not a super admin",
+			"OrganizationFactory: not a manager admin",
 		);
 	});
 

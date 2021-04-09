@@ -24,6 +24,10 @@ interface Accounting {
 	accountMinted: number;
 	accountBurned: number;
 	accountBalances: number;
+	spendIn: number;
+	spendOut: number;
+	adjustIn: number;
+	adjustOut: number;
 }
 
 type ContractName =
@@ -57,9 +61,10 @@ export async function checkTotalAccounting(
 	expect(globalAccounting.burned).to.equal(accounting.totalBurned);
 	expect(roleAccounting.minted).to.equal(accounting.accountMinted);
 	expect(roleAccounting.burned).to.equal(accounting.accountBurned);
-
-	// TODO : Fix role accounting checks
-	// expect(roleAccounting.balances).to.equal(accounting.accountBalances);
+	expect(roleAccounting.spendIn).to.equal(accounting.spendIn);
+	expect(roleAccounting.spendOut).to.equal(accounting.spendOut);
+	expect(roleAccounting.adjustIn).to.equal(accounting.adjustIn);
+	expect(roleAccounting.adjustOut).to.equal(accounting.adjustOut);
 }
 
 export async function increaseTime(time: number) {

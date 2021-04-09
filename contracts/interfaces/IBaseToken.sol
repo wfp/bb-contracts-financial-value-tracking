@@ -5,14 +5,59 @@ import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 interface IBaseToken is IERC20 {
 	/**
+	 * @dev Emitted when editing state changed
+	 */
+	event EditStateChange(bool editState);
+
+	/**
+	 * @dev Emitted when role accounting is edited
+	 */
+	event RoleAccountingEdited(
+		bytes32 indexed role,
+		uint256 minted,
+		uint256 burned,
+		uint256 spendIn,
+		uint256 spendOut,
+		uint256 adjustIn,
+		uint256 adjustOut
+	);
+
+	/**
+	 * @dev Emitted when global accounting is edited
+	 */
+	event GlobalAccountingEdited(uint256 minted, uint256 burned);
+
+	/**
+	 * @dev Emitted when metadata changed
+	 */
+	event MetadataChange(bytes32 metadata);
+
+	/**
 	 * @dev Returns the address of the registered Organization (this should be immutable)
 	 */
 	function organization() external view returns (address);
 
 	/**
-	 * @dev Returns this token's category
+	 * @dev allows the organization to be changed (upgraded) by the admin manager
+	 * this is super dangerous and should only be used under advisment as there are certain
+	 * interfaces that need to be maintained and may brick the contract if not properly done.
 	 */
-	function category() external view returns (bytes32);
+	function changeOrganization(address _newOrganization) external;
+
+	/**
+	 * @dev returns if the contract is in editing state
+	 */
+	function isEditing() external view returns (bool);
+
+	/**
+	 * @dev allows admin manager to set the editing state of the contract
+	 */
+	function edit(bool _editing) external;
+
+	/**
+	 * @dev allows admin to set the metadata
+	 */
+	function setMetadata(bytes32 _metadata) external;
 
 	/**
 	 * @dev Returns the global accounting values for `totalMinted` and `totalBurned`
@@ -38,38 +83,40 @@ interface IBaseToken is IERC20 {
 		);
 
 	/**
-     * @dev Moves `amount` tokens from `sender` to `recipient` without using the
-     * allowance mechanism, but enforcing the caller to be the organization contract.
-	 * This will enforce the transfer validity, and will update the `spend` accounting for the accounts
-     * Returns a boolean value indicating whether the operation succeeded.
-     *
-     * Emits a {IERC20-Transfer} event.
+	 * @dev allows the change of role accounting by a manager when in editing state
+	 */
+	function setRoleAccounting(
+		bytes32 role,
+		uint256 minted,
+		uint256 burned,
+		uint256 spendIn,
+		uint256 spendOut,
+		uint256 adjustIn,
+		uint256 adjustOut
+	) external;
 
-     * Requirements:
-	 * - the caller must be the `organization()` account
-     */
-	function send(
-		address sender,
-		address recipient,
-		uint256 amount,
-		bool checkValidity
-	) external returns (bool);
+	/**
+	 * @dev allows the change of global accounting by a manager when in editing state
+	 */
+	function setGlobalAccounting(uint256 _minted, uint256 _burned) external;
 
 	/**
      * @dev Moves `amount` tokens from `sender` to `recipient` without using the
      * allowance mechanism, but enforcing the caller to be the organization contract.
-	 * This will **not** enforce the transfer validity, and will update the `adjust` accounting for the accounts
+	 * This will enforce the transfer validity, and will update the `spend` accounting for the accounts
      * Returns a boolean value indicating whether the operation succeeded.
-     *
+     * If is adjust is true, will treat accounting like an adjustment
      * Emits a {IERC20-Transfer} event.
 
      * Requirements:
 	 * - the caller must be the `organization()` account
      */
-	function adjust(
+	function forceTransfer(
 		address sender,
 		address recipient,
-		uint256 amount
+		uint256 amount,
+		bool checkValidity,
+		bool isAdjust
 	) external returns (bool);
 
 	/**

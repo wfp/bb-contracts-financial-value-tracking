@@ -19,12 +19,12 @@ contract OrganizationFactory is IOrganizationFactory {
 	/**
 	 * @dev Ensures that the caller is a user admin of the System Registrar
 	 */
-	modifier onlySuperAdmin() {
-		require(_registrar.accessControl().isSuperAdmin(msg.sender), "OrganizationFactory: not a super admin");
+	modifier onlyAdminManager() {
+		require(_registrar.accessControl().isAdminManager(msg.sender), "OrganizationFactory: not a manager admin");
 		_;
 	}
 
-	function newOrganization(bytes32 label) public override onlySuperAdmin {
+	function newOrganization(bytes32 label) public override onlyAdminManager {
 		Organization org = new Organization(registrar());
 		_registrar.registerOrganization(label, address(org));
 		emit OrganizationCreated(address(org), label);

@@ -5,6 +5,7 @@ import "@ensdomains/ens/contracts/ENSRegistry.sol";
 import "@ensdomains/ens/contracts/ENS.sol";
 import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
+import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 
 import "./RestrictedResolver.sol";
 import "./RoleResolver.sol";
@@ -21,18 +22,17 @@ import "../interfaces/IWalletFactory.sol";
  */
 contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	using Strings for address;
+	using EnumerableSet for EnumerableSet.AddressSet;
 
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
-	// namehash("accounts")
-	bytes32 public constant ACCOUNTS_NODE = 0x54fc5d92432e436d536d6cca7ffb80f19a849af5ebbf741048cecb17cd11c3e3;
+
 	// namehash("org")
 	bytes32 public constant ORGANIZATION_NODE = 0xa191b3258591469a2def6d7c4d6134b24408f9642d8b1da3530d1d668083070e;
 
 	// keccak256("contracts")
 	bytes32 public constant CONTRACTS_LABEL = 0x2c3fc6f0fbafda851ab189a57d8b6d637fc05d74783bfd979a60cc05d3b6729b;
-	// keccak256("accounts")
-	bytes32 public constant ACCOUNTS_LABEL = 0xb49548895969266b36b5540e07e2b69e5614838308c612e83939ae632bef5424;
+
 	// keccak256("org")
 	bytes32 public constant ORGANIZATION_LABEL = 0x5768f996d53a8ccd5c92503083fe22a3e05791d56896c81d7c0713c3c42e5dee;
 
@@ -59,23 +59,23 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		0x86bb7dd5210f2c294f7f63218eaeb0d89ece7e0e339d7d601ad2b2a06f6639cb;
 
 	ENS public override ens;
-
+	EnumerableSet.AddressSet organizations;
 	/**
-	 * @dev Checks that the caller has the `SUPER_ADMIN_ROLE` role
+	 * @dev Checks that the caller has the `ADMIN_MANAGER_ROLE` role
 	 */
-	modifier onlySuperAdmin() {
-		require(this.accessControl().hasRole(SUPER_ADMIN_ROLE, msg.sender), "SystemRegistry: not authorised");
+	modifier onlyAdminManager() {
+		require(this.accessControl().hasRole(ADMIN_MANAGER_ROLE, msg.sender), "SystemRegistry: not authorised");
 		_;
 	}
 
 	/**
-	 * @dev Checks that the caller can register a new user (ie. Super or User admins, as well as the WalletFactory contract)
+	 * @dev Checks that the caller can register a new user (ie. Manager or User admins, as well as the WalletFactory contract)
 	 */
 	modifier onlyUserAdmin() {
 		SystemAccessControl accessContol = this.accessControl();
 		require(
 			address(walletFactory()) == msg.sender ||
-				accessContol.hasRole(SUPER_ADMIN_ROLE, msg.sender) ||
+				accessContol.hasRole(ADMIN_MANAGER_ROLE, msg.sender) ||
 				accessContol.hasRole(USER_ADMIN, msg.sender),
 			"SystemRegistry: not authorised"
 		);
@@ -91,12 +91,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		ens = new ENSRegistry();
 
 		// Create a new RestrictedResolver for the `contracts` domain
-		RestrictedResolver contractsResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
+		RestrictedResolver contractsResolver = new RestrictedResolver(this, ADMIN_MANAGER_ROLE);
 		RestrictedResolver accountsResolver = new RestrictedResolver(this, USER_ADMIN);
-		RestrictedResolver organizationResolver = new RestrictedResolver(this, SUPER_ADMIN_ROLE);
+		RestrictedResolver organizationResolver = new RestrictedResolver(this, ADMIN_MANAGER_ROLE);
 
 		ens.setSubnodeRecord(0x0, CONTRACTS_LABEL, address(this), address(contractsResolver), 0);
-		ens.setSubnodeRecord(0x0, ACCOUNTS_LABEL, address(this), address(accountsResolver), 0);
 		ens.setSubnodeRecord(0x0, ORGANIZATION_LABEL, address(this), address(organizationResolver), 0);
 
 		// Register the AccessControl contract, as well as the TokenFactory and the Wallet Factory
@@ -145,29 +144,28 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	/// @inheritdoc ISystemRegistrar
-	function role(address account) public view override returns (bytes32) {
-		return _role(_node(account));
-	}
-
-	/// @inheritdoc ISystemRegistrar
 	function resolver(bytes32 node) external view override returns (address) {
 		return ens.resolver(node);
 	}
 
 	/// @inheritdoc ISystemRegistrar
-	function registerAccount(address account, bytes32 accRole) public override onlyUserAdmin {
-		bytes32 label = _label(account);
-		_registerAddress(label, account, ACCOUNTS_NODE);
-		_registerRole(label, accRole, ACCOUNTS_NODE);
-	}
-
-	/// @inheritdoc ISystemRegistrar
-	function registerOrganization(bytes32 label, address organization) public override onlySuperAdmin {
+	function registerOrganization(bytes32 label, address organization) public override onlyAdminManager {
 		_registerAddress(label, organization, ORGANIZATION_NODE);
+		EnumerableSet.add(organizations, organization);
 	}
 
 	/// @inheritdoc ISystemRegistrar
-	function registerContract(bytes32 label, address contractAddress) public override onlySuperAdmin {
+	function getOrganizationAt(uint256 index) public view override returns (address) {
+		return EnumerableSet.at(organizations, index);
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function getOrganizationLength() public view override returns (uint256) {
+		return EnumerableSet.length(organizations);
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function registerContract(bytes32 label, address contractAddress) public override onlyAdminManager {
 		_registerAddress(label, contractAddress, CONTRACTS_NODE);
 	}
 
@@ -191,17 +189,12 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	 * @param operator The hash of the label specifying the subnode.
 	 * @param approved Bool if to give or revoke approval
 	 */
-	function setApprovalForAll(address operator, bool approved) public override onlySuperAdmin {
+	function setApprovalForAll(address operator, bool approved) public override onlyAdminManager {
 		ens.setApprovalForAll(operator, approved);
 	}
 
 	function _label(address account) internal pure returns (bytes32) {
 		return account.sha3HexAddress();
-	}
-
-	function _node(address account) internal pure returns (bytes32) {
-		bytes32 label = _label(account);
-		return keccak256(abi.encodePacked(ACCOUNTS_NODE, label));
 	}
 
 	function _role(bytes32 node) internal view returns (bytes32) {

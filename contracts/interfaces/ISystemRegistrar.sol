@@ -41,13 +41,6 @@ interface ISystemRegistrar {
 	function addr(bytes32 node) external view returns (address);
 
 	/**
-	 * @notice Returns the role associated with the specified account
-	 * @param account The specified account.
-	 * @return The associated role.
-	 */
-	function role(address account) external view returns (bytes32);
-
-	/**
 	 * @notice Returns the instance of the current ENS contract
 	 */
 	function ens() external view returns (ENS);
@@ -71,15 +64,9 @@ interface ISystemRegistrar {
 	function registerContract(bytes32 label, address contractAddress) external;
 
 	/**
-	 * @dev Register an account with the specified address, with the specified role.
-	 * @param account The address of the account to register.
-	 * @param newRole The role of the account to register.
-	 */
-	function registerAccount(address account, bytes32 newRole) external;
-
-	/**
 	 * @dev Register an organization at the specified address with the specified label
 	 * The contract address will be available at `label.org`
+	 * Adds address to organization list
 	 * @param label The hash of the label specifying the subnode.
 	 * @param orgAddress The address of the organization to register.
 	 */
@@ -90,4 +77,14 @@ interface ISystemRegistrar {
 	// Will be resolved at non hashed label.node
 	// Only proper admin for resolver can call this method
 	function registerRecord(bytes32 label, bytes32 node) external;
+
+	/**
+	 * @dev gets an organization address from an index in an array
+	 */
+	function getOrganizationAt(uint256 index) external view returns (address);
+
+	/**
+	 * @dev returns the lengt of the organization array
+	 */
+	function getOrganizationLength() external view returns (uint256);
 }

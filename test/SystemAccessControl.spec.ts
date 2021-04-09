@@ -21,11 +21,11 @@ describe("SystemAccessControl", () => {
 	});
 
 	it("should setup access properly", async () => {
-		const superAdminRole = await accessControl.SUPER_ADMIN_ROLE();
+		const AdminManagerRole = await accessControl.ADMIN_MANAGER_ROLE();
 		const userAdminRole = await accessControl.USER_ADMIN();
 
-		expect(await accessControl.hasRole(superAdminRole, owner.address)).to.be.true;
-		expect(await accessControl.getRoleAdmin(superAdminRole)).to.equal(superAdminRole);
-		expect(await accessControl.getRoleAdmin(userAdminRole)).to.equal(superAdminRole);
+		expect(await accessControl.hasRole(AdminManagerRole, owner.address)).to.be.true;
+		expect(await accessControl.getRoleAdmin(AdminManagerRole)).to.equal(AdminManagerRole);
+		expect(await accessControl.getRoleAdmin(userAdminRole)).to.equal(AdminManagerRole);
 	});
 });

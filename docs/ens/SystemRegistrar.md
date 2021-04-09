@@ -4,17 +4,17 @@ The System ENS registry contract.
 
 
 
-### `onlySuperAdmin()`
+### `onlyAdminManager()`
 
 
 
-Checks that the caller has the `SUPER_ADMIN_ROLE` role
+Checks that the caller has the `ADMIN_MANAGER_ROLE` role
 
 ### `onlyUserAdmin()`
 
 
 
-Checks that the caller can register a new user (ie. Super or User admins, as well as the WalletFactory contract)
+Checks that the caller can register a new user (ie. Manager or User admins, as well as the WalletFactory contract)
 
 
 ### `accessControl() → contract SystemAccessControl` (public)

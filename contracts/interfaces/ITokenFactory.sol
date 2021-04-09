@@ -18,7 +18,6 @@ interface ITokenFactory {
 		address indexed organization,
 		address indexed token,
 		string symbol,
-		bytes32 category,
 		uint256 validFrom,
 		uint256 validUntil
 	);
@@ -26,7 +25,7 @@ interface ITokenFactory {
 	/**
 	 * @dev Emitted when a new PerpetualToken is created
 	 */
-	event PerpetualTokenCreated(address indexed organization, address indexed token, string symbol, bytes32 category);
+	event PerpetualTokenCreated(address indexed organization, address indexed token, string symbol);
 
 	/**
 	 * @dev Creates a new token contract, with a start and end date. Outside of this date range, no transfers will be allowed.
@@ -38,7 +37,6 @@ interface ITokenFactory {
 	 */
 	function newExpiringToken(
 		bytes32 tokenId,
-		bytes32 category,
 		string calldata name,
 		string calldata symbol,
 		uint8 decimals,
@@ -56,7 +54,6 @@ interface ITokenFactory {
 	 */
 	function newPerpetualToken(
 		bytes32 tokenId,
-		bytes32 category,
 		string calldata name,
 		string calldata symbol,
 		uint8 decimals,

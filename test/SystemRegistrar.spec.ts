@@ -37,27 +37,14 @@ describe("SystemRegistrar - valid actions", () => {
 		expect(await registrar.addr(name)).to.equal(alice.address);
 	});
 
-	it("should properly register an account", async () => {
-		const vendorRole = ethers.utils.id("VENDOR_ROLE");
-		await registrar.registerAccount(alice.address, vendorRole);
-		const name = ethers.utils.namehash(`${alice.address}.accounts`);
-
-		expect(await registrar.addr(name)).to.equal(alice.address);
-		expect(await registrar.role(alice.address)).to.equal(vendorRole);
-
-		const testRole = ethers.utils.id("TEST");
-		await registrar.registerAccount(alice.address, testRole);
-
-		expect(await registrar.addr(name)).to.equal(alice.address);
-		expect(await registrar.role(alice.address)).to.equal(testRole);
-	});
-
 	it("should properly register an organization", async () => {
 		const testLabel = ethers.utils.id("test");
 		await registrar.registerOrganization(testLabel, alice.address);
 		const name = ethers.utils.namehash("test.org");
 
 		expect(await registrar.addr(name)).to.equal(alice.address);
+		expect(await registrar.getOrganizationAt(0)).to.equal(alice.address)
+		expect(await registrar.getOrganizationLength()).to.equal(1)
 	});
 
 	it("should properly return resolver", async () => {
@@ -72,12 +59,12 @@ describe("SystemRegistrar - valid actions", () => {
 
 		await access.grantRole(await access.USER_ADMIN(), owner.address);
 		const testLabel = ethers.utils.id("test");
-		const accountNode = await registrar.ACCOUNTS_NODE();
+		const accountNode = await registrar.CONTRACTS_NODE();
 		await registrar.registerRecord(testLabel, accountNode);
 
 		const accountResolverAddress = await registrar.resolver(accountNode);
 		const resolver = (await getContractFactory("RestrictedResolver", owner)).attach(accountResolverAddress);
-		const name = ethers.utils.namehash("test.accounts");
+		const name = ethers.utils.namehash("test.contracts");
 		await resolver["setAddr(bytes32,address)"](name, alice.address);
 
 		expect(await registrar.addr(name)).to.equal(alice.address);
@@ -115,7 +102,7 @@ describe("SystemRegistrar - invalid actions ", () => {
 		accessControl = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
 	});
 
-	it("should fail to register a contract from a non super admin", async () => {
+	it("should fail to register a contract from a non manager admin", async () => {
 		await expect(registrar.connect(alice).registerContract(testLabel, alice.address)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
@@ -126,16 +113,7 @@ describe("SystemRegistrar - invalid actions ", () => {
 		);
 	});
 
-	it("should fail to register an account from a non super admin", async () => {
-		await expect(registrar.connect(alice).registerAccount(alice.address, testLabel)).revertedWith(
-			"SystemRegistry: not authorised",
-		);
-
-		await accessControl.grantRole(await accessControl.USER_ADMIN(), alice.address);
-		await registrar.connect(alice).registerAccount(alice.address, testLabel);
-	});
-
-	it("should fail to register an organization from a non super admin", async () => {
+	it("should fail to register an organization from a non manager admin", async () => {
 		await expect(registrar.connect(alice).registerOrganization(testLabel, alice.address)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
@@ -158,7 +136,7 @@ describe("SystemRegistrar - invalid actions ", () => {
 	});
 
 	it("should fail to register record and set addr from non admin", async () => {
-		const accountNode = await registrar.ACCOUNTS_NODE();
+		const accountNode = await registrar.CONTRACTS_NODE();
 		await expect(registrar.connect(alice).registerRecord(testLabel, accountNode)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
@@ -169,7 +147,7 @@ describe("SystemRegistrar - invalid actions ", () => {
 		await expect(resolver.connect(alice)["setAddr(bytes32,address)"](name, alice.address)).reverted;
 	});
 
-	it("should fail to set approval from non super admin", async () => {
+	it("should fail to set approval from non manager admin", async () => {
 		await expect(registrar.connect(alice).setApprovalForAll(alice.address, true)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
