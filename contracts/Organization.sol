@@ -120,7 +120,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	function adjustRole(address account, bytes32 role) public override onlyAdmin {
 		_role[account] = role;
 		emit RoleAdjusted(account, address(this), role);
-		//emit event
 	}
 
 	/***********************************************/

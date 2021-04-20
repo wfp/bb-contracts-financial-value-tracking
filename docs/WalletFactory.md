@@ -28,8 +28,7 @@ Returns the address of the SystemRegistrar
 
 
 
-Creates a new Proxy Wallet contract, registering this new account with the given
-role in the Registrar
+Creates a new Proxy Wallet contract
 
 Requirements:
 - the caller must have the `USER_ADMIN_ROLE` in the SystemRegistrar

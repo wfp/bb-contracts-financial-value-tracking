@@ -33,13 +33,13 @@ Requirements:
 - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 
 
-### `ExpiringTokenCreated(address organization, address token, string symbol, bytes32 category, uint256 validFrom, uint256 validUntil)`
+### `ExpiringTokenCreated(address organization, address token, string symbol, uint256 validFrom, uint256 validUntil)`
 
 
 
 Emitted when a new ExpiringToken is created
 
-### `PerpetualTokenCreated(address organization, address token, string symbol, bytes32 category)`
+### `PerpetualTokenCreated(address organization, address token, string symbol)`
 
 
 

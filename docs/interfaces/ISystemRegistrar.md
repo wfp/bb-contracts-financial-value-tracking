@@ -33,13 +33,6 @@ Returns the address associated with the specified node
 
 
 
-### `role(address account) → bytes32` (external)
-
-Returns the role associated with the specified account
-
-
-
-
 ### `ens() → contract ENS` (external)
 
 Returns the instance of the current ENS contract
@@ -61,19 +54,20 @@ Register a contract at the specified address with the specified label
 The contract address will be available at `label.contracts`
 
 
-### `registerAccount(address account, bytes32 newRole)` (external)
-
-
-
-Register an account with the specified address, with the specified role.
-
-
 ### `registerOrganization(bytes32 label, address orgAddress)` (external)
 
 
 
 Register an organization at the specified address with the specified label
-The contract address will be available at `label.org`
+The contract address will be available at `label.org`. Also adds address to organization list
+
+### `getOrganizaitonAt(uint256 index)` (external)
 
 
+Returns organization address at index
 
+
+### `getOrganizaitonLength()` (external)
+
+
+Returns organization list length

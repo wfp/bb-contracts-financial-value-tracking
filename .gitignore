@@ -16,3 +16,4 @@ coverage.json
 cache
 typechain
 data
+.env

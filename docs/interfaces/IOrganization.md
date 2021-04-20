@@ -14,6 +14,18 @@ It is in same way a partial implementation of the ERC1155
 
 Returns whether the specified `account` is an admin of this Organization
 
+### `isAdminManager(address account) → bool` (external)
+
+
+
+Returns whether the specified `account` is an admin manager of this Organization
+
+### `adjustRole(address account) → bytes32` (external)
+
+
+
+adjust a role of an account, requires an or admin
+
 ### `role(address account) → bytes32` (external)
 
 
@@ -95,12 +107,11 @@ Batched version of {balanceOf}
 Requirements:
 - `accounts` and `ids` must have the same length.
 
-### `getTransaction(bytes32 txid) → bytes32 category, uint256 value, int256 adjustments` (external)
+### `KnownTransaction(bytes32 txid) → bool` (public)
 
 
 
-Returns the current transaction data, including the category, the overall value
-and the adjustments
+Returns if a transaction exists
 
 ### `transfer(bytes32 txid, bytes32 category, address to, address[] tokens, uint256[] amounts)` (external)
 
@@ -262,4 +273,11 @@ Emitted when a new transfer direction is authorized
 
 
 Emitted when a transfer direction is revoked
+
+
+### `RoleAdjusted(bytes32 fromRole, bytes32 toRole)`
+
+
+
+Emitted when a role is adjusted
 

@@ -79,28 +79,15 @@ Requirements:
 - the caller must have allowance for ``sender``'s tokens of at least
 `amount`.
 
-### `send(address sender, address recipient, uint256 amount) → bool` (public)
+### `forceTransfer(address sender, address recipient, uint256 amount, bool checkValidity, bool isAdjust) → bool` (external)
 
 
 
 Moves `amount` tokens from `sender` to `recipient` without using the
 allowance mechanism, but enforcing the caller to be the organization contract.
-This will enforce the transfer validity, and will update the `spend` accounting for the accounts
-Returns a boolean value indicating whether the operation succeeded.
+This will enforce the transfer validity if check validity is true.
 
-Emits a {IERC20-Transfer} event.
-
-Requirements:
-- the caller must be the `organization()` account
-
-### `adjust(address sender, address recipient, uint256 amount) → bool` (public)
-
-
-
-Moves `amount` tokens from `sender` to `recipient` without using the
-allowance mechanism, but enforcing the caller to be the organization contract.
-This will **not** enforce the transfer validity, and will update the `adjust` accounting for the accounts
-Returns a boolean value indicating whether the operation succeeded.
+If adjust updates adjust accounting, if not updates spend Accounting
 
 Emits a {IERC20-Transfer} event.
 

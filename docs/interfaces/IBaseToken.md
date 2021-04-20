@@ -39,33 +39,21 @@ Note that this should always be true:
 
 Returns the accounting data for a specific role.
 
-### `send(address sender, address recipient, uint256 amount) → bool` (external)
+### `forceTransfer(address sender, address recipient, uint256 amount, bool checkValidity, bool isAdjust) → bool` (external)
 
 
 
 Moves `amount` tokens from `sender` to `recipient` without using the
 allowance mechanism, but enforcing the caller to be the organization contract.
-This will enforce the transfer validity, and will update the `spend` accounting for the accounts
-Returns a boolean value indicating whether the operation succeeded.
+This will enforce the transfer validity if check validity is true.
+
+If adjust updates adjust accounting, if not updates spend Accounting
 
 Emits a {IERC20-Transfer} event.
 
 Requirements:
 - the caller must be the `organization()` account
 
-### `adjust(address sender, address recipient, uint256 amount) → bool` (external)
-
-
-
-Moves `amount` tokens from `sender` to `recipient` without using the
-allowance mechanism, but enforcing the caller to be the organization contract.
-This will **not** enforce the transfer validity, and will update the `adjust` accounting for the accounts
-Returns a boolean value indicating whether the operation succeeded.
-
-Emits a {IERC20-Transfer} event.
-
-Requirements:
-- the caller must be the `organization()` account
 
 ### `mint(address account, uint256 amount) → bool` (external)
 
@@ -114,6 +102,30 @@ Emits {RemovedCategory} event.
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
 
+### `changeOrganization(address _newOrganization)` (external)
+
+allows the organization to be upgraded but this is super dangerous. Interfaces need to be maintained.
+
+### `edit(bool _editing)` (external)
+
+sets the status in or out of editing state
+
+### `setMetadata(bytes32 _metadata)` (external)
+
+sets the metadata
+
+### `setRoleAccounting(bytes32 indexed role, uint256 minted, uint256 burned, uint256 spendIn,uint256 spendOut, uint256 adjustIn, uint256 adjustOut);`
+
+
+Sets the role accounting when in edit stage and from org admin
+
+
+### `setGlobalAccounting(uint256 minted, uint256 burned);`
+
+
+
+set global accounting when in edit state and from org admin
+
 
 ### `Minted(address to, uint256 amount)`
 
@@ -138,4 +150,23 @@ Emitted when a new category is added
 
 
 Emitted when a category is removed
+
+
+### `RoleAccountingEdited(bytes32 indexed role, uint256 minted, uint256 burned, uint256 spendIn,uint256 spendOut, uint256 adjustIn, uint256 adjustOut);`
+
+
+Emitted when role accounting is changed
+
+
+### `GlobalAccountingEdited(uint256 minted, uint256 burned);`
+
+
+
+Emitted when global accounting is changed
+
+### `MetadataChange(bytes32 metadata);`
+
+
+
+Emitted when metadata is changed
 

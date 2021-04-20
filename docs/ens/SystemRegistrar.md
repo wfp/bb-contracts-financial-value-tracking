@@ -43,27 +43,10 @@ Returns the current WalletFactory contract. Throws if it's not set.
 Returns the address associated with the specified node
 
 
-
-
-### `role(address account) → bytes32` (public)
-
-Returns the role associated with the specified account
-
-
-
-
 ### `resolver(bytes32 node) → address` (external)
 
 Returns the address of the given node's resolver
 
-
-
-
-### `registerAccount(address account, bytes32 accRole)` (public)
-
-
-
-Register an account with the specified address, with the specified role.
 
 
 ### `registerOrganization(bytes32 label, address organization)` (public)
@@ -82,14 +65,19 @@ Register a contract at the specified address with the specified label
 The contract address will be available at `label.contracts`
 
 
+### `getOrganizaitonAt(uint256 index)` (external)
+
+
+Returns organization address at index
+
+
+### `getOrganizaitonLength()` (external)
+
+
+Returns organization list length
+
+
 ### `_label(address account) → bytes32` (internal)
-
-
-
-
-
-### `_node(address account) → bytes32` (internal)
-
 
 
 
