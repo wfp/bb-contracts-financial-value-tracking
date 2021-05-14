@@ -53,7 +53,7 @@ export async function checkTotalAccounting(
 	address: string,
 	accounting: Accounting,
 ) {
-	const accountRole = await org.role(address);
+	const accountRole = await org.userRole(address);
 	const globalAccounting = await token.globalAccounting();
 	const roleAccounting = await token.roleAccounting(accountRole);
 

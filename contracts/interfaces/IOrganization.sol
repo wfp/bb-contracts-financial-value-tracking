@@ -72,12 +72,12 @@ interface IOrganization {
 	/**
 	 * @dev Gives a role to an account. Requires an admin
 	 */
-	function adjustRole(address account, bytes32 role) external;
+	function adjustUserRole(address account, bytes32 role) external;
 
 	/**
-	 * @dev Returns the role of the specified `account`. This should be read from the System Reigstrar
+	 * @dev Returns the user role of the specified `account`. This should be read from the System Reigstrar
 	 */
-	function role(address account) external view returns (bytes32);
+	function userRole(address account) external view returns (bytes32);
 
 	/**
 	 * @dev Returns whether `fromRole` is authorized to make transfers `toRole`

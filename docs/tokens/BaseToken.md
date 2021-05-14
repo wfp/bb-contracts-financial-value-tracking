@@ -141,11 +141,11 @@ Emits {RemovedCategory} event.
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
 
-### `_role(address _account) → bytes32` (internal)
+### `_userRole(address _account) → bytes32` (internal)
 
 
 
-Returns the `role` registered with the given account. Returns `0x0` for the
+Returns the `userRole` registered with the given account. Returns `0x0` for the
 null account.
 
 ### `_updateSpendAccounting(address from, address to, uint256 amount)` (internal)

@@ -12,7 +12,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
 	using SignedSafeMath for int256;
 
-	// Holds accounting data for each account's role, specified by the `bytes32` key
+	// Holds accounting data for each account's userRole, specified by the `bytes32` key
 	struct RoleAccounting {
 		uint256 minted;
 		uint256 burned;
@@ -119,7 +119,7 @@ contract BaseToken is IBaseToken, ERC20 {
 
 	/// @inheritdoc IBaseToken
 	function setRoleAccounting(
-		bytes32 role,
+		bytes32 userRole,
 		uint256 minted,
 		uint256 burned,
 		uint256 spendIn,
@@ -127,7 +127,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		uint256 adjustIn,
 		uint256 adjustOut
 	) public override whenEditing onlyAdmin {
-		_roleAccounting[role] = RoleAccounting({
+		_roleAccounting[userRole] = RoleAccounting({
 			minted: minted,
 			burned: burned,
 			spendIn: spendIn,
@@ -135,7 +135,7 @@ contract BaseToken is IBaseToken, ERC20 {
 			adjustIn: adjustIn,
 			adjustOut: adjustOut
 		});
-		emit RoleAccountingEdited(role, minted, burned, spendIn, spendOut, adjustIn, adjustOut);
+		emit RoleAccountingEdited(userRole, minted, burned, spendIn, spendOut, adjustIn, adjustOut);
 	}
 
 	/// @inheritdoc IBaseToken
@@ -145,7 +145,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function roleAccounting(bytes32 role)
+	function roleAccounting(bytes32 userRole)
 		public
 		view
 		override
@@ -158,7 +158,7 @@ contract BaseToken is IBaseToken, ERC20 {
 			uint256 adjustOut
 		)
 	{
-		RoleAccounting memory acc = _roleAccounting[role];
+		RoleAccounting memory acc = _roleAccounting[userRole];
 		return (acc.minted, acc.burned, acc.spendIn, acc.spendOut, acc.adjustIn, acc.adjustOut);
 	}
 
@@ -213,14 +213,14 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/**
-	 * @dev Returns the `role` registered with the given account. Returns `0x0` for the
+	 * @dev Returns the `userRole` registered with the given account. Returns `0x0` for the
 	 * null account.
 	 */
-	function _role(address _account) internal view returns (bytes32) {
+	function _userRole(address _account) internal view returns (bytes32) {
 		if (_account == address(0x0)) {
 			return bytes32(0x0);
 		}
-		return _organization.role(_account);
+		return _organization.userRole(_account);
 	}
 
 	/**
@@ -231,8 +231,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		address to,
 		uint256 amount
 	) internal {
-		bytes32 fromRole = _role(from);
-		bytes32 toRole = _role(to);
+		bytes32 fromRole = _userRole(from);
+		bytes32 toRole = _userRole(to);
 
 		_roleAccounting[fromRole].spendOut = _roleAccounting[fromRole].spendOut.add(amount);
 		_roleAccounting[toRole].spendIn = _roleAccounting[toRole].spendIn.add(amount);
@@ -246,8 +246,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		address to,
 		uint256 amount
 	) internal {
-		bytes32 fromRole = _role(from);
-		bytes32 toRole = _role(to);
+		bytes32 fromRole = _userRole(from);
+		bytes32 toRole = _userRole(to);
 
 		_roleAccounting[fromRole].adjustOut = _roleAccounting[fromRole].adjustOut.add(amount);
 		_roleAccounting[toRole].adjustIn = _roleAccounting[toRole].adjustIn.add(amount);
@@ -259,7 +259,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	function _mint(address account, uint256 amount) internal override {
 		super._mint(account, amount);
 
-		bytes32 accRole = _role(account);
+		bytes32 accRole = _userRole(account);
 		_globalAccounting.minted = _globalAccounting.minted.add(amount);
 		_roleAccounting[accRole].minted = _roleAccounting[accRole].minted.add(amount);
 	}
@@ -270,7 +270,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	function _burn(address account, uint256 amount) internal override {
 		super._burn(account, amount);
 
-		bytes32 accRole = _role(account);
+		bytes32 accRole = _userRole(account);
 		_globalAccounting.burned = _globalAccounting.burned.add(amount);
 		_roleAccounting[accRole].burned = _roleAccounting[accRole].burned.add(amount);
 	}
@@ -287,8 +287,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		amount;
 		// Ensure that the transfer is authorized for standard transfers (ie. not mint or burn)
 		if (from != address(0x0) && to != address(0x0)) {
-			bytes32 fromRole = _role(from);
-			bytes32 toRole = _role(to);
+			bytes32 fromRole = _userRole(from);
+			bytes32 toRole = _userRole(to);
 
 			require(_organization.isTransferAuthorized(fromRole, toRole), "ERC20: transfer is not authorized");
 		}

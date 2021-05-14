@@ -20,6 +20,10 @@ const config: HardhatUserConfig = {
 			blockGasLimit: 30_000_000,
 			gas: 20_000_000,
 			allowUnlimitedContractSize: true,
+			mining: {
+				auto: false,
+				interval: 5000
+			  },
 		},
 		"wfp-production": {
 			url: "http://127.0.0.1:8545",

@@ -24,7 +24,7 @@ describe("WalletFactory", () => {
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
 
-		org = await organizationFactory.deploy(registrar.address);
+		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		const walletFactoryAddress = await registrar.walletFactory();

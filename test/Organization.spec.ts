@@ -27,7 +27,7 @@ describe("Organization - valid actions", () => {
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
 
-		org = await organizationFactory.deploy(registrar.address);
+		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);
@@ -54,15 +54,15 @@ describe("Organization - valid actions", () => {
 
 		await expect(org.authorizeTransfer(role, role)).to.emit(org, "AuthorizedTransfer").withArgs(role, role);
 		expect(await org.isTransferAuthorized(role, role)).to.be.true;
-		await expect(org.adjustRole(alice.address, role)).to.emit(org, "RoleAdjusted").withArgs(alice.address, org.address, role);
+		await expect(org.adjustUserRole(alice.address, role)).to.emit(org, "RoleAdjusted").withArgs(alice.address, org.address, role);
 
 		await org.connect(alice).transfer(category, alice.address, [token.address], [amountToMint])
 		await org.mint(token.address, [alice.address], [amountToMint])
-		await org.adjustRole(alice.address, role2)
+		await org.adjustUserRole(alice.address, role2)
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
 		await expect(org.transfer(role2, alice.address, [token.address], [amountToMint])).to.be.reverted;
 
-		await org.adjustRole(alice.address, role)
+		await org.adjustUserRole(alice.address, role)
 		await expect(org.revokeTransfer(role, role)).to.emit(org, "RevokedTransfer").withArgs(role, role);
 		expect(await org.isTransferAuthorized(role, role)).to.be.false;
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
@@ -210,7 +210,7 @@ describe("Organization - invalid actions", () => {
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
 
-		org = await organizationFactory.deploy(registrar.address);
+		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		token = await baseTokenFactory.deploy(
@@ -350,7 +350,7 @@ describe("Organization - invalid actions", () => {
 	it("should fail to give role from non admin", async () => {
 		const role = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 				// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
-		await expect(org.connect(alice).adjustRole(alice.address, role)).to.be.reverted;
+		await expect(org.connect(alice).adjustUserRole(alice.address, role)).to.be.reverted;
 	})
 
 

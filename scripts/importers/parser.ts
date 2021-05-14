@@ -22,25 +22,28 @@ async function parseOrganizationData(dataDirpath: string): Promise<OrganizationD
 
 	console.warn(`> Reading tokens data from ${tokensFilepath}`);
 	const tokens: TokenInfo[] = [];
+	const organization: string[] = [];
 	{
 		const rs = fs.createReadStream(tokensFilepath);
 		const parser = parse({ columns: true });
 		rs.pipe(parser);
-
+		let i = 0
 		for await (const record of parser) {
-			const data = record as { id: string; symbol: string; validFrom: string; validUntil: string };
+			const data = record as { id: string; kind: string, symbol: string; validFrom: string; validUntil: string };
 			const tokenInfo: TokenInfo = {
 				id: data.id,
-				symbol: data.symbol,
+				symbol: data.kind,
 				validity:
-					data.validFrom && data.validUntil
-						? {
+						{
 								validFrom: parseInt(data.validFrom),
 								validUntil: parseInt(data.validUntil),
 						  }
-						: undefined,
+						,
 			};
 			tokens.push(tokenInfo);
+			//TODO verify org naming
+			const orgName = `${data.kind.split('-')[0]}-${data.kind.split('-')[1]}`
+			organization.indexOf(orgName) === -1 ? organization.push(orgName) : null;
 		}
 	}
 	console.log(`  Found ${tokens.length} tokens\n`);
@@ -55,25 +58,25 @@ async function parseOrganizationData(dataDirpath: string): Promise<OrganizationD
 		// Count from 2 (skip headers)
 		let lineCount = 2;
 		for await (const record of parser) {
-			const data = record as { address: string; id: string; tokenId: string; balance: string };
-			if (!data.address) {
+			const data = record as { accountAddress: string; id: string; tokenId: string; balance: string };
+			if (!data.accountAddress) {
 				throw new Error(`The account address is not set ; line ${lineCount}`);
 			}
 			if (!data.tokenId) {
 				throw new Error(`The token ID is not set ; line ${lineCount}`);
 			}
 
-			const accLedger = ledgers.get(data.address);
+			const accLedger = ledgers.get(data.accountAddress);
 			if (accLedger) {
 				if (accLedger.has(data.tokenId)) {
 					throw new Error(
-						`The balance for the token ${data.tokenId} is already set for ${data.address} ; line ${lineCount}`,
+						`The balance for the token ${data.tokenId} is already set for ${data.accountAddress} ; line ${lineCount}`,
 					);
 				}
 
 				accLedger.set(data.tokenId, parseInt(data.balance));
 			} else {
-				ledgers.set(data.address, new Map([[data.tokenId, parseInt(data.balance)]]));
+				ledgers.set(data.accountAddress, new Map([[data.tokenId, parseInt(data.balance)]]));
 			}
 
 			lineCount += 1;
@@ -118,20 +121,15 @@ async function parseOrganizationData(dataDirpath: string): Promise<OrganizationD
 		}
 	}
 	console.log(`  Found ${accounts.length} accounts\n`);
-
 	console.log(`  All done!`);
-
 	return {
 		accounts,
 		tokens,
+		organization
 	};
 }
 
-async function main() {
-	await parseOrganizationData(path.resolve(__dirname, "../../data"));
+export async function getOrgData(): Promise<OrganizationData> {
+	return await parseOrganizationData(path.resolve(__dirname, "../../data"));
 }
 
-main().catch((error) => {
-	console.error(`[ERROR] ${error.message}`);
-	process.exit(1);
-});

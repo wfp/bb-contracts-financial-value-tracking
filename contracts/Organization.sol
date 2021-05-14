@@ -20,7 +20,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 
 	mapping(bytes32 => mapping(bytes32 => bool)) private _authorizedTransfers;
 	mapping(bytes32 => bytes16) private _transactions;
-	mapping(address => bytes32) private _role;
+	mapping(address => bytes32) private _userRole;
 	// Mapping from token ID (bytes32) to the token contract address
 	mapping(bytes32 => address) private _tokensAddress;
 	// Mapping from token contract address to token ID (bytes32)
@@ -90,13 +90,13 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		_;
 	}
 
-	constructor(address _registrar) {
+	constructor(address _registrar, address _sender) {
 		// Accounts w/ `ORG_ADMIN_MANAGER_ROLE` can grant/revoke other `ORG_ADMIN_MANAGER` accounts
 		_setRoleAdmin(ORG_ADMIN_MANAGER_ROLE, ORG_ADMIN_MANAGER_ROLE);
 		// Accounts w/ `ORG_ADMIN_MANAGER_ROLE` can grant/revoke `ORG_ADMIN` accounts
 		_setRoleAdmin(ORG_ADMIN_ROLE, ORG_ADMIN_MANAGER_ROLE);
 		// By default, the contract creator is an `ORG_ADMIN_MANAGER`
-		_setupRole(ORG_ADMIN_MANAGER_ROLE, msg.sender);
+		_setupRole(ORG_ADMIN_MANAGER_ROLE, _sender);
 
 		registrar = ISystemRegistrar(_registrar);
 	}
@@ -112,13 +112,13 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/// @inheritdoc IOrganization
-	function role(address account) public view override returns (bytes32) {
-		return _role[account];
+	function userRole(address account) public view override returns (bytes32) {
+		return _userRole[account];
 	}
 
 	/// @inheritdoc IOrganization
-	function adjustRole(address account, bytes32 role) public override onlyAdmin {
-		_role[account] = role;
+	function adjustUserRole(address account, bytes32 role) public override onlyAdmin {
+		_userRole[account] = role;
 		emit RoleAdjusted(account, address(this), role);
 	}
 

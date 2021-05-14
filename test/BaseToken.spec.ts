@@ -23,7 +23,7 @@ describe("BaseToken - valid actions", () => {
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
 
-		org = await organizationFactory.deploy(registrar.address);
+		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);
@@ -124,7 +124,7 @@ describe("BaseToken - valid actions", () => {
 	});
 	it("should change accounting while in editing", async () => {
 		await token.edit(true);
-		const role = await org.role(owner.address);
+		const role = await org.userRole(owner.address);
 		expect(await token.setRoleAccounting(role, 1, 1, 1, 1, 1, 1))
 			.to.emit(token, "RoleAccountingEdited")
 			.withArgs(role, 1, 1, 1, 1, 1, 1);
@@ -166,7 +166,7 @@ describe("BaseToken - invalid actions", () => {
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
 
-		org = await organizationFactory.deploy(registrar.address);
+		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);

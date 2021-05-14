@@ -26,7 +26,7 @@ describe("ExpiringToken", () => {
 		const ens = await registrarFactory.deploy();
 		await ens.deployed();
 
-		org = await organizationFactory.deploy(ens.address);
+		org = await organizationFactory.deploy(ens.address, owner.address);
 		await org.deployed();
 
 		const block = await ethers.provider.getBlock("latest");

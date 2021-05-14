@@ -20,13 +20,13 @@ Returns whether the specified `account` is an admin of this Organization
 
 Returns whether the specified `account` is an admin manager of this Organization
 
-### `adjustRole(address account) → bytes32` (external)
+### `adjustUserRole(address account) → bytes32` (external)
 
 
 
 adjust a role of an account, requires an or admin
 
-### `role(address account) → bytes32` (external)
+### `userRole(address account) → bytes32` (external)
 
 
 

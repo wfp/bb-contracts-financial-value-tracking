@@ -57,19 +57,18 @@ Returns whether the specified `account` is an admin of this Organization
 
 
 
-Returns whether the specified `account` is an admin manager of this Organization
-
-### `adjustRole(address account) → bytes32` (external)
-
-
-
-adjust a role of an account, requires an or admin
-
-### `role(address account) → bytes32` (public)
+adjust a userRole of an account, requires an or admin
+### `adjustUserRole(address account) → bytes32` (external)
 
 
 
-Returns the role of the specified `account`. This should be read from the System Reigstrar
+adjust a userRole of an account, requires an or admin
+
+### `userRole(address account) → bytes32` (public)
+
+
+
+Returns the user role of the specified `account`. This should be read from the System Reigstrar
 
 ### `getTokensCount() → uint256` (public)
 

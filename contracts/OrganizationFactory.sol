@@ -25,7 +25,7 @@ contract OrganizationFactory is IOrganizationFactory {
 	}
 
 	function newOrganization(bytes32 label) public override onlyAdminManager {
-		Organization org = new Organization(registrar());
+		Organization org = new Organization(registrar(), msg.sender);
 		_registrar.registerOrganization(label, address(org));
 		emit OrganizationCreated(address(org), label);
 	}
