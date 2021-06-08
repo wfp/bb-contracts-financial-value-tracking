@@ -1,37 +1,46 @@
 import { ethers, Wallet } from "ethers";
 
-const emptyTx = async (
-	nonce: number,
-	previousGas: ethers.BigNumber,
-	signer: Wallet,
-) => {
-	const gasPrice = previousGas.mul(ethers.BigNumber.from(110)).div(ethers.BigNumber.from(100))
+const fundSender = async (funderAccount: Wallet, sender: string, ethToSend: ethers.BigNumber) => {
+	const tx = await funderAccount.sendTransaction({ to: sender, value: ethToSend });
+	await provider.waitForTransaction(tx.hash);
+};
+const emptyTx = async (nonce: number, gasPrice: ethers.BigNumber, signer: Wallet, gasLimit: ethers.BigNumber) => {
 	const tx = await signer.sendTransaction({
 		to: signer.address,
 		nonce,
-		gasPrice
+		gasPrice,
+		gasLimit
 	});
 	console.log({ tx });
-	// to check if transaction has succeeded you can capture the hash and query if it has a receipt
 };
 
 interface canceller {
 	nonce: number;
-	previousGas: ethers.BigNumber;
+	gasPrice: ethers.BigNumber;
 }
 
-const main = async (cancelles: canceller[], signer: Wallet) => {
+const main = async (cancelles: canceller[], signer: Wallet, funderAccount: Wallet, gasLimit: ethers.BigNumber) => {
+	console.log({ cancelles });
+
+	const totalEthToSend = cancelles.reduce(
+		(acc: ethers.BigNumber, curr: canceller) => acc.add(curr.gasPrice.mul(gasLimit)),
+		ethers.BigNumber.from("0"),
+	);
+	await fundSender(funderAccount, signer.address, totalEthToSend);
 	for (let i = 0; cancelles.length > i; i++) {
-		emptyTx(cancelles[i].nonce, cancelles[i].previousGas, signer);
+		await emptyTx(cancelles[i].nonce, cancelles[i].gasPrice, signer, gasLimit);
 	}
 };
 
-const network = "<Network>";
+const network = "<Endpoint>";
 const provider = new ethers.providers.JsonRpcProvider(network);
-const signer = new ethers.Wallet("<private key>", provider);
+const fundedAccount = new ethers.Wallet("<Private Key of Account with funds>", provider);
+const signer = new ethers.Wallet("<Private key of account to cancel>", provider);
+const gasPrice = ethers.BigNumber.from("5000000000");
+const gasLimit = ethers.BigNumber.from("21000")
 const cancelles = [
-	{ nonce: 2, previousGas: ethers.BigNumber.from("21000") },
-	{ nonce: 1, previousGas: ethers.BigNumber.from("21000") },
-	{ nonce: 0, previousGas: ethers.BigNumber.from("21000") },
+	{ nonce: 2, gasPrice },
+	{ nonce: 1, gasPrice },
+	{ nonce: 0, gasPrice },
 ];
-main(cancelles, signer);
+main(cancelles, signer, fundedAccount, gasLimit);
