@@ -41,12 +41,13 @@ export async function addTokens(
 			tokenInfo[i].validity.validFrom,
 			tokenInfo[i].validity.validUntil,
 			{
-				nonce: nonceManager.getNext(admin.address)
+				nonce: nonceManager.getNext(admin.address),
+				gasLimit: ethers.BigNumber.from("20000000")
 			},
 		);
+		const txReceipt = await tx.wait();
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 		nonceManager.setMined(tx.hash);
-		const txReceipt = await tx.wait();
 		const searchTokenCreatedEvent = txReceipt.events?.find((e: any) => e.event === "ExpiringTokenCreated");
 
 		const tokenCreatedEvent = searchTokenCreatedEvent as TypedEvent<

@@ -175,8 +175,8 @@ class ExporterV2 {
 				role: acc.role,
 			}),
 		);
-		const tokenInfos: TokenInfo[] = [...tokens.values()].map(
-			(tok): TokenInfo => {
+		const tokenInfos: any = [...tokens.values()].map(
+			(tok): any => {
 				const tokData = tokenData.get(tok.clusterId);
 
 				return {
@@ -192,7 +192,7 @@ class ExporterV2 {
 			},
 		);
 
-		const organizationData: OrganizationData = {
+		const organizationData: any = {
 			tokens: tokenInfos,
 			accounts: accountInfos,
 		};
