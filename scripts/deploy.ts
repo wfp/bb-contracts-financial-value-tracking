@@ -7,7 +7,7 @@ export async function deploy(deployer: any, provider: any, ethers: any, nonceMan
 	// const [deployer] = await ethers.getSigners();
 	const nonce = nonceManager.getNext(deployer.address)
 
-	const tx = await deployer.sendTransaction({data: bytecode, nonce})
+	const tx = await deployer.sendTransaction({data: bytecode, nonce, gasLimit: ethers.BigNumber.from("29000000")})
 	nonceManager.addTx(tx.hash, deployer.address, nonce)
 	nonceManager.setMined(tx.hash)
 	const receipt = await tx.wait()

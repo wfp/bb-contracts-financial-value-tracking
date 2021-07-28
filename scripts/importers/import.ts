@@ -28,7 +28,7 @@ const main = async () => {
 	const accessInstance = new ethers.Contract(accessAddress, abi, provider);
 	const access = accessInstance.connect(admin);
 	const nonce = nonceManager.getNext(admin.address);
-	const tx = await access.grantRole(await systemRegistrar.USER_ADMIN(), admin.address, { nonce });
+	const tx = await access.grantRole(await systemRegistrar.USER_ADMIN(), admin.address, { nonce, gasLimit: ethers.BigNumber.from("20000000") });
 	nonceManager.addTx(tx.hash, admin.address, nonce);
 	nonceManager.setMined(tx.hash);
 	await tx.wait();

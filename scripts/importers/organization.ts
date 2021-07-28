@@ -28,7 +28,7 @@ export async function addOrganizations(
 		const orgName = `${organizations[i].split('-')[0]}-${organizations[i].split('-')[1]}`
 
 		const label = ethers.utils.id(orgName.toLowerCase());
-		const tx = await org.newOrganization(label, {nonce: nonceManager.getNext(admin.address)});
+		const tx = await org.newOrganization(label, {nonce: nonceManager.getNext(admin.address), gasLimit: ethers.BigNumber.from("20000000")});
 		const txReceipt = await tx.wait();
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address))
 		nonceManager.setMined(tx.hash)
@@ -43,7 +43,7 @@ export async function addOrganizations(
 		const organization = orgInstance.connect(admin)
 
 		const adminRole = await organization.ORG_ADMIN_ROLE();
-		await organization.grantRole(adminRole, admin.address, {nonce: nonceManager.getNext(admin.address)})
+		await organization.grantRole(adminRole, admin.address, {nonce: nonceManager.getNext(admin.address), gasLimit: ethers.BigNumber.from("20000000")})
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address))
 		nonceManager.setMined(tx.hash)
 

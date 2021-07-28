@@ -21,7 +21,7 @@ export async function addTokens(
 	const tokenFactory = new ethers.Contract(tokenFactoryAddress, abi, provider);
 	const token = tokenFactory.connect(admin);
 	const nonce0 = nonceManager.getNext(admin.address);
-	const tx0 = await access.grantRole(await systemRegistrar.ADMIN_MANAGER_ROLE(), token.address);
+	const tx0 = await access.grantRole(await systemRegistrar.ADMIN_MANAGER_ROLE(), token.address, {nonce: nonce0, gasLimit: ethers.BigNumber.from("20000000")});
 	await tx0.wait();
 	nonceManager.addTx(tx0.hash, admin.address, nonce0);
 	nonceManager.setMined(tx0.hash);
@@ -42,7 +42,7 @@ export async function addTokens(
 			tokenInfo[i].validity.validUntil,
 			{
 				nonce: nonceManager.getNext(admin.address),
-				gasLimit: ethers.BigNumber.from("20000000")
+				gasLimit: ethers.BigNumber.from("29000000")
 			},
 		);
 		const txReceipt = await tx.wait();

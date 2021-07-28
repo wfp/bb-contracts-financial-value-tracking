@@ -7,7 +7,7 @@ import { NonceManager } from "../benchmarks/nonce-manager";
 import { mapProxyToAddress } from "./helpers"
 
 function sleepIf(delay: any, nonce: any) {
-	if (nonce % 10_000 === 0) {
+	if (nonce % 8_000 === 0) {
 		var start = new Date().getTime();
 		while (new Date().getTime() < start + delay);
 	}
@@ -34,21 +34,25 @@ export async function migrateUsers(
 			console.log({ role, address, iterations: i });
 			const tx = await org.adjustUserRole(address, role, {
 				nonce: nonceManager.getNext(admin.address),
+				gasLimit: ethers.BigNumber.from("20000000")
+
 			});
 			nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 			nonceManager.setMined(tx.hash);
 			const iterator = accountInfo[i].ledger[Symbol.iterator]();
-			sleepIf(105000, nonceManager.getCurrent(admin.address));
+			sleepIf(240000, nonceManager.getCurrent(admin.address));
 			for (const item of iterator) {
 				const tokenAddress = await org.getTokenById(item[0]);
 				if (tokenAddress.toString() !== "0x0000000000000000000000000000000000000000") {
 					const tx2 = await org.mint(tokenAddress, [address], [item[1]], {
 						nonce: nonceManager.getNext(admin.address),
+						gasLimit: ethers.BigNumber.from("20000000")
+
 					});
 					nonceManager.addTx(tx2.hash, admin.address, nonceManager.getCurrent(admin.address));
 					nonceManager.setMined(tx2.hash);
 
-					sleepIf(105000, nonceManager.getCurrent(admin.address));
+					sleepIf(240000, nonceManager.getCurrent(admin.address));
 
 					console.log(tx2.hash, item[0], tokenAddress, [address], [item[1]]);
 					if (nonceManager.getCurrent(admin.address) % 10_000 === 0) {
