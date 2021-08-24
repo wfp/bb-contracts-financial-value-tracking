@@ -102,15 +102,16 @@ describe("Organization - valid actions", () => {
 		expect(await token.balanceOf(alice.address)).to.equal(0);
 	});
 
-	it.only("should mint load test", async () => {
+	it("should mint load test", async () => {
 		await org.registerToken(token.address, tokenId);
 		const arraySizeMint = 1000
 		const receivers = Array(arraySizeMint).fill(alice.address);
 		const amountsMint = Array(arraySizeMint).fill(100);
+
 		await org.mint(token.address, receivers, amountsMint);
 	});
 
-	it.only("should burn load test", async () => {
+	it("should burn load test", async () => {
 		await org.registerToken(token.address, tokenId);
 		const arraySizeBurn = 950
 		const amountsBurn = Array(arraySizeBurn).fill(100);
