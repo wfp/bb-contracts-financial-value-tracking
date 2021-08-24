@@ -2,10 +2,11 @@
 pragma solidity >=0.7.0 <0.8.0;
 
 import "@openzeppelin/contracts/utils/Address.sol";
+import "@openzeppelin/contracts/token/ERC721/ERC721Holder.sol";
 
 import "./interfaces/IOrganization.sol";
 
-contract ProxyWallet {
+contract ProxyWallet is ERC721Holder {
 	using Address for address;
 
 	/**

@@ -5,6 +5,7 @@ import { ethers } from "hardhat";
 import {
 	BaseToken,
 	BaseToken__factory,
+	UniqueToken__factory,
 	ExpiringToken__factory,
 	Organization,
 	Organization__factory,
@@ -32,6 +33,7 @@ interface Accounting {
 
 type ContractName =
 	| "BaseToken"
+	| "UniqueToken"
 	| "ExpiringToken"
 	| "Organization"
 	| "ProxyWallet"
@@ -76,6 +78,11 @@ export async function getContractFactory(
 	contractName: "BaseToken",
 	owner: SignerWithAddress,
 ): Promise<BaseToken__factory>;
+
+export async function getContractFactory(
+	contractName: "UniqueToken",
+	owner: SignerWithAddress,
+): Promise<UniqueToken__factory>;
 
 export async function getContractFactory(
 	contractName: "ExpiringToken",

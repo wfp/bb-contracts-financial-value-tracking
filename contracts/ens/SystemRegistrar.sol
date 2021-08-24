@@ -9,8 +9,8 @@ import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 
 import "./RestrictedResolver.sol";
 import "./RoleResolver.sol";
-import "../Strings.sol";
 import "../TokenFactory.sol";
+import "../Strings.sol";
 import "../WalletFactory.sol";
 import "../OrganizationFactory.sol";
 import "../interfaces/ISystemRegistrar.sol";
@@ -21,7 +21,7 @@ import "../interfaces/IWalletFactory.sol";
  * The System ENS registry contract.
  */
 contract SystemRegistrar is ISystemRegistrar, SystemRoles {
-	using Strings for address;
+	using StringsUtils for address;
 	using EnumerableSet for EnumerableSet.AddressSet;
 
 	// namehash("contracts")

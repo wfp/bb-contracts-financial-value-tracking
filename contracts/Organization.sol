@@ -9,6 +9,7 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
 import "@openzeppelin/contracts/utils/SafeCast.sol";
 
 import "./interfaces/IBaseToken.sol";
+import "./interfaces/IUniqueToken.sol";
 import "./interfaces/IOrganization.sol";
 import "./interfaces/ISystemRegistrar.sol";
 
@@ -303,6 +304,36 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		}
 		emit Burned(account, totalBurned);
 	}
+
+	/// @inheritdoc IOrganization
+	function mintUniques(
+		address token,
+		address[] memory accounts,
+		uint256[] memory tokenIds
+	) public override whenNotPaused onlyAdmin onlyValidToken(token) {
+		require(accounts.length == tokenIds.length, "Organization: accounts and values length mismatch");
+		uint256 totalMinted = 0;
+		while (totalMinted < accounts.length) {
+			IUniqueToken(token).mint(accounts[totalMinted], tokenIds[totalMinted]);
+			totalMinted+=1;
+		}
+		emit MintedUniques(token, totalMinted);
+	}
+
+	/// @inheritdoc IOrganization
+	function burnUniques(
+		address[] memory tokens,
+		uint256[] memory tokenIds
+	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
+		require(tokens.length == tokenIds.length, "Organization: tokens and values length mismatch");
+		uint256 totalBurned = 0;
+		while (totalBurned < tokens.length) {
+			IUniqueToken(tokens[totalBurned]).burn(tokenIds[totalBurned]);
+			totalBurned+=1;
+		}
+		emit BurnedUniques(totalBurned);
+	}
+
 
 	/*******************************************************/
 	/*************** TRANSFERS AUTHORIZATION ***************/

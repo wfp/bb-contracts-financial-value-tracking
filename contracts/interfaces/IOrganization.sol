@@ -40,6 +40,16 @@ interface IOrganization {
 	event Burned(address indexed account, uint256 amount);
 
 	/**
+	 * @dev Emitted when new uniques are minted for the `token`, amounting to total `amount`
+	 */
+	event MintedUniques(address indexed token, uint256 amount);
+
+	/**
+	 * @dev Emitted when uniques are burnt, amounting to total `amount`
+	 */
+	event BurnedUniques(uint256 amount);
+
+	/**
 	 * @dev Emitted when a new `token` is registered.
 	 */
 	event TokenAdded(address indexed token);
@@ -228,6 +238,30 @@ interface IOrganization {
 		address[] memory tokens,
 		address account,
 		uint256[] memory values
+	) external;
+
+	/**
+	 * @dev Batched version of mint for uniques. Mint new uniques
+	 * for the specified tokenIds to the specified token
+	 *
+	 * Requirements:
+	 * - the caller must have the `ORG_ADMIN_ROLE`.
+	 */
+	function mintUniques(
+		address token,
+		address[] memory accounts,
+		uint256[] memory tokenIds
+	) external;
+
+	/**
+	 * @dev Batched version of burn for uniques. Burns tokenIds for the specified from the specified list of uniques.
+	 *
+	 * Requirements:
+	 * - the caller must have the `ORG_ADMIN_ROLE`.
+	 */
+	function burnUniques(
+		address[] memory tokens,
+		uint256[] memory tokenIds
 	) external;
 
 	/**

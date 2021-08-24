@@ -32,4 +32,14 @@ It also registers this token in the specified `organization` contract
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
 
+### `newUniqueToken(bytes32 tokenId, string name, string symbol, address organization, bool isTransferable)` (public)
+
+
+
+Creates a new unique token contract
+It also registers this token in the specified `organization` contract
+
+Requirements:
+- the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
+
 

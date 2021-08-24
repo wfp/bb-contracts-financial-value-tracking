@@ -5,6 +5,7 @@ import "./interfaces/IOrganization.sol";
 import "./interfaces/ITokenFactory.sol";
 import "./tokens/BaseToken.sol";
 import "./tokens/ExpiringToken.sol";
+import "./tokens/UniqueToken.sol";
 
 contract TokenFactory is ITokenFactory {
 	/**
@@ -41,5 +42,18 @@ contract TokenFactory is ITokenFactory {
 		BaseToken token = new BaseToken(name, symbol, decimals, organization);
 		IOrganization(organization).registerToken(address(token), tokenId);
 		emit PerpetualTokenCreated(organization, address(token), symbol);
+	}
+
+	/// @inheritdoc ITokenFactory
+	function newUniqueToken(
+		bytes32 tokenId,
+		string calldata name,
+		string calldata symbol,
+		address organization,
+		bool isTransferable
+	) public override onlyOrgAdmin(organization) {
+		UniqueToken token = new UniqueToken(name, symbol, organization, isTransferable);
+		IOrganization(organization).registerToken(address(token), tokenId);
+		emit UniqueTokenCreated(organization, address(token), symbol, isTransferable);
 	}
 }

@@ -2,13 +2,13 @@ import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
 import chai, { expect } from "chai";
 import { ethers, waffle } from "hardhat";
 
-import { BaseToken, Organization } from "../typechain";
+import { BaseToken, Organization, UniqueToken } from "../typechain";
 import { checkTotalAccounting, getContractFactory } from "./utils";
 
 chai.use(waffle.solidity);
 
 describe("Organization - valid actions", () => {
-	let token: BaseToken, org: Organization;
+	let token: BaseToken, org: Organization, unique: UniqueToken;
 	let alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress;
 
 	const amountToMint = Math.pow(10, 8);
@@ -21,6 +21,7 @@ describe("Organization - valid actions", () => {
 		[owner, alice, bob] = await ethers.getSigners();
 
 		const baseTokenFactory = await getContractFactory("BaseToken", owner);
+		const uniqueTokenFactory = await getContractFactory("UniqueToken", owner);
 		const organizationFactory = await getContractFactory("Organization", owner);
 		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
 
@@ -33,6 +34,8 @@ describe("Organization - valid actions", () => {
 		token = await baseTokenFactory.deploy("test", "test", decimals, org.address);
 		await token.deployed();
 
+		unique = await uniqueTokenFactory.deploy("test", "test", org.address, false);
+		await unique.deployed()
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
 	});
@@ -50,19 +53,21 @@ describe("Organization - valid actions", () => {
 		const role = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 		const role2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 		await org.registerToken(token.address, tokenId);
-		await org.mint(token.address, [alice.address], [amountToMint])
+		await org.mint(token.address, [alice.address], [amountToMint]);
 
 		await expect(org.authorizeTransfer(role, role)).to.emit(org, "AuthorizedTransfer").withArgs(role, role);
 		expect(await org.isTransferAuthorized(role, role)).to.be.true;
-		await expect(org.adjustUserRole(alice.address, role)).to.emit(org, "RoleAdjusted").withArgs(alice.address, org.address, role);
+		await expect(org.adjustUserRole(alice.address, role))
+			.to.emit(org, "RoleAdjusted")
+			.withArgs(alice.address, org.address, role);
 
-		await org.connect(alice).transfer(category, alice.address, [token.address], [amountToMint])
-		await org.mint(token.address, [alice.address], [amountToMint])
-		await org.adjustUserRole(alice.address, role2)
+		await org.connect(alice).transfer(category, alice.address, [token.address], [amountToMint]);
+		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.adjustUserRole(alice.address, role2);
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
 		await expect(org.transfer(role2, alice.address, [token.address], [amountToMint])).to.be.reverted;
 
-		await org.adjustUserRole(alice.address, role)
+		await org.adjustUserRole(alice.address, role);
 		await expect(org.revokeTransfer(role, role)).to.emit(org, "RevokedTransfer").withArgs(role, role);
 		expect(await org.isTransferAuthorized(role, role)).to.be.false;
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
@@ -95,6 +100,39 @@ describe("Organization - valid actions", () => {
 
 		await org.burn([token.address], alice.address, [amountToMint]);
 		expect(await token.balanceOf(alice.address)).to.equal(0);
+	});
+
+	it.only("should mint load test", async () => {
+		await org.registerToken(token.address, tokenId);
+		const arraySizeMint = 1000
+		const receivers = Array(arraySizeMint).fill(alice.address);
+		const amountsMint = Array(arraySizeMint).fill(100);
+		await org.mint(token.address, receivers, amountsMint);
+	});
+
+	it.only("should burn load test", async () => {
+		await org.registerToken(token.address, tokenId);
+		const arraySizeBurn = 950
+		const amountsBurn = Array(arraySizeBurn).fill(100);
+		const tokens = Array(arraySizeBurn).fill(token.address);
+		await org.mint(token.address, [alice.address], [amountToMint]);
+
+		await org.burn(tokens, alice.address, amountsBurn);
+	});
+
+	it("should mint then burn uniques", async () => {
+		const uniqueTokenIds = [1, 2];
+		await org.registerToken(unique.address, tokenId);
+
+		await org.mintUniques(unique.address, [alice.address, bob.address], uniqueTokenIds)
+		expect(await unique.balanceOf(alice.address)).to.equal(1);
+		expect(await unique.balanceOf(bob.address)).to.equal(1);
+		expect(await unique.ownerOf(1)).to.equal(alice.address);
+		expect(await unique.ownerOf(2)).to.equal(bob.address);
+
+		await org.burnUniques([unique.address, unique.address], uniqueTokenIds)
+		expect(await unique.balanceOf(alice.address)).to.equal(0);
+		expect(await unique.balanceOf(bob.address)).to.equal(0);
 	});
 
 	it("should mint then transfer then adjust", async () => {
@@ -139,9 +177,8 @@ describe("Organization - valid actions", () => {
 			spendIn: amountToMint,
 			spendOut: amountToMint,
 			adjustIn: amountToMint,
-			adjustOut: amountToMint
+			adjustOut: amountToMint,
 		});
-
 	});
 
 	it("should swap", async () => {
@@ -171,7 +208,7 @@ describe("Organization - valid actions", () => {
 			spendIn: 0,
 			spendOut: 0,
 			adjustIn: 0,
-			adjustOut: 0
+			adjustOut: 0,
 		});
 		const orgBalance = await org.balanceOf(alice.address, [token.address, token2.address]);
 		expect(orgBalance[0]).to.equal(amountToMint);
@@ -188,7 +225,7 @@ describe("Organization - valid actions", () => {
 });
 
 describe("Organization - invalid actions", () => {
-	let token: BaseToken, org: Organization;
+	let token: BaseToken, org: Organization, unique: UniqueToken;
 	let alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress;
 
 	const amountToMint = Math.pow(10, 8);
@@ -204,6 +241,7 @@ describe("Organization - invalid actions", () => {
 		[owner, alice, bob] = await ethers.getSigners();
 
 		const baseTokenFactory = await getContractFactory("BaseToken", owner);
+		const uniqueTokenFactory = await getContractFactory("UniqueToken", owner);
 		const organizationFactory = await getContractFactory("Organization", owner);
 		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
 
@@ -213,13 +251,11 @@ describe("Organization - invalid actions", () => {
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
-		token = await baseTokenFactory.deploy(
-			tokenInfo.name,
-			tokenInfo.symbol,
-			tokenInfo.decimals,
-			org.address,
-		);
+		token = await baseTokenFactory.deploy(tokenInfo.name, tokenInfo.symbol, tokenInfo.decimals, org.address);
 		await token.deployed();
+
+		unique = await uniqueTokenFactory.deploy("test", "test", org.address, false);
+		await unique.deployed();
 
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
@@ -343,16 +379,45 @@ describe("Organization - invalid actions", () => {
 		);
 	});
 
+	it("should fail to mint a unique", async () => {
+		await expect(org.connect(alice).mintUniques(unique.address, [alice.address], [amountToMint])).revertedWith(
+			"Organization: not an admin",
+		);
+		await expect(org.mintUniques(unique.address, [alice.address], [amountToMint])).revertedWith(
+			"Organization: unknown token",
+		);
+
+		await org.registerToken(unique.address, tokenInfo.id);
+
+		await expect(org.mintUniques(unique.address, [alice.address], [amountToMint, amountToMint])).revertedWith(
+			"Organization: accounts and values length mismatch",
+		);
+	});
+
+	it("should fail to burn a unique", async () => {
+		await expect(org.connect(alice).burnUniques([unique.address], [amountToMint])).revertedWith(
+			"Organization: not an admin",
+		);
+		await expect(org.burnUniques([unique.address], [amountToMint])).revertedWith(
+			"Organization: unknown token",
+		);
+
+		await org.registerToken(unique.address, tokenInfo.id);
+
+		await expect(org.burnUniques([unique.address], [amountToMint, amountToMint])).revertedWith(
+			"Organization: tokens and values length mismatch",
+		);
+	});
+
 	it("should fail to pause and unpause from non admin", async () => {
 		await expect(org.connect(alice).pause()).revertedWith("Organization: not an admin");
 		await expect(org.connect(alice).unpause()).revertedWith("Organization: not an admin");
 	});
 	it("should fail to give role from non admin", async () => {
 		const role = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-				// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
+		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
 		await expect(org.connect(alice).adjustUserRole(alice.address, role)).to.be.reverted;
-	})
-
+	});
 
 	it("should fail all paused calls", async () => {
 		await org.pause();

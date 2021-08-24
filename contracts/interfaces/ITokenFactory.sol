@@ -27,6 +27,8 @@ interface ITokenFactory {
 	 */
 	event PerpetualTokenCreated(address indexed organization, address indexed token, string symbol);
 
+	event UniqueTokenCreated(address indexed organization, address indexed token, string symbol, bool isTransferable);
+
 	/**
 	 * @dev Creates a new token contract, with a start and end date. Outside of this date range, no transfers will be allowed.
 	 * Note that token mint and burn will still be available.
@@ -58,5 +60,20 @@ interface ITokenFactory {
 		string calldata symbol,
 		uint8 decimals,
 		address organization
+	) external;
+
+	/**
+	 * @dev Creates a new unique token contract.
+	 * It also registers this token in the specified `organization` contract
+	 *
+	 * Requirements:
+	 * - the caller must have the `ORG_ADMIN_ROLE` in the given `organization` contract
+	 */
+	function newUniqueToken(
+		bytes32 tokenId,
+		string calldata name,
+		string calldata symbol,
+		address organization,
+		bool isTransferable
 	) external;
 }

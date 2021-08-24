@@ -4,7 +4,7 @@ pragma solidity >=0.7.0 <0.8.0;
 /**
  * @dev String operations.
  */
-library Strings {
+library StringsUtils {
 	/**
 	 * @dev An optimised function to compute the sha3 of the lower-case
 	 *      hexadecimal representation of an Ethereum address.

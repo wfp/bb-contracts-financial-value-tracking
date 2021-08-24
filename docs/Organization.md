@@ -208,6 +208,25 @@ The `category` is ensured to be valid for all given tokens
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
+### `mintUniques(address token, address[] accounts, uint256[] tokenIds)` (public)
+
+
+
+Batched version of mint for uniques. Mint new uniques
+for the specified accounts to the specified token
+
+Requirements:
+- the caller must have the `ORG_ADMIN_ROLE`.
+
+### `burnUniques(address[] tokens, address account, uint256[] tokenIds)` (public)
+
+
+
+Batched version of burn for uniques. Burns uniques for the specified tokenId from the specified list of tokens.
+
+Requirements:
+- the caller must have the `ORG_ADMIN_ROLE`.
+
 ### `isTransferAuthorized(bytes32 fromRole, bytes32 toRole) → bool` (public)
 
 

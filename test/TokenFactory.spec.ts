@@ -45,6 +45,17 @@ describe("TokenFactory", () => {
 		expect(await token.organization()).to.equal(org.address);
 	});
 
+	it("should deploy unique token", async () => {
+		await expect(
+			await tokenFactory.newUniqueToken(tokenId, "test", "test", org.address, false),
+		).to.emit(tokenFactory, "UniqueTokenCreated");
+
+		const tokenAddress = await org.getTokenById(tokenId);
+		const token = (await getContractFactory("UniqueToken", owner)).attach(tokenAddress);
+
+		expect(await token.organization()).to.equal(org.address);
+	});
+
 	it("should deploy expiring token", async () => {
 		const block = await ethers.provider.getBlock("latest");
 		const validFrom = block.timestamp;
@@ -80,6 +91,13 @@ describe("TokenFactory", () => {
 			tokenFactory
 				.connect(alice)
 				.newExpiringToken(tokenId, "test", "test", decimals, org.address, 1, 2),
+		).revertedWith("TokenFactory: not an organization admin");
+	});
+	it("should fail to deploy unique token from non admin", async () => {
+		await expect(
+			tokenFactory
+				.connect(alice)
+				.newUniqueToken(tokenId, "test", "test", org.address, true),
 		).revertedWith("TokenFactory: not an organization admin");
 	});
 });
