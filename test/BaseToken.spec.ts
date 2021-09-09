@@ -38,6 +38,12 @@ describe("BaseToken - valid actions", () => {
 		expect(await token.organization()).to.equal(org.address);
 	});
 
+	it("should return 0 for validty", async () => {
+		const valid = await token.validity();
+		expect(valid.validFrom).to.equal(0);
+		expect(valid.validUntil).to.equal(0);
+	});
+
 	it("should set metadata", async () => {
 		const metadata = ethers.utils.formatBytes32String("test")
 		expect(await token.setMetadata(metadata)).to.emit(token, "MetadataChange").withArgs(metadata)

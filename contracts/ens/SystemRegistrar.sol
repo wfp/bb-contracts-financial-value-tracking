@@ -60,6 +60,8 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 	ENS public override ens;
 	EnumerableSet.AddressSet organizations;
+	mapping(bytes32 => address) public accountIds;
+
 	/**
 	 * @dev Checks that the caller has the `ADMIN_MANAGER_ROLE` role
 	 */
@@ -191,6 +193,12 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	 */
 	function setApprovalForAll(address operator, bool approved) public override onlyAdminManager {
 		ens.setApprovalForAll(operator, approved);
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function registerId(bytes32 id, address account) public override onlyAdminManager {
+		accountIds[id] = account;
+		emit IdRegistered(id, account);
 	}
 
 	function _label(address account) internal pure returns (bytes32) {

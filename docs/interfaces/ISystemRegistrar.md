@@ -61,6 +61,13 @@ The contract address will be available at `label.contracts`
 Register an organization at the specified address with the specified label
 The contract address will be available at `label.org`. Also adds address to organization list
 
+
+### `registerId(bytes32 id, address account)` (external)
+
+
+
+Register an account at the specified address. Only proper admin can cal this
+
 ### `getOrganizaitonAt(uint256 index)` (external)
 
 

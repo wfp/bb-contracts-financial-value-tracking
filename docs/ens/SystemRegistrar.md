@@ -65,6 +65,13 @@ Register a contract at the specified address with the specified label
 The contract address will be available at `label.contracts`
 
 
+### `registerId(bytes32 id, address account)` (external)
+
+
+
+Register an Id with a specified address. Only proper admin can cal this
+
+
 ### `getOrganizaitonAt(uint256 index)` (external)
 
 

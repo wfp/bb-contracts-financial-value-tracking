@@ -4,7 +4,6 @@ pragma solidity >=0.7.0 <0.8.0;
 import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
 interface IUniqueToken is IERC721 {
-
 	/**
 	 * @dev Emitted when global metadata changes
 	 */
@@ -16,13 +15,20 @@ interface IUniqueToken is IERC721 {
 	function organization() external view returns (address);
 
 	/**
+	 * @dev Returns the current token's validity period (valid from and to),
+	 * as a UNIX timestamp (in s.)
+	 * returns 0,0 if not an expiring token
+	 */
+	function validity() external view virtual returns (uint256 validFrom, uint256 validUntil);
+
+	/**
 	 * @dev allows the organization to be changed (upgraded) by the admin manager
 	 * this is super dangerous and should only be used under advisment as there are certain
 	 * interfaces that need to be maintained and may brick the contract if not properly done.
 	 */
 	function changeOrganization(address _newOrganization) external;
 
-		/**
+	/**
 	 * @dev allows admin to set the metadata
 	 */
 	function setMetadata(bytes32 _metadata) external;
@@ -66,6 +72,4 @@ interface IUniqueToken is IERC721 {
 	 * - the caller must have the `ORG_ADMIN_ROLE` in `organization()` or be the `organization()` itself
 	 */
 	function setTokenURI(uint256 tokenId, string memory _tokenURI) external returns (bool);
-
-
 }

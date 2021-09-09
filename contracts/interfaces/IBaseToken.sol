@@ -33,6 +33,13 @@ interface IBaseToken is IERC20 {
 	event MetadataChange(bytes32 metadata);
 
 	/**
+	 * @dev Returns the current token's validity period (valid from and to),
+	 * as a UNIX timestamp (in s.)
+	 * returns 0,0 if not an expiring token
+	 */
+	function validity() external view virtual returns (uint256 validFrom, uint256 validUntil);
+
+	/**
 	 * @dev Returns the address of the registered Organization (this should be immutable)
 	 */
 	function organization() external view returns (address);

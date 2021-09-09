@@ -105,6 +105,21 @@ Will return address(0x0) if not registered.
 Returns the registered token ID corresponding to the given address.
 Will return bytes32(0x0) if not registered.
 
+### `getTokensAt(uint256 from, uint258 to) → address[]` (external)
+
+
+
+Returns token in range of from to to. Returns all if range is 0,0
+
+
+### `getValidities(uint256 from, uint256 to) → uint256[] valid_from, uint256[] valid_to, bytes32[] metadata` (external)
+
+
+
+Returns token validity and metadata in range of from to to. Returns all if range is 0,0
+
+
+
 ### `hasToken(address token) → bool` (public)
 
 

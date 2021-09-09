@@ -10,12 +10,6 @@ interface IExpiringToken is IBaseToken {
 	event UpdatedValidity(uint256 validFrom, uint256 validUntil);
 
 	/**
-	 * @dev Returns the current token's validity period (valid from and to),
-	 * as a UNIX timestamp (in s.)
-	 */
-	function validity() external view returns (uint256 validFrom, uint256 validUntil);
-
-	/**
 	 * @dev Returns whether the Token is currently valid
 	 */
 	function isValid() external view returns (bool);

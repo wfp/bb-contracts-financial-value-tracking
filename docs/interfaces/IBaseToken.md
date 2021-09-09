@@ -17,6 +17,15 @@ Returns the address of the registered Organization (this should be immutable)
 
 Returns the list of this token's categories
 
+
+### `validity() → uint256 validFrom, uint256 validUntil` (external)
+
+
+
+Returns the current token's validity period (valid from and to),
+as a UNIX timestamp (in s.). Returns (0,0) if does not expire
+
+
 ### `isValidCategory(bytes32 category) → bool` (external)
 
 

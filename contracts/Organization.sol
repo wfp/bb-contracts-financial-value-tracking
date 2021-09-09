@@ -8,7 +8,7 @@ import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
 import "@openzeppelin/contracts/utils/SafeCast.sol";
 
-import "./interfaces/IBaseToken.sol";
+import "./tokens/BaseToken.sol";
 import "./interfaces/IUniqueToken.sol";
 import "./interfaces/IOrganization.sol";
 import "./interfaces/ISystemRegistrar.sol";
@@ -140,6 +140,49 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/// @inheritdoc IOrganization
+	function getTokensAt(uint256 from, uint256 to) public view override returns (address[] memory) {
+		require(to <= _tokens.length, "Organization: index out of bounds");
+		to = to == 0 ? getTokensCount() : to;
+		address[] memory addressArray = new address[](to.sub(from));
+		while (from < to) {
+			addressArray[from] = _tokens[from];
+			from += 1;
+		}
+		return addressArray;
+	}
+
+	/// @inheritdoc IOrganization
+	function getValidities(uint256 from, uint256 to)
+		public
+		view
+		override
+		returns (
+			uint256[] memory valid_from,
+			uint256[] memory valid_until,
+			bytes32[] memory metadata
+		)
+	{
+		require(to <= _tokens.length, "Organization: index out of bounds");
+
+		to = to == 0 ? getTokensCount() : to;
+
+		uint256[] memory validFromArray = new uint256[](to.sub(from));
+		uint256[] memory validToArray = new uint256[](to.sub(from));
+		bytes32[] memory metadataArray = new bytes32[](to.sub(from));
+
+		while (from < to) {
+			(uint256 validFrom, uint256 validTo) = BaseToken(_tokens[from]).validity();
+			bytes32 metadata = BaseToken(_tokens[from]).metadata();
+			validFromArray[from] = validFrom;
+			validToArray[from] = validTo;
+			metadataArray[from] = metadata;
+
+			from += 1;
+		}
+		return (validFromArray, validToArray, metadataArray);
+	}
+
+	/// @inheritdoc IOrganization
 	function getTokenById(bytes32 tokenId) public view override returns (address token) {
 		return _tokensAddress[tokenId];
 	}
@@ -191,7 +234,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		uint256[] memory balances = new uint256[](tokens.length);
 		for (uint256 i = 0; i < tokens.length; i += 1) {
 			_ensureTokenValidity(tokens[i]);
-			balances[i] = IBaseToken(tokens[i]).balanceOf(account);
+			balances[i] = BaseToken(tokens[i]).balanceOf(account);
 		}
 		return balances;
 	}
@@ -217,7 +260,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account ; enforcing transfer validity
 			require(
-				IBaseToken(token).forceTransfer(msg.sender, to, amount, true, false),
+				BaseToken(token).forceTransfer(msg.sender, to, amount, true, false),
 				"Organization: failed to send"
 			);
 			value = uint256(value).add(amount);
@@ -244,7 +287,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 				require(totalAdjusted >= 0, "Organization: mixed adjustment signs");
 				// We don't want to enforce transfer validity here
 				require(
-					IBaseToken(tokens[i]).forceTransfer(from, to, uint256(amount), true, true),
+					BaseToken(tokens[i]).forceTransfer(from, to, uint256(amount), true, true),
 					"Organization: failed to adjust"
 				);
 			} else {
@@ -252,7 +295,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 				// Inverse sender and recipient if amount is negative
 				// We don't want to enforce transfer validity here
 				require(
-					IBaseToken(tokens[i]).forceTransfer(to, from, uint256(-1 * amount), true, true),
+					BaseToken(tokens[i]).forceTransfer(to, from, uint256(-1 * amount), true, true),
 					"Organization: failed to adjust"
 				);
 			}
@@ -269,8 +312,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		uint256 amountFrom,
 		uint256 amountTo
 	) public override whenNotPaused onlyAdmin onlyValidToken(tokenFrom) onlyValidToken(tokenTo) {
-		IBaseToken(tokenFrom).burn(account, amountFrom);
-		IBaseToken(tokenTo).mint(account, amountTo);
+		BaseToken(tokenFrom).burn(account, amountFrom);
+		BaseToken(tokenTo).mint(account, amountTo);
 
 		emit Swapped(account, tokenFrom, tokenTo, amountFrom, amountTo);
 	}
@@ -284,7 +327,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		uint256 totalMinted = 0;
 		for (uint256 i = 0; i < accounts.length; i += 1) {
-			IBaseToken(token).mint(accounts[i], values[i]);
+			BaseToken(token).mint(accounts[i], values[i]);
 			totalMinted = totalMinted.add(values[i]);
 		}
 		emit Minted(token, totalMinted);
@@ -299,7 +342,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
 		uint256 totalBurned = 0;
 		for (uint256 i = 0; i < tokens.length; i += 1) {
-			IBaseToken(tokens[i]).burn(account, values[i]);
+			BaseToken(tokens[i]).burn(account, values[i]);
 			totalBurned = totalBurned.add(values[i]);
 		}
 		emit Burned(account, totalBurned);
@@ -315,25 +358,27 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		uint256 totalMinted = 0;
 		while (totalMinted < accounts.length) {
 			IUniqueToken(token).mint(accounts[totalMinted], tokenIds[totalMinted]);
-			totalMinted+=1;
+			totalMinted += 1;
 		}
 		emit MintedUniques(token, totalMinted);
 	}
 
 	/// @inheritdoc IOrganization
-	function burnUniques(
-		address[] memory tokens,
-		uint256[] memory tokenIds
-	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
+	function burnUniques(address[] memory tokens, uint256[] memory tokenIds)
+		public
+		override
+		whenNotPaused
+		onlyAdmin
+		onlyValidTokens(tokens)
+	{
 		require(tokens.length == tokenIds.length, "Organization: tokens and values length mismatch");
 		uint256 totalBurned = 0;
 		while (totalBurned < tokens.length) {
 			IUniqueToken(tokens[totalBurned]).burn(tokenIds[totalBurned]);
-			totalBurned+=1;
+			totalBurned += 1;
 		}
 		emit BurnedUniques(totalBurned);
 	}
-
 
 	/*******************************************************/
 	/*************** TRANSFERS AUTHORIZATION ***************/

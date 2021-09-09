@@ -46,6 +46,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		require(!_organization.paused(), "Pausable: paused");
 		_;
 	}
+
 	constructor(
 		string memory _name,
 		string memory _symbol,
@@ -57,7 +58,12 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	}
 
 	/// @inheritdoc IUniqueToken
-	function globalAccounting() public override view returns (uint256 minted, uint256 burned) {
+	function validity() public view override returns (uint256 validFrom, uint256 validUntil) {
+		return (0, 0);
+	}
+
+	/// @inheritdoc IUniqueToken
+	function globalAccounting() public view override returns (uint256 minted, uint256 burned) {
 		return (_globalAccounting.minted, _globalAccounting.burned);
 	}
 
@@ -68,7 +74,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	}
 
 	/// @inheritdoc IUniqueToken
-	function organization() public override view returns (address) {
+	function organization() public view override returns (address) {
 		return address(_organization);
 	}
 
@@ -92,13 +98,23 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	}
 
 	/// @inheritdoc IUniqueToken
-	function setTokenURI(uint256 tokenId, string memory _tokenURI) public override whenNotPaused onlyAdmin returns (bool) {
+	function setTokenURI(uint256 tokenId, string memory _tokenURI)
+		public
+		override
+		whenNotPaused
+		onlyAdmin
+		returns (bool)
+	{
 		_setTokenURI(tokenId, _tokenURI);
 		return true;
 	}
 
 	/// @inheritdoc ERC721
-	function transferFrom(address from, address to, uint256 tokenId) public override(ERC721, IERC721) whenNotPaused {
+	function transferFrom(
+		address from,
+		address to,
+		uint256 tokenId
+	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
 			revert("token is not transferable");
 		}
@@ -106,18 +122,27 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	}
 
 	/// @inheritdoc ERC721
-	function safeTransferFrom(address from, address to, uint256 tokenId) public override(ERC721, IERC721) whenNotPaused {
+	function safeTransferFrom(
+		address from,
+		address to,
+		uint256 tokenId
+	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
 			revert("token is not transferable");
 		}
-		 super.safeTransferFrom(from, to, tokenId);
+		super.safeTransferFrom(from, to, tokenId);
 	}
 
 	/// @inheritdoc ERC721
-	function safeTransferFrom(address from, address to, uint256 tokenId, bytes memory _data) public override(ERC721, IERC721) whenNotPaused {
+	function safeTransferFrom(
+		address from,
+		address to,
+		uint256 tokenId,
+		bytes memory _data
+	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
 			revert("token is not transferable");
 		}
-		 super.safeTransferFrom(from, to, tokenId, _data);
+		super.safeTransferFrom(from, to, tokenId, _data);
 	}
 }

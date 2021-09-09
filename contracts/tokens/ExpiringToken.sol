@@ -19,8 +19,8 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 		_updateValidity(validFrom, validUntil);
 	}
 
-	/// @inheritdoc IExpiringToken
-	function validity() public view override returns (uint256 validFrom, uint256 validUntil) {
+	/// @inheritdoc IBaseToken
+	function validity() public view override(BaseToken, IBaseToken) returns (uint256 validFrom, uint256 validUntil) {
 		return (_validFrom, _validUntil);
 	}
 

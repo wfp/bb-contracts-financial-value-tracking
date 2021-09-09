@@ -12,6 +12,12 @@ import "./IOrganizationFactory.sol";
  * @notice The System Registrar interface
  */
 interface ISystemRegistrar {
+
+	/**
+	 * @dev Emitted when Id gets registered.
+	 */
+	event IdRegistered(bytes32 indexed id, address indexed accountId);
+
 	/**
 	 * @notice Returns the current SystemAccessControl contract. Throws if it's not set.
 	 * @return The SystemAccessControl address.
@@ -77,6 +83,10 @@ interface ISystemRegistrar {
 	// Will be resolved at non hashed label.node
 	// Only proper admin for resolver can call this method
 	function registerRecord(bytes32 label, bytes32 node) external;
+
+	// registers an account to an id
+	// Only proper admin for resolver can call this method
+	function registerId(bytes32 id, address account) external;
 
 	/**
 	 * @dev gets an organization address from an index in an array

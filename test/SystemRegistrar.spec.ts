@@ -52,6 +52,14 @@ describe("SystemRegistrar - valid actions", () => {
 		const resolver = await registrar.resolver(contractNode);
 		expect(ethers.utils.isAddress(resolver)).to.be.true;
 	});
+	it("should properly add an id to an account", async () => {
+		const id = ethers.utils.formatBytes32String("test")
+
+		expect(await registrar.registerId(id, alice.address)).to.emit(registrar, "IdRegistered")
+		.withArgs(id, alice.address);;
+		const address = await registrar.accountIds(id);
+		expect(address).to.equal(alice.address);
+	});
 
 	it("should properly register an arbitrary record", async () => {
 		const accessAddress = await registrar.accessControl();
@@ -149,6 +157,13 @@ describe("SystemRegistrar - invalid actions ", () => {
 
 	it("should fail to set approval from non manager admin", async () => {
 		await expect(registrar.connect(alice).setApprovalForAll(alice.address, true)).revertedWith(
+			"SystemRegistry: not authorised",
+		);
+	});
+	it("should fail to set approval from non manager admin", async () => {
+		const id = ethers.utils.formatBytes32String("test")
+
+		await expect(registrar.connect(alice).registerId(id, alice.address)).revertedWith(
 			"SystemRegistry: not authorised",
 		);
 	});

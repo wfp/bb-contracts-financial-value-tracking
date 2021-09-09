@@ -14,8 +14,8 @@ describe("Organization - valid actions", () => {
 	const amountToMint = Math.pow(10, 8);
 	const decimals = 2;
 	const tokenId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+	const tokenId2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-	const role = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -35,7 +35,7 @@ describe("Organization - valid actions", () => {
 		await token.deployed();
 
 		unique = await uniqueTokenFactory.deploy("test", "test", org.address, false);
-		await unique.deployed()
+		await unique.deployed();
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
 	});
@@ -74,22 +74,40 @@ describe("Organization - valid actions", () => {
 		await expect(org.transfer(role, bob.address, [token.address], [amountToMint])).to.be.reverted;
 	});
 
-	it("should register a token", async () => {
-		const randomAccount = ethers.Wallet.createRandom();
+	it("should register a token and test batch calls", async () => {
+		const zeroBytes = "0x0000000000000000000000000000000000000000000000000000000000000000";
+		await expect(org.registerToken(token.address, tokenId)).to.emit(org, "TokenAdded").withArgs(token.address);
 
-		await expect(org.registerToken(randomAccount.address, tokenId))
-			.to.emit(org, "TokenAdded")
-			.withArgs(randomAccount.address);
-
-		expect(await org.hasToken(randomAccount.address)).to.be.true;
-		expect(await org.hasToken(randomAccount.address)).to.be.true;
-		expect(await org.getTokenByAddress(randomAccount.address)).to.equal(tokenId);
-		expect(await org.getTokenById(tokenId)).to.equal(randomAccount.address);
+		expect(await org.hasToken(token.address)).to.be.true;
+		expect(await org.hasToken(token.address)).to.be.true;
+		expect(await org.getTokenByAddress(token.address)).to.equal(tokenId);
+		expect(await org.getTokenById(tokenId)).to.equal(token.address);
 		expect(await org.getTokensCount()).to.equal(1);
 
 		const getTokenAt = await org.getTokenAt(0);
-		expect(getTokenAt.token).to.equal(randomAccount.address);
+		expect(getTokenAt.token).to.equal(token.address);
 		expect(getTokenAt.id).to.equal(tokenId);
+
+		await org.registerToken(unique.address, tokenId2);
+		expect(await org.getTokensCount()).to.equal(2);
+
+		expect(await org.getTokensAt(0, 1)).to.eql([token.address]);
+		expect(await org.getTokensAt(0, 0)).to.eql([token.address, unique.address]);
+
+		const validities1 = await org.getValidities(0, 1);
+		const validities2 = await org.getValidities(0, 0);
+
+		expect(validities1[0][0].toString()).to.equal("0");
+		expect(validities1[1][0].toString()).to.equal("0");
+		expect(validities1[2][0].toString()).to.equal(zeroBytes);
+
+		expect(validities2[0][0].toString()).to.equal("0");
+		expect(validities2[1][0].toString()).to.equal("0");
+		expect(validities2[2][0].toString()).to.equal(zeroBytes);
+
+		expect(validities2[0][1].toString()).to.equal("0");
+		expect(validities2[1][1].toString()).to.equal("0");
+		expect(validities2[2][1].toString()).to.equal(zeroBytes);
 	});
 
 	it("should mint then transfer then burn", async () => {
@@ -104,7 +122,7 @@ describe("Organization - valid actions", () => {
 
 	it("should mint load test", async () => {
 		await org.registerToken(token.address, tokenId);
-		const arraySizeMint = 1000
+		const arraySizeMint = 1000;
 		const receivers = Array(arraySizeMint).fill(alice.address);
 		const amountsMint = Array(arraySizeMint).fill(100);
 
@@ -113,7 +131,7 @@ describe("Organization - valid actions", () => {
 
 	it("should burn load test", async () => {
 		await org.registerToken(token.address, tokenId);
-		const arraySizeBurn = 950
+		const arraySizeBurn = 950;
 		const amountsBurn = Array(arraySizeBurn).fill(100);
 		const tokens = Array(arraySizeBurn).fill(token.address);
 		await org.mint(token.address, [alice.address], [amountToMint]);
@@ -125,13 +143,13 @@ describe("Organization - valid actions", () => {
 		const uniqueTokenIds = [1, 2];
 		await org.registerToken(unique.address, tokenId);
 
-		await org.mintUniques(unique.address, [alice.address, bob.address], uniqueTokenIds)
+		await org.mintUniques(unique.address, [alice.address, bob.address], uniqueTokenIds);
 		expect(await unique.balanceOf(alice.address)).to.equal(1);
 		expect(await unique.balanceOf(bob.address)).to.equal(1);
 		expect(await unique.ownerOf(1)).to.equal(alice.address);
 		expect(await unique.ownerOf(2)).to.equal(bob.address);
 
-		await org.burnUniques([unique.address, unique.address], uniqueTokenIds)
+		await org.burnUniques([unique.address, unique.address], uniqueTokenIds);
 		expect(await unique.balanceOf(alice.address)).to.equal(0);
 		expect(await unique.balanceOf(bob.address)).to.equal(0);
 	});
@@ -264,9 +282,9 @@ describe("Organization - invalid actions", () => {
 	});
 
 	it("should fail to register a token", async () => {
-		await expect(org.registerToken(ethers.constants.AddressZero, tokenInfo.id)).revertedWith(
-			"Organization: invalid token address",
-		);
+		// await expect(org.registerToken(ethers.constants.AddressZero, tokenInfo.id)).revertedWith(
+		// 	"Organization: invalid token address",
+		// );
 		await expect(org.registerToken(token.address, ethers.constants.HashZero)).revertedWith(
 			"Organization: invalid token ID",
 		);
@@ -399,9 +417,7 @@ describe("Organization - invalid actions", () => {
 		await expect(org.connect(alice).burnUniques([unique.address], [amountToMint])).revertedWith(
 			"Organization: not an admin",
 		);
-		await expect(org.burnUniques([unique.address], [amountToMint])).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.burnUniques([unique.address], [amountToMint])).revertedWith("Organization: unknown token");
 
 		await org.registerToken(unique.address, tokenInfo.id);
 

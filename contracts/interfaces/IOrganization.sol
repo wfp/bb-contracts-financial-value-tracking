@@ -126,6 +126,25 @@ interface IOrganization {
 	function getTokenByAddress(address token) external view returns (bytes32 tokenId);
 
 	/**
+	 * @dev gets token in range of from to, to.
+	 * If range is 0 to 0 will return all tokens.
+	 */
+	function getTokensAt(uint256 from, uint256 to) external view returns (address[] memory);
+
+	/**
+	 * @dev gets tokens validity in range of from to, to.
+	 * If range is 0 to 0 will return all tokens.
+	 */
+	function getValidities(uint256 from, uint256 to)
+		external
+		view
+		returns (
+			uint256[] memory valid_from,
+			uint256[] memory valid_until,
+			bytes32[] memory metadata
+		);
+
+	/**
 	 * @dev Returns whether the specified `token` has already been registered
 	 */
 	function hasToken(address token) external view returns (bool);
@@ -259,10 +278,7 @@ interface IOrganization {
 	 * Requirements:
 	 * - the caller must have the `ORG_ADMIN_ROLE`.
 	 */
-	function burnUniques(
-		address[] memory tokens,
-		uint256[] memory tokenIds
-	) external;
+	function burnUniques(address[] memory tokens, uint256[] memory tokenIds) external;
 
 	/**
 	 * @dev Pauses all token transfers.

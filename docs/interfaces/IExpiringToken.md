@@ -4,14 +4,6 @@
 
 
 
-
-### `validity() → uint256 validFrom, uint256 validUntil` (external)
-
-
-
-Returns the current token's validity period (valid from and to),
-as a UNIX timestamp (in s.)
-
 ### `isValid() → bool` (external)
 
 

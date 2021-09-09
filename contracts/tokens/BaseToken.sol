@@ -91,6 +91,11 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
+	function validity() public view virtual override(IBaseToken) returns (uint256 validFrom, uint256 validUntil) {
+		return (0, 0);
+	}
+
+	/// @inheritdoc IBaseToken
 	function changeOrganization(address _newOrganization) public override onlyAdminManager {
 		_organization = IOrganization(_newOrganization);
 	}
