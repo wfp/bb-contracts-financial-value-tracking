@@ -15,6 +15,9 @@ require("dotenv").config();
  */
 const config: HardhatUserConfig = {
 	defaultNetwork: "hardhat",
+	typechain: {
+		target: 'web3-v1',
+	},
 	networks: {
 		hardhat: {
 			blockGasLimit: 30_000_000,
