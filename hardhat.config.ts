@@ -20,20 +20,18 @@ const config: HardhatUserConfig = {
 			blockGasLimit: 30_000_000,
 			gas: 20_000_000,
 			allowUnlimitedContractSize: true,
-			// mining: {
-			// 	auto: false,
-			// 	interval: 5000
-			//   },
 		},
 		"wfp-production": {
 			url: "http://127.0.0.1:8545",
-			timeout: 30_000,
 			chainId: 16962,
 		},
 		"bds-local": {
 			url: "http://127.0.0.1:8545",
-			timeout: 30_000,
-			accounts: ['0xb9a8b671a1d46b581b2b4ec01b39fa2d25d69228771e5011e50ca6cc951d33be', '0xe2033d436ce0614acc1ee15bd20428b066013f827a15cc78b063f83ac0baae64'],
+			accounts: ['0xb9a8b671a1d46b581b2b4ec01b39fa2d25d69228771e5011e50ca6cc951d33be', '0xe2033d436ce0614acc1ee15bd20428b066013f827a15cc78b063f83ac0baae64', '0xa17dd5704f87a9cd9bf78b552dc5ffc501399f64cab4cd724589d4d6fbb42db5', '0x2e1d0fa418766f7a54421745631be952639ce5f68842a8ac80081cebfa64bdbf'],
+			mining: {
+				auto: false,
+				interval: 5000
+			},
 		},
 	},
 	solidity: {
