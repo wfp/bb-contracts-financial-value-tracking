@@ -15,9 +15,6 @@ require("dotenv").config();
  */
 const config: HardhatUserConfig = {
 	defaultNetwork: "hardhat",
-	typechain: {
-		target: 'web3-v1',
-	},
 	networks: {
 		hardhat: {
 			blockGasLimit: 30_000_000,
@@ -32,6 +29,11 @@ const config: HardhatUserConfig = {
 			url: "http://127.0.0.1:8545",
 			timeout: 30_000,
 			chainId: 16962,
+		},
+		"bds-local": {
+			url: "http://127.0.0.1:8545",
+			timeout: 30_000,
+			accounts: ['0xb9a8b671a1d46b581b2b4ec01b39fa2d25d69228771e5011e50ca6cc951d33be', '0xe2033d436ce0614acc1ee15bd20428b066013f827a15cc78b063f83ac0baae64'],
 		},
 	},
 	solidity: {
