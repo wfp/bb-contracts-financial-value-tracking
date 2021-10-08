@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2
 pragma solidity >=0.7.0 <0.8.0;
+pragma experimental ABIEncoderV2;
 
 import "@ensdomains/ens/contracts/ENS.sol";
 
@@ -12,11 +13,10 @@ import "./IOrganizationFactory.sol";
  * @notice The System Registrar interface
  */
 interface ISystemRegistrar {
-
 	/**
 	 * @dev Emitted when Id gets registered.
 	 */
-	event IdRegistered(bytes32 indexed id, address indexed accountId);
+	event IdRegistered(bytes32 indexed id, address indexed org, address indexed accountId);
 
 	/**
 	 * @notice Returns the current SystemAccessControl contract. Throws if it's not set.
@@ -84,9 +84,45 @@ interface ISystemRegistrar {
 	// Only proper admin for resolver can call this method
 	function registerRecord(bytes32 label, bytes32 node) external;
 
-	// registers an account to an id
-	// Only proper admin for resolver can call this method
-	function registerId(bytes32 id, address account) external;
+	// registers an account to an id for an org
+	// Only proper org admin can call this
+	// Also if first time using id for org will log it
+	// Will check all orgs if blank array, or can check targeted orgs
+	function registerId(
+		bytes32 id,
+		address org,
+		address account,
+		address[] memory orgs
+	) external;
+
+	// returns all the orgs of the system
+	function getAllOrgs() external view returns (address[] memory);
+
+	// returns the address related to the id for every org
+	// orgs left blank will run for all orgs, or targeted amount
+	function getIdForEveryOrg(address[] memory orgs, bytes32 id)
+		external
+		view
+		returns (address[] memory, address[] memory);
+
+	// returns all ids in the system
+	// from and to set to 0 will return all ids
+	function getAllIds(uint256 from, uint256 to) external view returns (bytes32[] memory);
+
+	// returns the Id and the associated orgs it is listed in and the addresses related to said orgs
+	// orgs left blank will run for all orgs, or targeted amount
+	function getAllIdsForOrg(
+		uint256 fromId,
+		uint256 toId,
+		address[] memory orgs
+	)
+		external
+		view
+		returns (
+			bytes32[] memory,
+			address[][] memory,
+			address[][] memory
+		);
 
 	/**
 	 * @dev gets an organization address from an index in an array

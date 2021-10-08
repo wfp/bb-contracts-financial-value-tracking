@@ -159,7 +159,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		returns (
 			uint256[] memory valid_from,
 			uint256[] memory valid_until,
-			bytes32[] memory metadata
+			bytes32[] memory metadata,
+			address[] memory tokenAddresses
 		)
 	{
 		require(to <= _tokens.length, "Organization: index out of bounds");
@@ -169,6 +170,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		uint256[] memory validFromArray = new uint256[](to.sub(from));
 		uint256[] memory validToArray = new uint256[](to.sub(from));
 		bytes32[] memory metadataArray = new bytes32[](to.sub(from));
+		address[] memory tokenAddressesArray = new address[](to.sub(from));
 
 		while (from < to) {
 			(uint256 validFrom, uint256 validTo) = BaseToken(_tokens[from]).validity();
@@ -176,10 +178,10 @@ contract Organization is IOrganization, Pausable, AccessControl {
 			validFromArray[from] = validFrom;
 			validToArray[from] = validTo;
 			metadataArray[from] = metadata;
-
+			tokenAddressesArray[from] = _tokens[from];
 			from += 1;
 		}
-		return (validFromArray, validToArray, metadataArray);
+		return (validFromArray, validToArray, metadataArray, tokenAddressesArray);
 	}
 
 	/// @inheritdoc IOrganization
@@ -320,47 +322,44 @@ contract Organization is IOrganization, Pausable, AccessControl {
 
 	/// @inheritdoc IOrganization
 	function mint(
-		address token,
+		address[] memory tokens,
 		address[] memory accounts,
 		uint256[] memory values
-	) public override whenNotPaused onlyAdmin onlyValidToken(token) {
+	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
-		uint256 totalMinted = 0;
+		require(accounts.length == tokens.length, "Organization: accounts and tokens length mismatch");
 		for (uint256 i = 0; i < accounts.length; i += 1) {
-			BaseToken(token).mint(accounts[i], values[i]);
-			totalMinted = totalMinted.add(values[i]);
+			IBaseToken(tokens[i]).mint(accounts[i], values[i]);
 		}
-		emit Minted(token, totalMinted);
+		emit Minted();
 	}
 
 	/// @inheritdoc IOrganization
 	function burn(
 		address[] memory tokens,
-		address account,
+		address[] memory accounts,
 		uint256[] memory values
 	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
-		uint256 totalBurned = 0;
+		require(tokens.length == accounts.length, "Organization: tokens and accounts length mismatch");
 		for (uint256 i = 0; i < tokens.length; i += 1) {
-			BaseToken(tokens[i]).burn(account, values[i]);
-			totalBurned = totalBurned.add(values[i]);
+			IBaseToken(tokens[i]).burn(accounts[i], values[i]);
 		}
-		emit Burned(account, totalBurned);
+		emit Burned();
 	}
 
 	/// @inheritdoc IOrganization
 	function mintUniques(
-		address token,
+		address[] memory tokens,
 		address[] memory accounts,
 		uint256[] memory tokenIds
-	) public override whenNotPaused onlyAdmin onlyValidToken(token) {
+	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(accounts.length == tokenIds.length, "Organization: accounts and values length mismatch");
-		uint256 totalMinted = 0;
-		while (totalMinted < accounts.length) {
-			IUniqueToken(token).mint(accounts[totalMinted], tokenIds[totalMinted]);
-			totalMinted += 1;
+		require(accounts.length == tokens.length, "Organization: accounts and tokens length mismatch");
+		for (uint256 i = 0; i < tokens.length; i += 1) {
+			IUniqueToken(tokens[i]).mint(accounts[i], tokenIds[i]);
 		}
-		emit MintedUniques(token, totalMinted);
+		emit MintedUniques();
 	}
 
 	/// @inheritdoc IOrganization

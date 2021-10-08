@@ -2,20 +2,41 @@ import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
 import chai, { expect } from "chai";
 import { ethers, waffle } from "hardhat";
 
-import { SystemAccessControl, SystemRegistrar } from "../typechain";
+import { SystemAccessControl, SystemRegistrar, Organization, OrganizationFactory } from "../typechain";
 import { getContractFactory } from "./utils";
 
 chai.use(waffle.solidity);
 
 describe("SystemRegistrar - valid actions", () => {
-	let registrar: SystemRegistrar, alice: SignerWithAddress, owner: SignerWithAddress;
+	let registrar: SystemRegistrar,
+		alice: SignerWithAddress,
+		owner: SignerWithAddress,
+		org: Organization,
+		orgFactory: OrganizationFactory;
 
 	beforeEach(async () => {
 		[owner, alice] = await ethers.getSigners();
 
 		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
+		const organizationFactory = await getContractFactory("Organization", owner);
+		const organizationFactoryFactory = await getContractFactory("OrganizationFactory", owner);
+
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+
+		const organizationFactoryAddress = await registrar.organizationFactory();
+		orgFactory = organizationFactoryFactory.attach(organizationFactoryAddress);
+		const id = ethers.utils.formatBytes32String("test");
+
+		const accessAddress = await registrar.accessControl();
+		const access = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
+
+		await access.grantRole(await access.USER_ADMIN(), owner.address);
+		await access.grantRole(await access.ADMIN_MANAGER_ROLE(), orgFactory.address);
+
+		await orgFactory.newOrganization(id);
+		org = organizationFactory.attach(await registrar.getOrganizationAt(0));
+		await org.grantRole(await org.ORG_ADMIN_ROLE(), owner.address);
 	});
 
 	it("should properly register Access Control", async () => {
@@ -43,8 +64,8 @@ describe("SystemRegistrar - valid actions", () => {
 		const name = ethers.utils.namehash("test.org");
 
 		expect(await registrar.addr(name)).to.equal(alice.address);
-		expect(await registrar.getOrganizationAt(0)).to.equal(alice.address)
-		expect(await registrar.getOrganizationLength()).to.equal(1)
+		expect(await registrar.getOrganizationAt(1)).to.equal(alice.address);
+		expect(await registrar.getOrganizationLength()).to.equal(2);
 	});
 
 	it("should properly return resolver", async () => {
@@ -52,13 +73,45 @@ describe("SystemRegistrar - valid actions", () => {
 		const resolver = await registrar.resolver(contractNode);
 		expect(ethers.utils.isAddress(resolver)).to.be.true;
 	});
-	it("should properly add an id to an account", async () => {
-		const id = ethers.utils.formatBytes32String("test")
+	it("should properly add an id to an account and test the getters", async () => {
+		const id = ethers.utils.formatBytes32String("test");
 
-		expect(await registrar.registerId(id, alice.address)).to.emit(registrar, "IdRegistered")
-		.withArgs(id, alice.address);;
-		const address = await registrar.accountIds(id);
+		expect(await registrar.registerId(id, org.address, alice.address, [org.address]))
+			.to.emit(registrar, "IdRegistered")
+			.withArgs(id, org.address, alice.address);
+		const address = await registrar.accountIds(id, org.address);
 		expect(address).to.equal(alice.address);
+		expect(await registrar.idCount()).to.equal("1");
+		expect(await registrar.allIds(0)).to.equal(id);
+
+		await registrar.registerId(id, org.address, alice.address, []);
+		expect(await registrar.idCount()).to.equal("1");
+		expect(await registrar.allIds(0)).to.equal(id);
+
+		const allIdsForEveryOrg = await registrar.getIdForEveryOrg([], id);
+		expect(allIdsForEveryOrg[0][0]).to.equal(alice.address);
+		expect(allIdsForEveryOrg[1][0]).to.equal(org.address);
+		const allIdsForEveryOrgTargeted = await registrar.getIdForEveryOrg([org.address], id);
+		expect(allIdsForEveryOrg).to.eql(allIdsForEveryOrgTargeted);
+
+		const allIds = await registrar.getAllIds(0, 0);
+		expect(allIds[0]).to.equal(id);
+		const allIdsTargeted = await registrar.getAllIds(0, 1);
+		expect(allIds).to.eql(allIdsTargeted);
+
+		const allIdsForOrg = await registrar.getAllIdsForOrg(0, 0, []);
+		expect(allIdsForOrg[0][0]).to.equal(id);
+		expect(allIdsForOrg[1][0][0]).to.equal(alice.address);
+		expect(allIdsForOrg[2][0][0]).to.equal(org.address);
+
+		const allIdsForOrgTargeted = await registrar.getAllIdsForOrg(0, 1, [org.address]);
+		expect(allIdsForOrg).to.eql(allIdsForOrgTargeted);
+
+	});
+
+	it("should get all orgs", async () => {
+		const allOrgs = await registrar.getAllOrgs();
+		expect(allOrgs[0]).to.equal(org.address);
 	});
 
 	it("should properly register an arbitrary record", async () => {
@@ -96,15 +149,20 @@ describe("SystemRegistrar - valid actions", () => {
 
 describe("SystemRegistrar - invalid actions ", () => {
 	let registrar: SystemRegistrar, accessControl: SystemAccessControl;
-	let alice: SignerWithAddress, owner: SignerWithAddress;
+	let alice: SignerWithAddress, owner: SignerWithAddress, org: Organization;
 	const testLabel = ethers.utils.id("test");
 
 	beforeEach(async () => {
 		[owner, alice] = await ethers.getSigners();
 
 		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
+		const organizationFactory = await getContractFactory("Organization", owner);
+
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+
+		org = await organizationFactory.deploy(registrar.address, owner.address);
+		await org.deployed();
 
 		const accessAddress = await registrar.accessControl();
 		accessControl = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
@@ -161,9 +219,9 @@ describe("SystemRegistrar - invalid actions ", () => {
 		);
 	});
 	it("should fail to set approval from non manager admin", async () => {
-		const id = ethers.utils.formatBytes32String("test")
+		const id = ethers.utils.formatBytes32String("test");
 
-		await expect(registrar.connect(alice).registerId(id, alice.address)).revertedWith(
+		await expect(registrar.connect(alice).registerId(id, org.address, alice.address, [])).revertedWith(
 			"SystemRegistry: not authorised",
 		);
 	});

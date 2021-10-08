@@ -32,17 +32,17 @@ interface IOrganization {
 	/**
 	 * @dev Emitted when new tokens are minted for the `token`, amounting to total `amount`
 	 */
-	event Minted(address indexed token, uint256 amount);
+	event Minted();
 
 	/**
 	 * @dev Emitted when tokens are burnt from the `token`, amounting to total `amount`
 	 */
-	event Burned(address indexed account, uint256 amount);
+	event Burned();
 
 	/**
 	 * @dev Emitted when new uniques are minted for the `token`, amounting to total `amount`
 	 */
-	event MintedUniques(address indexed token, uint256 amount);
+	event MintedUniques();
 
 	/**
 	 * @dev Emitted when uniques are burnt, amounting to total `amount`
@@ -141,7 +141,8 @@ interface IOrganization {
 		returns (
 			uint256[] memory valid_from,
 			uint256[] memory valid_until,
-			bytes32[] memory metadata
+			bytes32[] memory metadata,
+			address[] memory tokenAddresses
 		);
 
 	/**
@@ -242,7 +243,7 @@ interface IOrganization {
 	 * - the caller must have the `ORG_ADMIN_ROLE`.
 	 */
 	function mint(
-		address token,
+		address[] memory tokens,
 		address[] memory accounts,
 		uint256[] memory values
 	) external;
@@ -255,7 +256,7 @@ interface IOrganization {
 	 */
 	function burn(
 		address[] memory tokens,
-		address account,
+		address[] memory accounts,
 		uint256[] memory values
 	) external;
 
@@ -267,7 +268,7 @@ interface IOrganization {
 	 * - the caller must have the `ORG_ADMIN_ROLE`.
 	 */
 	function mintUniques(
-		address token,
+		address[] memory tokens,
 		address[] memory accounts,
 		uint256[] memory tokenIds
 	) external;

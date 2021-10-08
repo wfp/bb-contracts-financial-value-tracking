@@ -67,10 +67,10 @@ contract ProxyWallet is ERC721Holder {
 	 * given `data` on the `to` contract target. It ensures that the sender is
 	 * authorized to execute the call on the `to` target
 	 */
-	function execute(address to, bytes memory data) public onlyAuthorized(to) returns (bytes memory) {
-		bytes memory ret = to.functionCall(data);
+	function execute(address to, bytes memory data) public onlyAuthorized(to) returns (bool) {
+		(bool success, ) = to.call(data);
 		emit Executed(to, data);
-		return ret;
+		return success;
 	}
 
 	/**

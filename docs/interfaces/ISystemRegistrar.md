@@ -62,11 +62,41 @@ Register an organization at the specified address with the specified label
 The contract address will be available at `label.org`. Also adds address to organization list
 
 
-### `registerId(bytes32 id, address account)` (external)
+### `registerId(bytes32 id, address org, address account, address[] orgs)` (external)
 
 
 
-Register an account at the specified address. Only proper admin can cal this
+Register an Id with a specified address for an organization.
+Only proper org admin can call this. Also stores a mapping of all
+Ids if it is the first time the ID is being used for an org.
+Will check all orgs if blank array, or can check targeted orgs.
+
+
+### `getAllOrgs() -> address[]` (external)
+
+
+returns all the orgs of the system
+
+### `getIdForEveryOrg(address[] orgs, bytes32 id) -> (address[], address[])` (external)
+
+
+returns the address related to the id for every org
+orgs left blank will run for all orgs, or targeted amount
+
+
+### `getAllIds(uin256 from , uint256 to) -> bytes32[] memory` (external)
+
+
+returns all ids in the system
+from and to set to 0 will return all ids
+
+### `getAllIdsForOrg(uint256 fromId, uint256 toId, address[] orgs) -> (bytes32[] memory, address[][] memory, address[][] memory)` (external)
+
+
+ returns the Id and the associated orgs it is listed in and the addresses related to said orgs
+ orgs left blank will run for all orgs, or targeted amount
+
+
 
 ### `getOrganizaitonAt(uint256 index)` (external)
 

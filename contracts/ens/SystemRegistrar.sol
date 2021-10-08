@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2
 pragma solidity >=0.7.0 <0.8.0;
+pragma experimental ABIEncoderV2;
 
 import "@ensdomains/ens/contracts/ENSRegistry.sol";
 import "@ensdomains/ens/contracts/ENS.sol";
@@ -16,6 +17,7 @@ import "../OrganizationFactory.sol";
 import "../interfaces/ISystemRegistrar.sol";
 import "../interfaces/ITokenFactory.sol";
 import "../interfaces/IWalletFactory.sol";
+import "../interfaces/IOrganization.sol";
 
 /**
  * The System ENS registry contract.
@@ -60,8 +62,9 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 	ENS public override ens;
 	EnumerableSet.AddressSet organizations;
-	mapping(bytes32 => address) public accountIds;
-
+	mapping(bytes32 => mapping(address => address)) public accountIds;
+	mapping(uint256 => bytes32) public allIds;
+	uint256 public idCount;
 	/**
 	 * @dev Checks that the caller has the `ADMIN_MANAGER_ROLE` role
 	 */
@@ -196,9 +199,96 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	/// @inheritdoc ISystemRegistrar
-	function registerId(bytes32 id, address account) public override onlyAdminManager {
-		accountIds[id] = account;
-		emit IdRegistered(id, account);
+	function registerId(
+		bytes32 id,
+		address org,
+		address account,
+		address[] memory orgs
+	) public override onlyAdminManager {
+		IOrganization(org).isAdmin(msg.sender);
+		orgs = orgs.length == 0 ? getAllOrgs() : orgs;
+
+		bool isUsed;
+		for (uint256 i = 0; i < orgs.length; i += 1) {
+			if (accountIds[id][orgs[i]] != address(0)) {
+				isUsed = true;
+			}
+		}
+
+		if (!isUsed) {
+			allIds[idCount] = id;
+			idCount++;
+		}
+		accountIds[id][org] = account;
+		emit IdRegistered(id, org, account);
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function getAllOrgs() public view override returns (address[] memory) {
+		uint256 orgs = getOrganizationLength();
+		address[] memory orgArray = new address[](orgs);
+		for (uint256 i = 0; i < orgs; i += 1) {
+			orgArray[i] = getOrganizationAt(i);
+		}
+		return orgArray;
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function getIdForEveryOrg(address[] memory orgs, bytes32 id)
+		public
+		view
+		override
+		returns (address[] memory, address[] memory)
+	{
+		require(orgs.length <= getOrganizationLength(), "Organization: index out of bounds");
+		orgs = orgs.length == 0 ? getAllOrgs() : orgs;
+		address[] memory addressArray = new address[](orgs.length);
+		address[] memory idOrg = new address[](orgs.length);
+		for (uint256 i = 0; i < orgs.length; i += 1) {
+			addressArray[i] = accountIds[id][orgs[i]];
+		}
+
+		return (addressArray, orgs);
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function getAllIds(uint256 from, uint256 to) public view override returns (bytes32[] memory) {
+		to = to == 0 ? idCount : to;
+		bytes32[] memory idArray = new bytes32[](to - from);
+		while (from < to) {
+			idArray[from] = allIds[from];
+			from += 1;
+		}
+		return idArray;
+	}
+
+	/// @inheritdoc ISystemRegistrar
+	function getAllIdsForOrg(
+		uint256 fromId,
+		uint256 toId,
+		address[] memory orgs
+	)
+		public
+		view
+		override
+		returns (
+			bytes32[] memory,
+			address[][] memory,
+			address[][] memory
+		)
+	{
+		toId = toId == 0 ? idCount : toId;
+		bytes32[] memory idArray = new bytes32[](toId - fromId);
+		address[][] memory idOrgs = new address[][](toId - fromId);
+		address[][] memory addressArrays = new address[][](toId - fromId);
+		idArray = getAllIds(fromId, toId);
+		for (uint256 i = 0; i < idArray.length; i += 1) {
+			(address[] memory addressReturn, address[] memory orgReturn) = getIdForEveryOrg(orgs, idArray[i]);
+			addressArrays[i] = addressReturn;
+			idOrgs[i] = orgReturn;
+		}
+
+		return (idArray, addressArrays, idOrgs);
 	}
 
 	function _label(address account) internal pure returns (bytes32) {

@@ -53,7 +53,7 @@ describe("Organization - valid actions", () => {
 		const role = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 		const role2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 		await org.registerToken(token.address, tokenId);
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.mint([token.address], [alice.address], [amountToMint]);
 
 		await expect(org.authorizeTransfer(role, role)).to.emit(org, "AuthorizedTransfer").withArgs(role, role);
 		expect(await org.isTransferAuthorized(role, role)).to.be.true;
@@ -62,7 +62,7 @@ describe("Organization - valid actions", () => {
 			.withArgs(alice.address, org.address, role);
 
 		await org.connect(alice).transfer(category, alice.address, [token.address], [amountToMint]);
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.mint([token.address], [alice.address], [amountToMint]);
 		await org.adjustUserRole(alice.address, role2);
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
 		await expect(org.transfer(role2, alice.address, [token.address], [amountToMint])).to.be.reverted;
@@ -100,23 +100,27 @@ describe("Organization - valid actions", () => {
 		expect(validities1[0][0].toString()).to.equal("0");
 		expect(validities1[1][0].toString()).to.equal("0");
 		expect(validities1[2][0].toString()).to.equal(zeroBytes);
+		expect(validities1[3][0].toString()).to.equal(token.address);
 
 		expect(validities2[0][0].toString()).to.equal("0");
 		expect(validities2[1][0].toString()).to.equal("0");
 		expect(validities2[2][0].toString()).to.equal(zeroBytes);
+		expect(validities2[3][0].toString()).to.equal(token.address);
 
 		expect(validities2[0][1].toString()).to.equal("0");
 		expect(validities2[1][1].toString()).to.equal("0");
 		expect(validities2[2][1].toString()).to.equal(zeroBytes);
+		expect(validities2[3][1].toString()).to.equal(unique.address);
+
 	});
 
 	it("should mint then transfer then burn", async () => {
 		await org.registerToken(token.address, tokenId);
 
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.mint([token.address], [alice.address], [amountToMint]);
 		expect(await token.balanceOf(alice.address)).to.equal(amountToMint);
 
-		await org.burn([token.address], alice.address, [amountToMint]);
+		await org.burn([token.address], [alice.address], [amountToMint]);
 		expect(await token.balanceOf(alice.address)).to.equal(0);
 	});
 
@@ -125,8 +129,9 @@ describe("Organization - valid actions", () => {
 		const arraySizeMint = 1000;
 		const receivers = Array(arraySizeMint).fill(alice.address);
 		const amountsMint = Array(arraySizeMint).fill(100);
+		const tokens = Array(arraySizeMint).fill(token.address);
 
-		await org.mint(token.address, receivers, amountsMint);
+		await org.mint(tokens, receivers, amountsMint);
 	});
 
 	it("should burn load test", async () => {
@@ -134,16 +139,18 @@ describe("Organization - valid actions", () => {
 		const arraySizeBurn = 950;
 		const amountsBurn = Array(arraySizeBurn).fill(100);
 		const tokens = Array(arraySizeBurn).fill(token.address);
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		const receivers = Array(arraySizeBurn).fill(alice.address);
 
-		await org.burn(tokens, alice.address, amountsBurn);
+		await org.mint(tokens, receivers, amountsBurn);
+
+		await org.burn(tokens, receivers, amountsBurn);
 	});
 
 	it("should mint then burn uniques", async () => {
 		const uniqueTokenIds = [1, 2];
 		await org.registerToken(unique.address, tokenId);
 
-		await org.mintUniques(unique.address, [alice.address, bob.address], uniqueTokenIds);
+		await org.mintUniques([unique.address, unique.address], [alice.address, bob.address], uniqueTokenIds);
 		expect(await unique.balanceOf(alice.address)).to.equal(1);
 		expect(await unique.balanceOf(bob.address)).to.equal(1);
 		expect(await unique.ownerOf(1)).to.equal(alice.address);
@@ -161,7 +168,7 @@ describe("Organization - valid actions", () => {
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 		await org.registerToken(token.address, tokenId);
 
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.mint([token.address], [alice.address], [amountToMint]);
 		expect(await token.balanceOf(alice.address)).to.equal(amountToMint);
 
 		await expect(org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]))
@@ -211,7 +218,7 @@ describe("Organization - valid actions", () => {
 		await org.registerToken(token.address, tokenId);
 		await org.registerToken(token2.address, token2Id);
 
-		await org.mint(token2.address, [alice.address], [amountToMint]);
+		await org.mint([token2.address], [alice.address], [amountToMint]);
 		expect(await token2.balanceOf(alice.address)).to.equal(amountToMint);
 
 		await org.swap(alice.address, token2.address, token.address, amountToMint, amountToMint);
@@ -313,12 +320,11 @@ describe("Organization - invalid actions", () => {
 			"Organization: tokens and amount length mismatch",
 		);
 
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.mint([token.address], [alice.address], [amountToMint]);
 		await org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]);
 
-		await expect(org.transfer(txId, bob.address, [token.address], [amountToMint])).revertedWith(
-			"Organization: transaction already known",
-		);
+		await expect(org.transfer(txId, bob.address, [token.address], [amountToMint])).to.be.reverted;
+
 	});
 
 	it("should fail to swap a transfer", async () => {
@@ -354,7 +360,7 @@ describe("Organization - invalid actions", () => {
 
 		await org.registerToken(token.address, tokenInfo.id);
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
-		await org.mint(token.address, [alice.address], [amountToMint]);
+		await org.mint([token.address], [alice.address], [amountToMint]);
 		await org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]);
 
 		await expect(org.adjust(txId, owner.address, bob.address, [token.address], [amountToMint])).revertedWith(
@@ -369,55 +375,59 @@ describe("Organization - invalid actions", () => {
 	});
 
 	it("should fail to mint a token", async () => {
-		await expect(org.connect(alice).mint(token.address, [alice.address], [amountToMint])).revertedWith(
+		await expect(org.connect(alice).mint([token.address], [alice.address], [amountToMint])).revertedWith(
 			"Organization: not an admin",
 		);
-		await expect(org.mint(token.address, [alice.address], [amountToMint])).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.mint([token.address], [alice.address], [amountToMint])).to.be.reverted;
 
 		await org.registerToken(token.address, tokenInfo.id);
 
-		await expect(org.mint(token.address, [alice.address], [amountToMint, amountToMint])).revertedWith(
+		await expect(org.mint([token.address], [alice.address], [amountToMint, amountToMint])).revertedWith(
 			"Organization: accounts and values length mismatch",
 		);
+		await expect(
+			org.mint([token.address], [alice.address, alice.address], [amountToMint, amountToMint]),
+		).revertedWith("Organization: accounts and tokens length mismatch");
 	});
 
 	it("should fail to burn a token", async () => {
-		await expect(org.connect(alice).burn([token.address], alice.address, [amountToMint])).revertedWith(
+		await expect(org.connect(alice).burn([token.address], [alice.address], [amountToMint])).revertedWith(
 			"Organization: not an admin",
 		);
-		await expect(org.burn([token.address], alice.address, [amountToMint])).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.burn([token.address], [alice.address], [amountToMint])).to.be.reverted;
 
 		await org.registerToken(token.address, tokenInfo.id);
 
-		await expect(org.burn([token.address], alice.address, [amountToMint, amountToMint])).revertedWith(
+		await expect(org.burn([token.address], [alice.address], [amountToMint, amountToMint])).revertedWith(
 			"Organization: tokens and values length mismatch",
+		);
+
+		await expect(org.burn([token.address], [alice.address, alice.address], [amountToMint])).revertedWith(
+			"Organization: tokens and accounts length mismatch",
 		);
 	});
 
 	it("should fail to mint a unique", async () => {
-		await expect(org.connect(alice).mintUniques(unique.address, [alice.address], [amountToMint])).revertedWith(
+		await expect(org.connect(alice).mintUniques([unique.address], [alice.address], [amountToMint])).revertedWith(
 			"Organization: not an admin",
 		);
-		await expect(org.mintUniques(unique.address, [alice.address], [amountToMint])).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.mintUniques([unique.address], [alice.address], [amountToMint])).to.be.reverted;
 
 		await org.registerToken(unique.address, tokenInfo.id);
 
-		await expect(org.mintUniques(unique.address, [alice.address], [amountToMint, amountToMint])).revertedWith(
+		await expect(org.mintUniques([unique.address], [alice.address], [amountToMint, amountToMint])).revertedWith(
 			"Organization: accounts and values length mismatch",
 		);
+
+		await expect(org.mintUniques([token.address], [alice.address, alice.address], [amountToMint, amountToMint])).to
+			.be.reverted;
 	});
 
 	it("should fail to burn a unique", async () => {
 		await expect(org.connect(alice).burnUniques([unique.address], [amountToMint])).revertedWith(
 			"Organization: not an admin",
 		);
-		await expect(org.burnUniques([unique.address], [amountToMint])).revertedWith("Organization: unknown token");
+		await expect(org.burnUniques([unique.address], [amountToMint])).to.be.reverted;
 
 		await org.registerToken(unique.address, tokenInfo.id);
 
@@ -451,7 +461,7 @@ describe("Organization - invalid actions", () => {
 		await expect(org.swap(alice.address, token.address, token.address, amountToMint, amountToMint)).revertedWith(
 			"Pausable: paused",
 		);
-		await expect(org.mint(token.address, [alice.address], [amountToMint])).revertedWith("Pausable: paused");
-		await expect(org.burn([token.address], alice.address, [amountToMint])).revertedWith("Pausable: paused");
+		await expect(org.mint([token.address], [alice.address], [amountToMint])).revertedWith("Pausable: paused");
+		await expect(org.burn([token.address], [alice.address], [amountToMint])).revertedWith("Pausable: paused");
 	});
 });

@@ -73,11 +73,11 @@ Will return address(0x0) if not registered.
 Returns token in range of from to to. Returns all if range is 0,0
 
 
-### `getValidities(uint256 from, uint256 to) → uint256[] valid_from, uint256[] valid_to, bytes32[] metadata` (external)
+### `getValidities(uint256 from, uint256 to) → uint256[] valid_from, uint256[] valid_to, bytes32[] metadata, address[] tokenAddresses` (external)
 
 
 
-Returns token validity and metadata in range of from to to. Returns all if range is 0,0
+Returns token validity, metadata and token addresses in range of from to to. Returns all if range is 0,0
 
 
 ### `getTokenByAddress(address token) → bytes32 tokenId` (external)
@@ -170,7 +170,7 @@ Emits a {Swapped} event.
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
-### `mint(address token, address[] accounts, uint256[] values)` (external)
+### `mint(address[] token, address[] accounts, uint256[] values)` (external)
 
 
 
@@ -180,12 +180,31 @@ for the specified accounts to the specified token
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
-### `burn(address[] tokens, address account, uint256[] values, bytes32 category)` (external)
+### `burn(address[] tokens, address[] account, uint256[] values, bytes32 category)` (external)
 
 
 
 Batched version of burn. Burns tokens for the specified account from the specified list of tokens.
 The `category` is ensured to be valid for all given tokens
+
+Requirements:
+- the caller must have the `ORG_ADMIN_ROLE`.
+
+### `mintUniques(address[] token, address[] accounts, uint256[] tokenIds)` (public)
+
+
+
+Batched version of mint for uniques. Mint new uniques
+for the specified accounts to the specified token
+
+Requirements:
+- the caller must have the `ORG_ADMIN_ROLE`.
+
+### `burnUniques(address[] tokens, address account, uint256[] tokenIds)` (public)
+
+
+
+Batched version of burn for uniques. Burns uniques for the specified tokenId from the specified list of tokens.
 
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
@@ -258,17 +277,29 @@ Emitted when adjustments are performed on the given `txid` for the given `adjust
 
 Emitted `amount` tokens are swapped from `tokenFrom` to `tokenTo` for `account`
 
-### `Minted(address token, uint256 amount)`
+### `Minted()`
 
 
 
-Emitted when new tokens are minted for the `token`, amounting to total `amount`
+Emitted when new tokens are minted
 
-### `Burned(address account, uint256 amount, bytes32 category)`
+### `Burned()`
 
 
 
-Emitted when tokens are burnt from the `token`, amounting to total `amount`
+Emitted when tokens are burnt
+
+### `MintedUniques()`
+
+
+
+Emitted when new unique tokens are minted
+
+### `BurnedUniques(uint256 amount)`
+
+
+
+Emitted when new unique tokens are burned
 
 ### `TokenAdded(address token)`
 

@@ -112,11 +112,11 @@ Will return bytes32(0x0) if not registered.
 Returns token in range of from to to. Returns all if range is 0,0
 
 
-### `getValidities(uint256 from, uint256 to) → uint256[] valid_from, uint256[] valid_to, bytes32[] metadata` (external)
+### `getValidities(uint256 from, uint256 to) → uint256[] valid_from, uint256[] valid_to, bytes32[] metadata, address[] tokenAddresses` (external)
 
 
 
-Returns token validity and metadata in range of from to to. Returns all if range is 0,0
+Returns token validity, metadata and token addresses in range of from to to. Returns all if range is 0,0
 
 
 
@@ -203,7 +203,7 @@ Emits a {Swapped} event.
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
-### `mint(address token, address[] accounts, uint256[] values)` (public)
+### `mint(address[] token, address[] accounts, uint256[] values)` (public)
 
 
 
@@ -213,7 +213,7 @@ for the specified accounts to the specified token
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
-### `burn(address[] tokens, address account, uint256[] values, bytes32 category)` (public)
+### `burn(address[] tokens, address[] account, uint256[] values, bytes32 category)` (public)
 
 
 
@@ -223,7 +223,7 @@ The `category` is ensured to be valid for all given tokens
 Requirements:
 - the caller must have the `ORG_ADMIN_ROLE`.
 
-### `mintUniques(address token, address[] accounts, uint256[] tokenIds)` (public)
+### `mintUniques(address[] token, address[] accounts, uint256[] tokenIds)` (public)
 
 
 
