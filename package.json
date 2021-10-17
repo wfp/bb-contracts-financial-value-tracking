@@ -19,6 +19,7 @@
     "deploy": "hardhat compile",
     "compile": "hardhat compile",
     "chain": "hardhat node",
+	"deploy:test": "ts-node scripts/test-launch.ts",
     "coverage": "hardhat coverage --solcoverjs ./.solcover.js --temp artifacts --testfiles \"./test/**/*.ts\"",
     "migrate": "NODE_OPTIONS=--max_old_space_size=4096 nohup ts-node ./scripts/importers/import > migrate_log.txt 2> migrate_errors.txt &",
     "verify": "NODE_OPTIONS=--max_old_space_size=4096 nohup ts-node ./scripts/verifiers/verify > verify_log.txt 2> verify_errors.txt & ",

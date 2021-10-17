@@ -9,12 +9,13 @@ chai.use(waffle.solidity);
 
 describe("Organization - valid actions", () => {
 	let token: BaseToken, org: Organization, unique: UniqueToken;
-	let alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress;
+	let alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress, token3: BaseToken;
 
 	const amountToMint = Math.pow(10, 8);
 	const decimals = 2;
 	const tokenId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const tokenId2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+	const tokenId3 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
@@ -36,6 +37,10 @@ describe("Organization - valid actions", () => {
 
 		unique = await uniqueTokenFactory.deploy("test", "test", org.address, false);
 		await unique.deployed();
+
+		token3 = await baseTokenFactory.deploy("test", "test", decimals, org.address);
+		await token3.deployed();
+
 		const adminRole = await org.ORG_ADMIN_ROLE();
 		await org.grantRole(adminRole, owner.address);
 	});
@@ -91,7 +96,7 @@ describe("Organization - valid actions", () => {
 		await org.registerToken(unique.address, tokenId2);
 		expect(await org.getTokensCount()).to.equal(2);
 
-		expect(await org.getTokensAt(0, 1)).to.eql([token.address]);
+		expect(await org.getTokensAt(0, 1)).to.eql([token.address, unique.address]);
 		expect(await org.getTokensAt(0, 0)).to.eql([token.address, unique.address]);
 
 		const validities1 = await org.getValidities(0, 1);
@@ -111,7 +116,15 @@ describe("Organization - valid actions", () => {
 		expect(validities2[1][1].toString()).to.equal("0");
 		expect(validities2[2][1].toString()).to.equal(zeroBytes);
 		expect(validities2[3][1].toString()).to.equal(unique.address);
+		expect(validities2[3][0].toString()).to.equal(token.address);
 
+		await org.registerToken(token3.address, tokenId3);
+
+		const validities3 = await org.getValidities(1, 2);
+		expect(validities3[3][0].toString()).to.equal(unique.address);
+		expect(validities3[3][1].toString()).to.equal(token3.address);
+
+		expect(await org.getTokensAt(1, 2)).to.eql([unique.address, token3.address]);
 	});
 
 	it("should mint then transfer then burn", async () => {
@@ -313,9 +326,7 @@ describe("Organization - invalid actions", () => {
 
 		await org.registerToken(token.address, tokenInfo.id);
 
-		await expect(org.transfer(txId, bob.address, [alice.address], [amountToMint])).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.transfer(txId, bob.address, [alice.address], [amountToMint])).to.be.reverted;
 		await expect(org.transfer(txId, bob.address, [token.address], [amountToMint, amountToMint])).revertedWith(
 			"Organization: tokens and amount length mismatch",
 		);
@@ -324,7 +335,6 @@ describe("Organization - invalid actions", () => {
 		await org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]);
 
 		await expect(org.transfer(txId, bob.address, [token.address], [amountToMint])).to.be.reverted;
-
 	});
 
 	it("should fail to swap a transfer", async () => {
@@ -337,15 +347,11 @@ describe("Organization - invalid actions", () => {
 		await expect(
 			org.connect(alice).swap(alice.address, token2.address, token.address, amountToMint, amountToMint),
 		).revertedWith("Organization: not an admin");
-		await expect(org.swap(alice.address, token2.address, token.address, amountToMint, amountToMint)).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.swap(alice.address, token2.address, token.address, amountToMint, amountToMint)).to.be.reverted;
 
 		await org.registerToken(token2.address, tokenId2);
 
-		await expect(org.swap(alice.address, token2.address, token.address, amountToMint, amountToMint)).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.swap(alice.address, token2.address, token.address, amountToMint, amountToMint)).to.be.reverted;
 	});
 
 	it("should fail to adjust a transfer", async () => {
@@ -369,9 +375,7 @@ describe("Organization - invalid actions", () => {
 		await expect(org.adjust(txId, alice.address, owner.address, [token.address], [amountToMint])).revertedWith(
 			"Organization: invalid transaction accounts",
 		);
-		await expect(org.adjust(txId, alice.address, bob.address, [alice.address], [amountToMint])).revertedWith(
-			"Organization: unknown token",
-		);
+		await expect(org.adjust(txId, alice.address, bob.address, [alice.address], [amountToMint])).to.be.reverted;
 	});
 
 	it("should fail to mint a token", async () => {

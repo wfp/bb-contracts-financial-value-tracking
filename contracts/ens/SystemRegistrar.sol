@@ -7,6 +7,7 @@ import "@ensdomains/ens/contracts/ENS.sol";
 import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/utils/EnumerableSet.sol";
+import "@openzeppelin/contracts/math/SafeMath.sol";
 
 import "./RestrictedResolver.sol";
 import "./RoleResolver.sol";
@@ -25,6 +26,7 @@ import "../interfaces/IOrganization.sol";
 contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	using StringsUtils for address;
 	using EnumerableSet for EnumerableSet.AddressSet;
+	using SafeMath for uint256;
 
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
@@ -253,10 +255,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 	/// @inheritdoc ISystemRegistrar
 	function getAllIds(uint256 from, uint256 to) public view override returns (bytes32[] memory) {
-		to = to == 0 ? idCount : to;
-		bytes32[] memory idArray = new bytes32[](to - from);
-		while (from < to) {
-			idArray[from] = allIds[from];
+		to = to == 0 ? idCount.sub(1) : to;
+		uint256 arrayLength = to.sub(from).add(1);
+		bytes32[] memory idArray = new bytes32[](arrayLength);
+		for (uint256 i = 0; i < arrayLength; i += 1) {
+			idArray[i] = allIds[from];
 			from += 1;
 		}
 		return idArray;
@@ -277,10 +280,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 			address[][] memory
 		)
 	{
-		toId = toId == 0 ? idCount : toId;
-		bytes32[] memory idArray = new bytes32[](toId - fromId);
-		address[][] memory idOrgs = new address[][](toId - fromId);
-		address[][] memory addressArrays = new address[][](toId - fromId);
+		toId = toId == 0 ? idCount.sub(1) : toId;
+		uint256 arrayLength = toId.sub(fromId).add(1);
+		bytes32[] memory idArray = new bytes32[](arrayLength);
+		address[][] memory idOrgs = new address[][](arrayLength);
+		address[][] memory addressArrays = new address[][](arrayLength);
 		idArray = getAllIds(fromId, toId);
 		for (uint256 i = 0; i < idArray.length; i += 1) {
 			(address[] memory addressReturn, address[] memory orgReturn) = getIdForEveryOrg(orgs, idArray[i]);

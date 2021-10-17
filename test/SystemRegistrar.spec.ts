@@ -10,12 +10,14 @@ chai.use(waffle.solidity);
 describe("SystemRegistrar - valid actions", () => {
 	let registrar: SystemRegistrar,
 		alice: SignerWithAddress,
+		bob: SignerWithAddress,
+		charlie: SignerWithAddress,
 		owner: SignerWithAddress,
 		org: Organization,
 		orgFactory: OrganizationFactory;
 
 	beforeEach(async () => {
-		[owner, alice] = await ethers.getSigners();
+		[owner, alice, bob, charlie] = await ethers.getSigners();
 
 		const registrarFactory = await getContractFactory("SystemRegistrar", owner);
 		const organizationFactory = await getContractFactory("Organization", owner);
@@ -75,10 +77,15 @@ describe("SystemRegistrar - valid actions", () => {
 	});
 	it("should properly add an id to an account and test the getters", async () => {
 		const id = ethers.utils.formatBytes32String("test");
+		const id2 = ethers.utils.formatBytes32String("test2");
+		const id3 = ethers.utils.formatBytes32String("test3");
 
 		expect(await registrar.registerId(id, org.address, alice.address, [org.address]))
 			.to.emit(registrar, "IdRegistered")
 			.withArgs(id, org.address, alice.address);
+
+
+
 		const address = await registrar.accountIds(id, org.address);
 		expect(address).to.equal(alice.address);
 		expect(await registrar.idCount()).to.equal("1");
@@ -94,17 +101,23 @@ describe("SystemRegistrar - valid actions", () => {
 		const allIdsForEveryOrgTargeted = await registrar.getIdForEveryOrg([org.address], id);
 		expect(allIdsForEveryOrg).to.eql(allIdsForEveryOrgTargeted);
 
+		await registrar.registerId(id2, org.address, bob.address, [org.address]);
+		await registrar.registerId(id3, org.address, charlie.address, [org.address]);
+
 		const allIds = await registrar.getAllIds(0, 0);
 		expect(allIds[0]).to.equal(id);
-		const allIdsTargeted = await registrar.getAllIds(0, 1);
+		const allIdsTargeted = await registrar.getAllIds(0, 2);
 		expect(allIds).to.eql(allIdsTargeted);
+
+		const allIdsTargeted2 = await registrar.getAllIds(1, 2);
+		expect([allIds[1], allIds[2]]).to.eql(allIdsTargeted2);
 
 		const allIdsForOrg = await registrar.getAllIdsForOrg(0, 0, []);
 		expect(allIdsForOrg[0][0]).to.equal(id);
 		expect(allIdsForOrg[1][0][0]).to.equal(alice.address);
 		expect(allIdsForOrg[2][0][0]).to.equal(org.address);
 
-		const allIdsForOrgTargeted = await registrar.getAllIdsForOrg(0, 1, [org.address]);
+		const allIdsForOrgTargeted = await registrar.getAllIdsForOrg(0, 2, [org.address]);
 		expect(allIdsForOrg).to.eql(allIdsForOrgTargeted);
 
 	});

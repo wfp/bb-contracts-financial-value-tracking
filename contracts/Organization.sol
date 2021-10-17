@@ -7,7 +7,6 @@ import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
 import "@openzeppelin/contracts/utils/SafeCast.sol";
-
 import "./tokens/BaseToken.sol";
 import "./interfaces/IUniqueToken.sol";
 import "./interfaces/IOrganization.sol";
@@ -142,10 +141,11 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/// @inheritdoc IOrganization
 	function getTokensAt(uint256 from, uint256 to) public view override returns (address[] memory) {
 		require(to <= _tokens.length, "Organization: index out of bounds");
-		to = to == 0 ? getTokensCount() : to;
-		address[] memory addressArray = new address[](to.sub(from));
-		while (from < to) {
-			addressArray[from] = _tokens[from];
+		to = to == 0 ? getTokensCount().sub(1) : to;
+		uint256 arrayLength = to.sub(from).add(1);
+		address[] memory addressArray = new address[](arrayLength);
+		for (uint256 i = 0; i < arrayLength; i += 1) {
+			addressArray[i] = _tokens[from];
 			from += 1;
 		}
 		return addressArray;
@@ -165,20 +165,20 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	{
 		require(to <= _tokens.length, "Organization: index out of bounds");
 
-		to = to == 0 ? getTokensCount() : to;
+		to = to == 0 ? getTokensCount().sub(1) : to;
+		uint256 arrayLength = to.sub(from).add(1);
+		uint256[] memory validFromArray = new uint256[](arrayLength);
+		uint256[] memory validToArray = new uint256[](arrayLength);
+		bytes32[] memory metadataArray = new bytes32[](arrayLength);
+		address[] memory tokenAddressesArray = new address[](arrayLength);
 
-		uint256[] memory validFromArray = new uint256[](to.sub(from));
-		uint256[] memory validToArray = new uint256[](to.sub(from));
-		bytes32[] memory metadataArray = new bytes32[](to.sub(from));
-		address[] memory tokenAddressesArray = new address[](to.sub(from));
-
-		while (from < to) {
+		for (uint256 i = 0; i < arrayLength; i += 1) {
 			(uint256 validFrom, uint256 validTo) = BaseToken(_tokens[from]).validity();
 			bytes32 metadata = BaseToken(_tokens[from]).metadata();
-			validFromArray[from] = validFrom;
-			validToArray[from] = validTo;
-			metadataArray[from] = metadata;
-			tokenAddressesArray[from] = _tokens[from];
+			validFromArray[i] = validFrom;
+			validToArray[i] = validTo;
+			metadataArray[i] = metadata;
+			tokenAddressesArray[i] = _tokens[from];
 			from += 1;
 		}
 		return (validFromArray, validToArray, metadataArray, tokenAddressesArray);
