@@ -9,7 +9,7 @@ export type AccountLedger = Map<string, number>;
 export interface OrgAddresses {
 	name: string;
 	label: string;
-	address: string
+	address: string;
 }
 
 export interface TokenAddresses {
@@ -30,6 +30,7 @@ export interface AccountInfo {
 	address: string;
 	// Associated ID (could be not set for some accounts)
 	id: string;
+	newProxy?: string;
 	// The role of the account
 	role: AccountRole;
 	// The actual ledger of the account

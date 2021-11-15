@@ -1,6 +1,7 @@
 import { getOrgData } from "./parser";
 import { deploy } from "../deploy";
 import { addOrganizations } from "./organization";
+import { createProxies } from "./proxyCreator";
 import { migrateUsers } from "./users";
 import { abi } from "../../artifacts/contracts/SystemAccessControl.sol/SystemAccessControl.json";
 import { SystemAccessControl, SystemRegistrar } from "../../typechain";
@@ -28,11 +29,13 @@ const main = async () => {
 	const accessInstance = new ethers.Contract(accessAddress, abi, provider);
 	const access = accessInstance.connect(admin);
 	const nonce = nonceManager.getNext(admin.address);
-	const tx = await access.grantRole(await systemRegistrar.USER_ADMIN(), admin.address, { nonce, gasLimit: ethers.BigNumber.from("20000000") });
+	const tx = await access.grantRole(await systemRegistrar.USER_ADMIN(), admin.address, {
+		nonce,
+		gasLimit: ethers.BigNumber.from("20000000"),
+	});
 	nonceManager.addTx(tx.hash, admin.address, nonce);
 	nonceManager.setMined(tx.hash);
 	await tx.wait();
-
 	const organizationData = await getOrgData();
 	const orgs: OrgAddresses[] = await addOrganizations(
 		admin,
@@ -40,6 +43,15 @@ const main = async () => {
 		organizationData.organization,
 		systemRegistrar,
 		access,
+		nonceManager,
+	);
+
+	const proxies = await createProxies(
+		admin,
+		provider,
+		organizationData.accounts,
+		systemRegistrar,
+		orgs,
 		nonceManager,
 	);
 
@@ -59,6 +71,7 @@ const main = async () => {
 		access,
 		orgs,
 		nonceManager,
+		proxies,
 	);
 	const data = {
 		systemRegistrar: systemRegistrar.address,

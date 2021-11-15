@@ -4,14 +4,7 @@ import { SystemRegistrar } from "../../typechain";
 import { AccountInfo, OrgAddresses } from "../data-types";
 import { ethers, Wallet } from "ethers";
 import { NonceManager } from "../benchmarks/nonce-manager";
-import { mapProxyToAddress } from "./helpers"
-
-function sleepIf(delay: any, nonce: any) {
-	if (nonce % 8_000 === 0) {
-		var start = new Date().getTime();
-		while (new Date().getTime() < start + delay);
-	}
-}
+import { mapProxyToAddress, mapNewProxyToAddress, sleepIf } from "./helpers";
 
 export async function migrateUsers(
 	admin: Wallet,
@@ -21,6 +14,7 @@ export async function migrateUsers(
 	access: any,
 	organizations: OrgAddresses[],
 	nonceManager: NonceManager,
+	proxies: any,
 ): Promise<any> {
 	const walletAddresses: AccountInfo[] = [];
 	const tokenInfo: any = [];
@@ -30,12 +24,13 @@ export async function migrateUsers(
 			const org = orgFactory.connect(admin);
 
 			const role = ethers.utils.hexlify(ethers.utils.formatBytes32String(accountInfo[i].role));
-			const address = mapProxyToAddress(accountInfo[i].address)
-			console.log({ role, address, iterations: i });
+			const userAddress = mapProxyToAddress(accountInfo[i].address);
+			const address = mapNewProxyToAddress(userAddress, proxies);
+			accountInfo[i].newProxy = address;
+			console.log({ role, address, iterations: i, userAddress });
 			const tx = await org.adjustUserRole(address, role, {
 				nonce: nonceManager.getNext(admin.address),
-				gasLimit: ethers.BigNumber.from("20000000")
-
+				gasLimit: ethers.BigNumber.from("20000000"),
 			});
 			nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 			nonceManager.setMined(tx.hash);
@@ -44,10 +39,9 @@ export async function migrateUsers(
 			for (const item of iterator) {
 				const tokenAddress = await org.getTokenById(item[0]);
 				if (tokenAddress.toString() !== "0x0000000000000000000000000000000000000000") {
-					const tx2 = await org.mint(tokenAddress, [address], [item[1]], {
+					const tx2 = await org.mint([tokenAddress], [address], [item[1]], {
 						nonce: nonceManager.getNext(admin.address),
-						gasLimit: ethers.BigNumber.from("20000000")
-
+						gasLimit: ethers.BigNumber.from("20000000"),
 					});
 					nonceManager.addTx(tx2.hash, admin.address, nonceManager.getCurrent(admin.address));
 					nonceManager.setMined(tx2.hash);
@@ -56,7 +50,13 @@ export async function migrateUsers(
 
 					console.log(tx2.hash, item[0], tokenAddress, [address], [item[1]]);
 					if (nonceManager.getCurrent(admin.address) % 10_000 === 0) {
-						tokenInfo.push({ account: address, proxyAddress: accountInfo[i].address,  tokenAddress, balance: item[1] });
+						tokenInfo.push({
+							account: address,
+							eoa: userAddress,
+							oldProxyAddress: accountInfo[i].address,
+							tokenAddress,
+							balance: item[1],
+						});
 					}
 				}
 			}
