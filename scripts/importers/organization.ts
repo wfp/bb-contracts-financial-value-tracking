@@ -17,7 +17,7 @@ const authorizeTransfers = async (
 	fromRole: string,
 	toRole: string,
 ) => {
-	await organization.authorizeTransfers(fromRole, toRole, {
+	await organization.authorizeTransfer(fromRole, toRole, {
 		nonce: nonceManager.getNext(admin.address),
 		gasLimit: ethers.BigNumber.from("20000000"),
 	});
@@ -31,6 +31,7 @@ export async function addOrganizations(
 	access: any,
 	nonceManager: NonceManager,
 ): Promise<any> {
+
 	const orgFactoryAddress = await systemRegistrar.organizationFactory();
 	const orgFactory = new ethers.Contract(orgFactoryAddress, abi, provider);
 	const org = orgFactory.connect(admin);

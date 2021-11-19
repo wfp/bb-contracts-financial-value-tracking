@@ -6,6 +6,9 @@ import { ethers, Wallet } from "ethers";
 import { NonceManager } from "../benchmarks/nonce-manager";
 import { mapProxyToAddress, mapNewProxyToAddress, sleepIf } from "./helpers";
 
+const benificiaryRole = "0x8cadce1490c0b220d05eff2ad7498d2416b857f86be59313862f4e1459aa9cfc";
+const vendorRole = "0x0aaf57387812c7f832412470a57567b5648a930069be49aa9c98d04f88520d34";
+
 export async function migrateUsers(
 	admin: Wallet,
 	provider: any,
@@ -23,7 +26,7 @@ export async function migrateUsers(
 			const orgFactory = new ethers.Contract(organizations[t].address, abi, provider);
 			const org = orgFactory.connect(admin);
 
-			const role = ethers.utils.hexlify(ethers.utils.formatBytes32String(accountInfo[i].role));
+			const role = accountInfo[i].role == "VENDOR" ? vendorRole : benificiaryRole;
 			const userAddress = mapProxyToAddress(accountInfo[i].address);
 			const address = mapNewProxyToAddress(userAddress, proxies);
 			accountInfo[i].newProxy = address;
