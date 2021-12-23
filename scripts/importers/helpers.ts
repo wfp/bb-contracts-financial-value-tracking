@@ -14,8 +14,13 @@ export const mapNewProxyToAddress = (userAddress: string, userAddressesToProxy: 
 };
 
 export function sleepIf(delay: any, nonce: any) {
-	if (nonce % 8_000 === 0) {
+	if (nonce % 5_000 == 0) {
 		const start = new Date().getTime();
 		while (new Date().getTime() < start + delay);
+	}
+
+	if (nonce % 75_000 == 0) {
+		const start = new Date().getTime();
+		while (new Date().getTime() < start + 1800000);
 	}
 }

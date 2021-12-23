@@ -33,7 +33,7 @@ export async function migrateUsers(
 			console.log({ role, address, iterations: i, userAddress });
 			const tx = await org.adjustUserRole(address, role, {
 				nonce: nonceManager.getNext(admin.address),
-				gasLimit: ethers.BigNumber.from("20000000"),
+				gasLimit: ethers.BigNumber.from("60000"),
 			});
 			nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 			nonceManager.setMined(tx.hash);
@@ -44,7 +44,7 @@ export async function migrateUsers(
 				if (tokenAddress.toString() !== "0x0000000000000000000000000000000000000000") {
 					const tx2 = await org.mint([tokenAddress], [address], [item[1]], {
 						nonce: nonceManager.getNext(admin.address),
-						gasLimit: ethers.BigNumber.from("20000000"),
+						gasLimit: ethers.BigNumber.from("80000"),
 					});
 					nonceManager.addTx(tx2.hash, admin.address, nonceManager.getCurrent(admin.address));
 					nonceManager.setMined(tx2.hash);

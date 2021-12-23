@@ -49,6 +49,17 @@ export async function main() {
 	const zeroRole = ethers.utils.hexlify("0x0000000000000000000000000000000000000000000000000000000000000000");
 	await org.authorizeTransfer(zeroRole, zeroRole);
 
+	const userRole = await access.USER_ADMIN();
+
+	const tx5 = await access.grantRole(adminRole, "0x009d9754690b30ea69aea4a32c37f8562c88b4ac");
+	await tx5.wait();
+	const tx6 = await access.grantRole(userRole, "0x009d9754690b30ea69aea4a32c37f8562c88b4ac");
+	await tx6.wait();
+
+	const isManager = await access.isAdminManager();
+	const isUser = await access.isUserAdmin();
+	console.log({ isManager, isUser });
+
 	console.log({
 		systemRegistrar: systemRegistrar.address,
 		tokenFactoryAddress,
