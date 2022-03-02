@@ -27,6 +27,7 @@ describe("UniqueToken - valid actions", () => {
 
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
@@ -52,7 +53,7 @@ describe("UniqueToken - valid actions", () => {
 			.to.emit(token, "Transfer")
 			.withArgs(ethers.constants.AddressZero, alice.address, tokenId);
 
-		const accounting = await token.globalAccounting()
+		const accounting = await token.globalAccounting();
 		expect(accounting.minted).to.equal(1, "one token should be minted");
 		expect(accounting.burned).to.equal(0, "no token should be burned");
 
@@ -71,7 +72,7 @@ describe("UniqueToken - valid actions", () => {
 
 		expect(await token.balanceOf(alice.address)).equal(0, "alice should have no tokens left");
 
-		const accounting2 = await token.globalAccounting()
+		const accounting2 = await token.globalAccounting();
 		expect(accounting2.burned).to.equal(1, "one token should be burned");
 		expect(accounting2.minted).to.equal(1, "one token should be minted");
 	});
@@ -115,8 +116,10 @@ describe("UniqueToken - valid actions", () => {
 	});
 
 	it("should set metadata", async () => {
-		const metadata = ethers.utils.formatBytes32String("test")
-		expect(await token.setMetadata(metadata)).to.emit(token, "MetadataChange").withArgs(metadata)
+		const metadata = ethers.utils.formatBytes32String("test");
+		expect(await token.setMetadata(metadata))
+			.to.emit(token, "MetadataChange")
+			.withArgs(metadata);
 		expect(await token.metadata()).to.equal(metadata);
 	});
 });
@@ -139,6 +142,7 @@ describe("UniqueToken - invalid actions", () => {
 
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
@@ -159,10 +163,8 @@ describe("UniqueToken - invalid actions", () => {
 			"ERC721: operator query for nonexistent token",
 		);
 
-		await expect(token.connect(alice).mint(alice.address, tokenId)).revertedWith(
-			"ERC721: caller is not authorized",
-		);
-		await expect(token.connect(alice).burn(tokenId)).revertedWith("ERC721: caller is not authorized");
+		await expect(token.connect(alice).mint(alice.address, tokenId)).revertedWith("unauthorized");
+		await expect(token.connect(alice).burn(tokenId)).revertedWith("unauthorized");
 	});
 
 	it("should fail transfer and transfer from", async () => {
@@ -174,32 +176,24 @@ describe("UniqueToken - invalid actions", () => {
 	it("should fail all paused calls", async () => {
 		await token.mint(owner.address, tokenId);
 		await org.pause();
-		await expect(token.transferFrom(owner.address, alice.address, tokenId)).to.be.reverted
+		await expect(token.transferFrom(owner.address, alice.address, tokenId)).to.be.reverted;
 
-		await expect(token.mint(alice.address, 2)).to.be.reverted
-		await expect(token.burn(tokenId)).to.be.reverted
-		await expect(token.connect(alice).setTokenURI(tokenId, "test")).revertedWith(
-			"transaction: revert Pausable: paused",
-		);
+		await expect(token.mint(alice.address, 2)).to.be.reverted;
+		await expect(token.burn(tokenId)).to.be.reverted;
+		await expect(token.connect(alice).setTokenURI(tokenId, "test")).revertedWith("paused");
 	});
 
 	it("should fail to set metadata from non admin", async () => {
 		await token.mint(owner.address, tokenId);
-		await expect(token.connect(alice).setTokenURI(tokenId, "test")).revertedWith(
-			"ERC721: caller is not authorized",
-		);
+		await expect(token.connect(alice).setTokenURI(tokenId, "test")).revertedWith("unauthorized");
 	});
 	it("should fail to set global metadata from non admin", async () => {
-		const metadata = ethers.utils.formatBytes32String("test")
-		await expect(token.connect(alice).setMetadata(metadata)).revertedWith(
-			"ERC721: caller is not authorized",
-		);
+		const metadata = ethers.utils.formatBytes32String("test");
+		await expect(token.connect(alice).setMetadata(metadata)).revertedWith("unauthorized");
 	});
 	it("should fail to transfer if non transferable", async () => {
 		const token2 = await uniqueTokenFactory.deploy("test", "test", org.address, false);
 		await token2.mint(owner.address, tokenId);
-		await expect(token2.transferFrom(owner.address, alice.address, tokenId)).revertedWith(
-			"token is not transferable",
-		);
+		await expect(token2.transferFrom(owner.address, alice.address, tokenId)).to.be.reverted;
 	});
 });

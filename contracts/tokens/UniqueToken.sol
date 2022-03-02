@@ -23,7 +23,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	modifier onlyAdmin() {
 		require(
 			organization() == _msgSender() || _organization.isAdmin(_msgSender()),
-			"ERC721: caller is not authorized"
+			"unauthorized"
 		);
 		_;
 	}
@@ -34,7 +34,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	modifier onlyAdminManager() {
 		require(
 			organization() == _msgSender() || _organization.isAdminManager(_msgSender()),
-			"ERC721: caller is not authorized"
+			"unauthorized"
 		);
 		_;
 	}
@@ -43,7 +43,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	 * @dev Throws if called when organization contract is paused
 	 */
 	modifier whenNotPaused() {
-		require(!_organization.paused(), "Pausable: paused");
+		require(!_organization.paused(), "paused");
 		_;
 	}
 
@@ -58,7 +58,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	}
 
 	/// @inheritdoc IUniqueToken
-	function validity() public view override returns (uint256 validFrom, uint256 validUntil) {
+	function validity() public pure override returns (uint256 validFrom, uint256 validUntil) {
 		return (0, 0);
 	}
 
@@ -116,7 +116,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		uint256 tokenId
 	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
-			revert("token is not transferable");
+			revert();
 		}
 		super.transferFrom(from, to, tokenId);
 	}
@@ -128,7 +128,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		uint256 tokenId
 	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
-			revert("token is not transferable");
+			revert();
 		}
 		super.safeTransferFrom(from, to, tokenId);
 	}
@@ -141,7 +141,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		bytes memory _data
 	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
-			revert("token is not transferable");
+			revert();
 		}
 		super.safeTransferFrom(from, to, tokenId, _data);
 	}

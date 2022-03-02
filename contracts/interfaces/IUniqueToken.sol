@@ -19,7 +19,7 @@ interface IUniqueToken is IERC721 {
 	 * as a UNIX timestamp (in s.)
 	 * returns 0,0 if not an expiring token
 	 */
-	function validity() external view virtual returns (uint256 validFrom, uint256 validUntil);
+	function validity() external pure virtual returns (uint256 validFrom, uint256 validUntil);
 
 	/**
 	 * @dev allows the organization to be changed (upgraded) by the admin manager

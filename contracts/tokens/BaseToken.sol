@@ -4,6 +4,7 @@ pragma solidity >=0.7.0 <0.8.0;
 import "@openzeppelin/contracts/math/SafeMath.sol";
 import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/utils/SafeCast.sol";
 
 import "../interfaces/IBaseToken.sol";
 import "../interfaces/IOrganization.sol";
@@ -14,24 +15,24 @@ contract BaseToken is IBaseToken, ERC20 {
 
 	// Holds accounting data for each account's userRole, specified by the `bytes32` key
 	struct RoleAccounting {
-		uint256 minted;
-		uint256 burned;
-		uint256 spendIn;
-		uint256 spendOut;
-		uint256 adjustIn;
-		uint256 adjustOut;
+		int256 minted;
+		int256 burned;
+		int256 spendIn;
+		int256 spendOut;
+		int256 adjustIn;
+		int256 adjustOut;
 	}
 
 	// Accounting data for the whole contract
 	struct GlobalAccounting {
-		uint256 minted;
-		uint256 burned;
+		int256 minted;
+		int256 burned;
 	}
 
 	GlobalAccounting private _globalAccounting;
 	mapping(bytes32 => RoleAccounting) private _roleAccounting;
 	bool private editing;
-	bytes32 public metadata;
+	string public metadata;
 	IOrganization private _organization;
 
 	/**
@@ -59,7 +60,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	 * @dev Throws if called when organization contract is paused
 	 */
 	modifier whenNotPaused() {
-		require(!_organization.paused(), "Pausable: paused");
+		require(!_organization.paused(), "paused");
 		_;
 	}
 
@@ -101,7 +102,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function globalAccounting() public view override returns (uint256 minted, uint256 burned) {
+	function globalAccounting() public view override returns (int256 minted, int256 burned) {
 		return (_globalAccounting.minted, _globalAccounting.burned);
 	}
 
@@ -117,7 +118,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function setMetadata(bytes32 _metadata) public override onlyAdmin {
+	function setMetadata(string memory _metadata) public override onlyAdmin {
 		metadata = _metadata;
 		emit MetadataChange(_metadata);
 	}
@@ -125,12 +126,12 @@ contract BaseToken is IBaseToken, ERC20 {
 	/// @inheritdoc IBaseToken
 	function setRoleAccounting(
 		bytes32 userRole,
-		uint256 minted,
-		uint256 burned,
-		uint256 spendIn,
-		uint256 spendOut,
-		uint256 adjustIn,
-		uint256 adjustOut
+		int256 minted,
+		int256 burned,
+		int256 spendIn,
+		int256 spendOut,
+		int256 adjustIn,
+		int256 adjustOut
 	) public override whenEditing onlyAdmin {
 		_roleAccounting[userRole] = RoleAccounting({
 			minted: minted,
@@ -144,7 +145,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	}
 
 	/// @inheritdoc IBaseToken
-	function setGlobalAccounting(uint256 _minted, uint256 _burned) public override whenEditing onlyAdmin {
+	function setGlobalAccounting(int256 _minted, int256 _burned) public override whenEditing onlyAdmin {
 		_globalAccounting = GlobalAccounting(_minted, _burned);
 		emit GlobalAccountingEdited(_minted, _burned);
 	}
@@ -155,12 +156,12 @@ contract BaseToken is IBaseToken, ERC20 {
 		view
 		override
 		returns (
-			uint256 minted,
-			uint256 burned,
-			uint256 spendIn,
-			uint256 spendOut,
-			uint256 adjustIn,
-			uint256 adjustOut
+			int256 minted,
+			int256 burned,
+			int256 spendIn,
+			int256 spendOut,
+			int256 adjustIn,
+			int256 adjustOut
 		)
 	{
 		RoleAccounting memory acc = _roleAccounting[userRole];
@@ -170,7 +171,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	/// @inheritdoc ERC20
 	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
-		_updateSpendAccounting(msg.sender, recipient, amount);
+		_updateSpendAccounting(msg.sender, recipient, SafeCast.toInt256(amount));
 		return super.transfer(recipient, amount);
 	}
 
@@ -181,7 +182,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		uint256 amount
 	) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
-		_updateSpendAccounting(sender, recipient, amount);
+		_updateSpendAccounting(sender, recipient, SafeCast.toInt256(amount));
 		return super.transferFrom(sender, recipient, amount);
 	}
 
@@ -197,9 +198,9 @@ contract BaseToken is IBaseToken, ERC20 {
 			_isValidTransfer(sender, recipient, amount);
 		}
 		if (isAdjust) {
-			_updateAdjustAccounting(sender, recipient, amount);
+			_updateAdjustAccounting(sender, recipient, SafeCast.toInt256(amount));
 		} else {
-			_updateSpendAccounting(sender, recipient, amount);
+			_updateSpendAccounting(sender, recipient, SafeCast.toInt256(amount));
 		}
 		_transfer(sender, recipient, amount);
 		return true;
@@ -234,7 +235,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	function _updateSpendAccounting(
 		address from,
 		address to,
-		uint256 amount
+		int256 amount
 	) internal {
 		bytes32 fromRole = _userRole(from);
 		bytes32 toRole = _userRole(to);
@@ -249,7 +250,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	function _updateAdjustAccounting(
 		address from,
 		address to,
-		uint256 amount
+		int256 amount
 	) internal {
 		bytes32 fromRole = _userRole(from);
 		bytes32 toRole = _userRole(to);
@@ -265,8 +266,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		super._mint(account, amount);
 
 		bytes32 accRole = _userRole(account);
-		_globalAccounting.minted = _globalAccounting.minted.add(amount);
-		_roleAccounting[accRole].minted = _roleAccounting[accRole].minted.add(amount);
+		_globalAccounting.minted = _globalAccounting.minted.add(SafeCast.toInt256(amount));
+		_roleAccounting[accRole].minted = _roleAccounting[accRole].minted.add(SafeCast.toInt256(amount));
 	}
 
 	/**
@@ -276,8 +277,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		super._burn(account, amount);
 
 		bytes32 accRole = _userRole(account);
-		_globalAccounting.burned = _globalAccounting.burned.add(amount);
-		_roleAccounting[accRole].burned = _roleAccounting[accRole].burned.add(amount);
+		_globalAccounting.burned = _globalAccounting.burned.add(SafeCast.toInt256(amount));
+		_roleAccounting[accRole].burned = _roleAccounting[accRole].burned.add(SafeCast.toInt256(amount));
 	}
 
 	/**

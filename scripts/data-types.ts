@@ -1,8 +1,3 @@
-export enum AccountRole {
-	Beneficiary = "BENEFICIARY",
-	Vendor = "VENDOR",
-}
-
 // The AccountLedger maps a token ID to a balance
 export type AccountLedger = Map<string, number>;
 
@@ -35,6 +30,7 @@ export interface AccountInfo {
 	role: AccountRole;
 	// The actual ledger of the account
 	ledger: AccountLedger;
+	org: string;
 }
 
 export interface TokenInfo {
@@ -42,11 +38,26 @@ export interface TokenInfo {
 	id: string;
 	// The token symbol
 	symbol: string;
+	tokenName: string;
+	tokenMetadata: string;
+	tokenDecmial: number;
 	// Optionnal validity dates for expiring tokens
 	validity: {
 		validFrom: number;
 		validUntil: number;
 	};
+	org: string;
+}
+
+export interface AccountingInfo {
+	tokenId: string;
+	role: string;
+	minted: string;
+	burned: string;
+	spendIn: string;
+	spendOut: string;
+	adjustIn: string;
+	adjustOut: string;
 }
 
 export interface OrganizationData {
@@ -55,4 +66,5 @@ export interface OrganizationData {
 	// List of all known accounts
 	accounts: AccountInfo[];
 	organization: string[];
+	accounting: AccountingInfo[];
 }

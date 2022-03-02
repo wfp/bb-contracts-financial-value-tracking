@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2
 pragma solidity >=0.7.0 <0.8.0;
+pragma abicoder v2;
 
 /**
  * The Organization interface
@@ -141,7 +142,7 @@ interface IOrganization {
 		returns (
 			uint256[] memory valid_from,
 			uint256[] memory valid_until,
-			bytes32[] memory metadata,
+			string[] memory metadata,
 			address[] memory tokenAddresses
 		);
 

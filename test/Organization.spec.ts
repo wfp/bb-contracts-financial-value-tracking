@@ -28,6 +28,7 @@ describe("Organization - valid actions", () => {
 
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
@@ -80,7 +81,7 @@ describe("Organization - valid actions", () => {
 	});
 
 	it("should register a token and test batch calls", async () => {
-		const zeroBytes = "0x0000000000000000000000000000000000000000000000000000000000000000";
+		const nullString = "";
 		await expect(org.registerToken(token.address, tokenId)).to.emit(org, "TokenAdded").withArgs(token.address);
 
 		expect(await org.hasToken(token.address)).to.be.true;
@@ -104,17 +105,17 @@ describe("Organization - valid actions", () => {
 
 		expect(validities1[0][0].toString()).to.equal("0");
 		expect(validities1[1][0].toString()).to.equal("0");
-		expect(validities1[2][0].toString()).to.equal(zeroBytes);
+		expect(validities1[2][0].toString()).to.equal(nullString);
 		expect(validities1[3][0].toString()).to.equal(token.address);
 
 		expect(validities2[0][0].toString()).to.equal("0");
 		expect(validities2[1][0].toString()).to.equal("0");
-		expect(validities2[2][0].toString()).to.equal(zeroBytes);
+		expect(validities2[2][0].toString()).to.equal(nullString);
 		expect(validities2[3][0].toString()).to.equal(token.address);
 
 		expect(validities2[0][1].toString()).to.equal("0");
 		expect(validities2[1][1].toString()).to.equal("0");
-		expect(validities2[2][1].toString()).to.equal(zeroBytes);
+		expect(validities2[2][1].toString()).to.equal(nullString);
 		expect(validities2[3][1].toString()).to.equal(unique.address);
 		expect(validities2[3][0].toString()).to.equal(token.address);
 
@@ -139,7 +140,7 @@ describe("Organization - valid actions", () => {
 
 	it("should mint load test", async () => {
 		await org.registerToken(token.address, tokenId);
-		const arraySizeMint = 1000;
+		const arraySizeMint = 300;
 		const receivers = Array(arraySizeMint).fill(alice.address);
 		const amountsMint = Array(arraySizeMint).fill(100);
 		const tokens = Array(arraySizeMint).fill(token.address);
@@ -149,7 +150,7 @@ describe("Organization - valid actions", () => {
 
 	it("should burn load test", async () => {
 		await org.registerToken(token.address, tokenId);
-		const arraySizeBurn = 950;
+		const arraySizeBurn = 200;
 		const amountsBurn = Array(arraySizeBurn).fill(100);
 		const tokens = Array(arraySizeBurn).fill(token.address);
 		const receivers = Array(arraySizeBurn).fill(alice.address);
@@ -286,6 +287,7 @@ describe("Organization - invalid actions", () => {
 
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();

@@ -25,7 +25,7 @@ describe("SystemRegistrar - valid actions", () => {
 
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
-
+		await registrar.initialize();
 		const organizationFactoryAddress = await registrar.organizationFactory();
 		orgFactory = organizationFactoryFactory.attach(organizationFactoryAddress);
 		const id = ethers.utils.formatBytes32String("test");
@@ -52,12 +52,18 @@ describe("SystemRegistrar - valid actions", () => {
 		expect(await registrar.addr(name)).to.equal(ethers.constants.AddressZero);
 	});
 
-	it("should properly register a contract", async () => {
+	it("should properly register a contract and re-register it", async () => {
 		const testLabel = ethers.utils.id("test");
 		await registrar.registerContract(testLabel, alice.address);
 
 		const name = ethers.utils.namehash("test.contracts");
+
+		const newLabel = ethers.utils.id("new");
+		await registrar.registerContract(newLabel, alice.address);
+		const newName = ethers.utils.namehash("new.contracts");
+
 		expect(await registrar.addr(name)).to.equal(alice.address);
+		expect(await registrar.addr(newName)).to.equal(alice.address);
 	});
 
 	it("should properly register an organization", async () => {
@@ -65,9 +71,18 @@ describe("SystemRegistrar - valid actions", () => {
 		await registrar.registerOrganization(testLabel, alice.address);
 		const name = ethers.utils.namehash("test.org");
 
+		const newLabel = ethers.utils.id("new");
+		await registrar.registerOrganization(newLabel, alice.address);
+		const newName = ethers.utils.namehash("new.org");
+
 		expect(await registrar.addr(name)).to.equal(alice.address);
+		expect(await registrar.addr(newName)).to.equal(alice.address);
+
 		expect(await registrar.getOrganizationAt(1)).to.equal(alice.address);
 		expect(await registrar.getOrganizationLength()).to.equal(2);
+
+		await registrar.registerOrganization(newLabel, bob.address);
+		expect(await registrar.addr(newName)).to.equal(bob.address);
 	});
 
 	it("should properly return resolver", async () => {
@@ -83,8 +98,6 @@ describe("SystemRegistrar - valid actions", () => {
 		expect(await registrar.registerId(id, org.address, alice.address, [org.address]))
 			.to.emit(registrar, "IdRegistered")
 			.withArgs(id, org.address, alice.address);
-
-
 
 		const address = await registrar.accountIds(id, org.address);
 		expect(address).to.equal(alice.address);
@@ -119,7 +132,6 @@ describe("SystemRegistrar - valid actions", () => {
 
 		const allIdsForOrgTargeted = await registrar.getAllIdsForOrg(0, 2, [org.address]);
 		expect(allIdsForOrg).to.eql(allIdsForOrgTargeted);
-
 	});
 
 	it("should get all orgs", async () => {
@@ -173,12 +185,17 @@ describe("SystemRegistrar - invalid actions ", () => {
 
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		const accessAddress = await registrar.accessControl();
 		accessControl = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
+	});
+
+	it("should fail to initalize after initalized", async () => {
+		await expect(registrar.initialize()).to.be.reverted;
 	});
 
 	it("should fail to register a contract from a non manager admin", async () => {
@@ -234,8 +251,6 @@ describe("SystemRegistrar - invalid actions ", () => {
 	it("should fail to set approval from non manager admin", async () => {
 		const id = ethers.utils.formatBytes32String("test");
 
-		await expect(registrar.connect(alice).registerId(id, org.address, alice.address, [])).revertedWith(
-			"SystemRegistry: not authorised",
-		);
+		await expect(registrar.connect(alice).registerId(id, org.address, alice.address, [])).revertedWith("org admin");
 	});
 });

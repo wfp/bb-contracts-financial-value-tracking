@@ -35,7 +35,6 @@ export async function addOrganizations(
 	access: any,
 	nonceManager: NonceManager,
 ): Promise<any> {
-
 	const orgFactoryAddress = await systemRegistrar.organizationFactory();
 	const orgFactory = new ethers.Contract(orgFactoryAddress, abi, provider);
 	const org = orgFactory.connect(admin);
@@ -47,10 +46,8 @@ export async function addOrganizations(
 	await tx.wait();
 	const orgAddresses: OrgAddresses[] = [];
 	for (let i = 0; i < organizations.length; i++) {
-		//TODO verify org naming
-		const orgName = `${organizations[i].split("-")[0]}-${organizations[i].split("-")[1]}`;
-		console.log({ orgName })
-		const label = ethers.utils.id(orgName.toLowerCase());
+		console.log(organizations[i]);
+		const label = ethers.utils.id(organizations[i].toLowerCase());
 		const tx = await org.newOrganization(label, {
 			nonce: nonceManager.getNext(admin.address),
 			gasLimit: ethers.BigNumber.from("20000000"),
@@ -80,7 +77,7 @@ export async function addOrganizations(
 		await authorizeTransfers(organization, nonceManager, admin, vendorRole, vendorRole);
 		await authorizeTransfers(organization, nonceManager, admin, vendorRole, benificiaryRole);
 
-		orgAddresses.push({ address, label, name: orgName });
+		orgAddresses.push({ address, label, name: organizations[i].toLowerCase() });
 	}
 	return orgAddresses;
 }

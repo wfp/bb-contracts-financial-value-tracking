@@ -27,7 +27,7 @@ Throws if called when organization contract is paused
 Returns the address of the registered Organization (this should be immutable)
 
 
-### `globalAccounting() → uint256 minted, uint256 burned` (external)
+### `globalAccounting() → int256 minted, int256 burned` (external)
 
 
 

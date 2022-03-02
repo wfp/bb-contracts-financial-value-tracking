@@ -20,7 +20,7 @@ Returns the current token's validity period (valid from and to),
 as a UNIX timestamp (in s.). Returns (0,0) if does not expire
 
 
-### `globalAccounting() → uint256 minted, uint256 burned` (external)
+### `globalAccounting() → int256 minted, int256 burned` (external)
 
 
 

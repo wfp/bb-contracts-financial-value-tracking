@@ -33,7 +33,7 @@ as a UNIX timestamp (in s.). Returns (0,0) if does not expire
 Returns whether the given category is valid for this token
 A category could be eg. `keccak256("FOOD")`
 
-### `globalAccounting() → uint256 minted, uint256 burned` (external)
+### `globalAccounting() → int256 minted, int256 burned` (external)
 
 
 
@@ -42,7 +42,7 @@ Note that this should always be true:
    - `totalSupply == totalMinted - totalBurned`
    - `totalBurned <= totalMinted`
 
-### `roleAccounting(bytes32 role) → uint256 minted, uint256 burned, uint256 spendIn, uint256 spendOut, uint256 adjustIn, uint256 adjustOut` (external)
+### `roleAccounting(bytes32 role) → int256 minted, int256 burned, int256 spendIn, int256 spendOut, int256 adjustIn, int256 adjustOut` (external)
 
 
 
@@ -123,13 +123,13 @@ sets the status in or out of editing state
 
 sets the metadata
 
-### `setRoleAccounting(bytes32 indexed role, uint256 minted, uint256 burned, uint256 spendIn,uint256 spendOut, uint256 adjustIn, uint256 adjustOut);`
+### `setRoleAccounting(bytes32 indexed role, int256 minted, int256 burned, int256 spendIn,int256 spendOut, int256 adjustIn, int256 adjustOut);`
 
 
 Sets the role accounting when in edit stage and from org admin
 
 
-### `setGlobalAccounting(uint256 minted, uint256 burned);`
+### `setGlobalAccounting(int256 minted, int256 burned);`
 
 
 
@@ -161,13 +161,13 @@ Emitted when a new category is added
 Emitted when a category is removed
 
 
-### `RoleAccountingEdited(bytes32 indexed role, uint256 minted, uint256 burned, uint256 spendIn,uint256 spendOut, uint256 adjustIn, uint256 adjustOut);`
+### `RoleAccountingEdited(bytes32 indexed role, int256 minted, int256 burned, int256 spendIn,int256 spendOut, int256 adjustIn, int256 adjustOut);`
 
 
 Emitted when role accounting is changed
 
 
-### `GlobalAccountingEdited(uint256 minted, uint256 burned);`
+### `GlobalAccountingEdited(int256 minted, int256 burned);`
 
 
 

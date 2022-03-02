@@ -15,6 +15,8 @@ import { NonceManager } from "../benchmarks/nonce-manager";
 const deployer = process.env.DEPLOYER_KEY ? process.env.DEPLOYER_KEY : "";
 const network = process.env.NETWORK ? process.env.NETWORK : "";
 
+const organizations = ["WFP-JOR", "WFP-BGD-COX", "WFP-BGD-DHK"];
+
 const main = async () => {
 	console.time("import");
 	const provider = new ethers.providers.WebSocketProvider(network);
@@ -26,6 +28,9 @@ const main = async () => {
 
 	const systemRegistrar: SystemRegistrar = await deploy(admin, provider, ethers, nonceManager);
 	const accessAddress = await systemRegistrar.accessControl();
+	const tokenFactoryAddress = await systemRegistrar.tokenFactory();
+	const walletFactoryAddress = await systemRegistrar.walletFactory();
+	const organizationFactoryAddress = await systemRegistrar.organizationFactory();
 	const accessInstance = new ethers.Contract(accessAddress, abi, provider);
 	const access = accessInstance.connect(admin);
 	const nonce = nonceManager.getNext(admin.address);
@@ -40,7 +45,7 @@ const main = async () => {
 	const orgs: OrgAddresses[] = await addOrganizations(
 		admin,
 		provider,
-		organizationData.organization,
+		organizations,
 		systemRegistrar,
 		access,
 		nonceManager,
@@ -59,6 +64,7 @@ const main = async () => {
 		admin,
 		provider,
 		organizationData.tokens,
+		organizationData.accounting,
 		systemRegistrar,
 		access,
 		nonceManager,
@@ -75,6 +81,9 @@ const main = async () => {
 	);
 	const data = {
 		systemRegistrar: systemRegistrar.address,
+		walletFactoryAddress,
+		tokenFactoryAddress,
+		organizationFactoryAddress,
 		access: access.address,
 		orgs,
 		tokens,

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2
 pragma solidity >=0.7.0 <0.8.0;
+pragma abicoder v2;
 
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";
@@ -159,7 +160,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		returns (
 			uint256[] memory valid_from,
 			uint256[] memory valid_until,
-			bytes32[] memory metadata,
+			string[] memory metadata,
 			address[] memory tokenAddresses
 		)
 	{
@@ -169,12 +170,12 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		uint256 arrayLength = to.sub(from).add(1);
 		uint256[] memory validFromArray = new uint256[](arrayLength);
 		uint256[] memory validToArray = new uint256[](arrayLength);
-		bytes32[] memory metadataArray = new bytes32[](arrayLength);
+		string[] memory metadataArray = new string[](arrayLength);
 		address[] memory tokenAddressesArray = new address[](arrayLength);
 
 		for (uint256 i = 0; i < arrayLength; i += 1) {
 			(uint256 validFrom, uint256 validTo) = BaseToken(_tokens[from]).validity();
-			bytes32 metadata = BaseToken(_tokens[from]).metadata();
+			string memory metadata = BaseToken(_tokens[from]).metadata();
 			validFromArray[i] = validFrom;
 			validToArray[i] = validTo;
 			metadataArray[i] = metadata;

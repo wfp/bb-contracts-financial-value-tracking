@@ -22,6 +22,7 @@ describe("BaseToken - valid actions", () => {
 
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
@@ -171,6 +172,7 @@ describe("BaseToken - invalid actions", () => {
 
 		const registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
@@ -202,15 +204,15 @@ describe("BaseToken - invalid actions", () => {
 
 	it("should fail all paused calls", async () => {
 		await org.pause();
-		await expect(token.transfer(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.transfer(alice.address, amountToMint)).revertedWith("paused");
 		await expect(token.transferFrom(alice.address, alice.address, amountToMint)).revertedWith(
-			"transaction: revert Pausable: paused",
+			"paused",
 		);
 		await expect(token.forceTransfer(alice.address, bob.address, amountToMint, true, false)).revertedWith(
-			"transaction: revert Pausable: paused",
+			"paused",
 		);
-		await expect(token.mint(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
-		await expect(token.burn(alice.address, amountToMint)).revertedWith("transaction: revert Pausable: paused");
+		await expect(token.mint(alice.address, amountToMint)).revertedWith("paused");
+		await expect(token.burn(alice.address, amountToMint)).revertedWith("paused");
 	});
 	it("should fail all setting accounting when not editing and also from not admin", async () => {
 		await expect(token.setRoleAccounting(role, 0, 0, 0, 0, 0, 0)).revertedWith("Token: not editing");

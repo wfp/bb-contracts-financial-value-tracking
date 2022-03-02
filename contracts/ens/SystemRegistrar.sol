@@ -27,7 +27,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	using StringsUtils for address;
 	using EnumerableSet for EnumerableSet.AddressSet;
 	using SafeMath for uint256;
-
+	bool initialized;
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
 
@@ -90,6 +90,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	constructor() {
+
+	}
+
+	function initialize() public {
+		require(!initialized);
 		TokenFactory _tokenFactory = new TokenFactory();
 		WalletFactory _walletFactory = new WalletFactory(address(this));
 		OrganizationFactory _organizationFactory = new OrganizationFactory(address(this));
@@ -99,7 +104,6 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 		// Create a new RestrictedResolver for the `contracts` domain
 		RestrictedResolver contractsResolver = new RestrictedResolver(this, ADMIN_MANAGER_ROLE);
-		RestrictedResolver accountsResolver = new RestrictedResolver(this, USER_ADMIN);
 		RestrictedResolver organizationResolver = new RestrictedResolver(this, ADMIN_MANAGER_ROLE);
 
 		ens.setSubnodeRecord(0x0, CONTRACTS_LABEL, address(this), address(contractsResolver), 0);
@@ -110,6 +114,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_registerAddress(TOKEN_FACTORY_LABEL, address(_tokenFactory), CONTRACTS_NODE);
 		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
 		_registerAddress(ORGANIZATION_FACTORY_LABEL, address(_organizationFactory), CONTRACTS_NODE);
+		initialized = true;
 	}
 
 	/// @inheritdoc ISystemRegistrar
@@ -206,8 +211,8 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		address org,
 		address account,
 		address[] memory orgs
-	) public override onlyAdminManager {
-		IOrganization(org).isAdmin(msg.sender);
+	) public override {
+		require(IOrganization(org).isAdmin(msg.sender), "org admin");
 		orgs = orgs.length == 0 ? getAllOrgs() : orgs;
 
 		bool isUsed;

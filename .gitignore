@@ -17,3 +17,5 @@ cache
 typechain
 data
 .env
+data_old
+pre_data

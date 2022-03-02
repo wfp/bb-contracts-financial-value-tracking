@@ -14,23 +14,23 @@ interface IBaseToken is IERC20 {
 	 */
 	event RoleAccountingEdited(
 		bytes32 indexed role,
-		uint256 minted,
-		uint256 burned,
-		uint256 spendIn,
-		uint256 spendOut,
-		uint256 adjustIn,
-		uint256 adjustOut
+		int256 minted,
+		int256 burned,
+		int256 spendIn,
+		int256 spendOut,
+		int256 adjustIn,
+		int256 adjustOut
 	);
 
 	/**
 	 * @dev Emitted when global accounting is edited
 	 */
-	event GlobalAccountingEdited(uint256 minted, uint256 burned);
+	event GlobalAccountingEdited(int256 minted, int256 burned);
 
 	/**
 	 * @dev Emitted when metadata changed
 	 */
-	event MetadataChange(bytes32 metadata);
+	event MetadataChange(string metadata);
 
 	/**
 	 * @dev Returns the current token's validity period (valid from and to),
@@ -64,7 +64,7 @@ interface IBaseToken is IERC20 {
 	/**
 	 * @dev allows admin to set the metadata
 	 */
-	function setMetadata(bytes32 _metadata) external;
+	function setMetadata(string memory _metadata) external;
 
 	/**
 	 * @dev Returns the global accounting values for `totalMinted` and `totalBurned`
@@ -72,7 +72,7 @@ interface IBaseToken is IERC20 {
 	 *    - `totalSupply == totalMinted - totalBurned`
 	 *    - `totalBurned <= totalMinted`
 	 */
-	function globalAccounting() external view returns (uint256 minted, uint256 burned);
+	function globalAccounting() external view returns (int256 minted, int256 burned);
 
 	/**
 	 * @dev Returns the accounting data for a specific role.
@@ -81,12 +81,12 @@ interface IBaseToken is IERC20 {
 		external
 		view
 		returns (
-			uint256 minted,
-			uint256 burned,
-			uint256 spendIn,
-			uint256 spendOut,
-			uint256 adjustIn,
-			uint256 adjustOut
+			int256 minted,
+			int256 burned,
+			int256 spendIn,
+			int256 spendOut,
+			int256 adjustIn,
+			int256 adjustOut
 		);
 
 	/**
@@ -94,18 +94,18 @@ interface IBaseToken is IERC20 {
 	 */
 	function setRoleAccounting(
 		bytes32 role,
-		uint256 minted,
-		uint256 burned,
-		uint256 spendIn,
-		uint256 spendOut,
-		uint256 adjustIn,
-		uint256 adjustOut
+		int256 minted,
+		int256 burned,
+		int256 spendIn,
+		int256 spendOut,
+		int256 adjustIn,
+		int256 adjustOut
 	) external;
 
 	/**
 	 * @dev allows the change of global accounting by a manager when in editing state
 	 */
-	function setGlobalAccounting(uint256 _minted, uint256 _burned) external;
+	function setGlobalAccounting(int256 _minted, int256 _burned) external;
 
 	/**
      * @dev Moves `amount` tokens from `sender` to `recipient` without using the

@@ -23,6 +23,7 @@ describe("OrganizationFactory", () => {
 
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
+		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();

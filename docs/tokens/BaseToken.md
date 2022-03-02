@@ -42,7 +42,7 @@ Returns the list of this token's categories
 Returns whether the given category is valid for this token
 A category could be eg. `keccak256("FOOD")`
 
-### `globalAccounting() → uint256 minted, uint256 burned` (public)
+### `globalAccounting() → int256 minted, int256 burned` (public)
 
 
 
@@ -51,7 +51,7 @@ Note that this should always be true:
    - `totalSupply == totalMinted - totalBurned`
    - `totalBurned <= totalMinted`
 
-### `roleAccounting(bytes32 role) → uint256 minted, uint256 burned, uint256 spendIn, uint256 spendOut, uint256 adjustIn, uint256 adjustOut` (public)
+### `roleAccounting(bytes32 role) → int256 minted, int256 burned, int256 spendIn, int256 spendOut, int256 adjustIn, int256 adjustOut` (public)
 
 
 
@@ -148,13 +148,13 @@ Requirements:
 Returns the `userRole` registered with the given account. Returns `0x0` for the
 null account.
 
-### `_updateSpendAccounting(address from, address to, uint256 amount)` (internal)
+### `_updateSpendAccounting(address from, address to, int256 amount)` (internal)
 
 
 
 Update the `spend` accounting data for the from and to roles accordingly
 
-### `_updateAdjustAccounting(address from, address to, uint256 amount)` (internal)
+### `_updateAdjustAccounting(address from, address to, int256 amount)` (internal)
 
 
 

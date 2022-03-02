@@ -24,11 +24,10 @@ export async function createProxies(
 	const proxy = proxyFactory.connect(admin);
 	const txReceipts = [];
 	for (let i = 0; i < accountInfo.length; i++) {
-		const role = ethers.utils.hexlify(ethers.utils.formatBytes32String(accountInfo[i].role));
 		console.log({ newAccount: i });
-		const tx = await proxy.newWallet(role, {
+		const tx = await proxy.newWallet(accountInfo[i].role, {
 			nonce: nonceManager.getNext(admin.address),
-			gasLimit: ethers.BigNumber.from("500000"),
+			gasLimit: ethers.BigNumber.from("900000"),
 		});
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 		nonceManager.setMined(tx.hash);
@@ -51,15 +50,15 @@ export async function createProxies(
 		proxies[`${address}`] = walletAddress;
 		const walletInstance = new ethers.Contract(walletAddress, abi, provider);
 		const wallet = walletInstance.connect(admin);
-		for (let t = 0; t < organizations.length; t++) {
-			sleepIf(600000, nonceManager.getCurrent(admin.address));
-			const tx2 = await wallet.authorize(organizations[t].address, address, {
-				nonce: nonceManager.getNext(admin.address),
-				gasLimit: ethers.BigNumber.from("60000"),
-			});
-			nonceManager.addTx(tx2.hash, admin.address, nonceManager.getCurrent(admin.address));
-			nonceManager.setMined(tx2.hash);
-		}
+		const currentOrg = organizations.find((x) => x.name == accountInfo[i].org.toLowerCase());
+		const orgAddress = currentOrg ? currentOrg.address : "";
+		sleepIf(600000, nonceManager.getCurrent(admin.address));
+		const tx2 = await wallet.authorize(orgAddress, address, {
+			nonce: nonceManager.getNext(admin.address),
+			gasLimit: ethers.BigNumber.from("600000"),
+		});
+		nonceManager.addTx(tx2.hash, admin.address, nonceManager.getCurrent(admin.address));
+		nonceManager.setMined(tx2.hash);
 	}
 	writeFileSync(path.resolve(__dirname, "./userProxyMapping.json"), JSON.stringify([proxies]));
 	return proxies;

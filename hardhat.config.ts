@@ -18,7 +18,7 @@ const config: HardhatUserConfig = {
 	networks: {
 		hardhat: {
 			blockGasLimit: 30_000_000,
-			gas: 20_000_000,
+			gas: 30_000_000,
 			allowUnlimitedContractSize: true,
 		},
 		"wfp-production": {
