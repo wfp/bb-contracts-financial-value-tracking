@@ -49,7 +49,7 @@ export async function migrateUsers(
 				sleepIf(240000, nonceManager.getCurrent(admin.address));
 
 				console.log(tx2.hash, item[0], tokenAddress, [address], [item[1]]);
-				if (nonceManager.getCurrent(admin.address) % 10_000 === 0) {
+				if (nonceManager.getCurrent(admin.address) % 1 === 0) {
 					tokenInfo.push({
 						account: address,
 						eoa: userAddress,

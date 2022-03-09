@@ -13,13 +13,13 @@ import { addTokens } from "./tokens";
 import { NonceManager } from "../benchmarks/nonce-manager";
 
 const deployer = process.env.DEPLOYER_KEY ? process.env.DEPLOYER_KEY : "";
-const network = process.env.NETWORK ? process.env.NETWORK : "";
+const network = process.env.HTTP ? process.env.HTTP : "";
 
 const organizations = ["WFP-JOR", "WFP-BGD-COX", "WFP-BGD-DHK"];
 
 const main = async () => {
 	console.time("import");
-	const provider = new ethers.providers.WebSocketProvider(network);
+	const provider = new ethers.providers.JsonRpcProvider(network);
 	const admin = new ethers.Wallet(deployer, provider);
 
 	const currentNonce = await provider.getTransactionCount(admin.address, "pending");
