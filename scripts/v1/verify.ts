@@ -2,12 +2,12 @@ import { ethers } from "ethers";
 import { abi } from "../../artifacts/contracts/v1/v1.sol/BuildingBlocksV1.json";
 
 import { getOrgData } from "./parseData";
-
+const addresses = require("./v1Addresses.json")
 require("dotenv").config();
 
 const deployer = process.env.DEPLOYER_KEY ? process.env.DEPLOYER_KEY : "";
 const network = process.env.HTTP ? process.env.HTTP : "";
-const address = "0x6c12EBbb54367De4cAE7ad80913691E053aD0eFF";
+const address = addresses.dispatcherAddress;
 
 const verify = async () => {
 	const provider = new ethers.providers.JsonRpcProvider(network);
