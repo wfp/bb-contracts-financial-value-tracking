@@ -35,7 +35,7 @@ export async function migrateUsers(
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 		nonceManager.setMined(tx.hash);
 		const iterator = accountInfo[i].ledger[Symbol.iterator]();
-		sleepIf(240000, nonceManager.getCurrent(admin.address));
+		sleepIf(100000, nonceManager.getCurrent(admin.address));
 		for (const item of iterator) {
 			const tokenAddress = await org.getTokenById(item[0]);
 			if (tokenAddress.toString() !== "0x0000000000000000000000000000000000000000" && item[1] !== 0) {
@@ -46,7 +46,7 @@ export async function migrateUsers(
 				nonceManager.addTx(tx2.hash, admin.address, nonceManager.getCurrent(admin.address));
 				nonceManager.setMined(tx2.hash);
 
-				sleepIf(240000, nonceManager.getCurrent(admin.address));
+				sleepIf(100000, nonceManager.getCurrent(admin.address));
 
 				console.log(tx2.hash, item[0], tokenAddress, [address], [item[1]]);
 				if (nonceManager.getCurrent(admin.address) % 1 === 0) {

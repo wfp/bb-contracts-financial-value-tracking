@@ -32,10 +32,10 @@ export async function createProxies(
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 		nonceManager.setMined(tx.hash);
 		txReceipts.push(tx);
-		sleepIf(600000, nonceManager.getCurrent(admin.address));
+		sleepIf(140000, nonceManager.getCurrent(admin.address));
 	}
 	for (let i = 0; i < txReceipts.length; i++) {
-		sleepIf(600000, nonceManager.getCurrent(admin.address));
+		sleepIf(140000, nonceManager.getCurrent(admin.address));
 		const txReceipt = await txReceipts[i].wait();
 		const searchWalletCreatedEvent = txReceipt.events?.find((e: any) => e.event === "ProxyWalletCreated");
 
@@ -52,7 +52,6 @@ export async function createProxies(
 		const wallet = walletInstance.connect(admin);
 		const currentOrg = organizations.find((x) => x.name == accountInfo[i].org.toLowerCase());
 		const orgAddress = currentOrg ? currentOrg.address : "";
-		sleepIf(600000, nonceManager.getCurrent(admin.address));
 		const tx2 = await wallet.authorize(orgAddress, address, {
 			nonce: nonceManager.getNext(admin.address),
 			gasLimit: ethers.BigNumber.from("600000"),
