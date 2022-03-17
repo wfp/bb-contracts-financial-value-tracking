@@ -4,15 +4,15 @@ import { abi } from "../../artifacts/contracts/v1/v1.sol/BuildingBlocksV1.json";
 import { launch } from "./launch";
 import { getOrgData } from "./parseData";
 import { NonceManager } from "../benchmarks/nonce-manager";
-import { addBeneficiaries } from "./beneficiaries";
-import { addVendors } from "./vendors";
+import { addBeneficiaries } from "./pushBeneficiaries";
+import { addVendors } from "./pushVendors";
 import { writeFileSync } from "fs";
 import path from "path";
+const addresses = require("./v1Data.json")
 require("dotenv").config();
 
 const deployer = process.env.DEPLOYER_KEY ? process.env.DEPLOYER_KEY : "";
 const network = process.env.HTTP ? process.env.HTTP : "";
-const oldAddress = "0x6e6805a6884c5e6d4f0a00650f1b30b20e0a7a05";
 
 const migrate = async () => {
 	const provider = new ethers.providers.JsonRpcProvider(network);
@@ -20,14 +20,9 @@ const migrate = async () => {
 	const { dispatcherAddress, contractAddress } = await launch(admin);
 	console.log({ dispatcherAddress, contractAddress });
 
-	const { beneficiariesAddresses, vendorsAddresses } = await getOrgData();
-
 	const currentNonce = await provider.getTransactionCount(admin.address, "pending");
 	const nonceManager = new NonceManager();
 	nonceManager.initAccount(admin.address, currentNonce);
-
-	const oldV1Instance = new ethers.Contract(oldAddress, abi, provider);
-	const oldV1 = oldV1Instance.connect(admin);
 
 	const v1Instance = new ethers.Contract(dispatcherAddress, abi, provider);
 	const v1 = v1Instance.connect(admin);
@@ -41,11 +36,12 @@ const migrate = async () => {
 	nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 	nonceManager.setMined(tx.hash);
 
-	await addBeneficiaries(admin, beneficiariesAddresses, type, v1, oldV1, nonceManager);
-	await addVendors(admin, vendorsAddresses, type, v1, oldV1, nonceManager);
+	// write functions here
+	await addBeneficiaries(admin, addresses.beneficiariesBalances, type, v1, nonceManager);
+	await addVendors(admin, addresses.vendorBalances, type, v1, nonceManager);
 
 	const data = { dispatcherAddress, contractAddress };
-	console.log({ data });
+	// console.log({ data });
 	writeFileSync(path.resolve(__dirname, "v1Addresses.json"), JSON.stringify(data));
 };
 

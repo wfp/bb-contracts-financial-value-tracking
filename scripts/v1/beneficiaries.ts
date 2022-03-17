@@ -2,13 +2,11 @@ import { ethers, Wallet } from "ethers";
 import { NonceManager } from "../benchmarks/nonce-manager";
 
 export async function addBeneficiaries(
-	admin: Wallet,
 	beneficiariesAddresses: string[],
 	type: string,
-	v1Instance: any,
 	oldV1Instance: any,
-	nonceManager: NonceManager,
 ): Promise<any> {
+	const beneficiariesBalances: any = [];
 	for (let i = 0; i < beneficiariesAddresses.length; i++) {
 		const balances = await oldV1Instance.getBalance(beneficiariesAddresses[i], type);
 		const openTime = await oldV1Instance.getOpenTime(beneficiariesAddresses[i]);
@@ -19,11 +17,13 @@ export async function addBeneficiaries(
 			closeTime: closeTime.toString(),
 			i,
 		});
-		const tx = await v1Instance.topUpCycle(beneficiariesAddresses[i], balances, type, openTime, closeTime, {
-			nonce: nonceManager.getNext(admin.address),
-			gasLimit: ethers.BigNumber.from("20000000"),
-		});
-		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
-		nonceManager.setMined(tx.hash);
+		beneficiariesBalances.push({ address: beneficiariesAddresses[i], balances, openTime, closeTime });
+		// const tx = await v1Instance.topUpCycle(beneficiariesAddresses[i], balances, type, openTime, closeTime, {
+		// 	nonce: nonceManager.getNext(admin.address),
+		// 	gasLimit: ethers.BigNumber.from("20000000"),
+		// });
+		// nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
+		// nonceManager.setMined(tx.hash);
 	}
+	return beneficiariesBalances;
 }
