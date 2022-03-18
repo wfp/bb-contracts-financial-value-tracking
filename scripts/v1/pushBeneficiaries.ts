@@ -22,6 +22,10 @@ export async function addBeneficiaries(
 		);
 		nonceManager.addTx(tx.hash, admin.address, nonceManager.getCurrent(admin.address));
 		nonceManager.setMined(tx.hash);
+		if (nonceManager.getCurrent(admin.address) % 100 == 0) {
+			const start = new Date().getTime();
+			while (new Date().getTime() < start + 30000);
+		}
 		console.log({ i, data: beneficiariesAddresses[i] });
 	}
 }

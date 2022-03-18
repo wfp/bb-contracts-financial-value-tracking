@@ -12,7 +12,7 @@ require("dotenv").config();
 
 const deployer = process.env.DEPLOYER_KEY ? process.env.DEPLOYER_KEY : "";
 const network = process.env.HTTP ? process.env.HTTP : "";
-const oldAddress = "0xfcd88ae9A57Aa3330FC9B0fc22D48e15401B398B";
+const oldAddress = "0x6e6805a6884c5e6d4f0a00650f1b30b20e0a7a05";
 
 const migrate = async () => {
 	const provider = new ethers.providers.JsonRpcProvider(network);

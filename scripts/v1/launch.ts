@@ -9,10 +9,12 @@ export const launch = async (admin: any) => {
 	const v1Factory = new ethers.ContractFactory(v1abi, v1bytecode);
 	const dispatcherFactory = new ethers.ContractFactory(dispatchabi, dispatcherbytecode);
 
-	const v1 = await v1Factory.connect(admin).deploy();
+	const v1 = await v1Factory.connect(admin).deploy({ gasLimit: ethers.BigNumber.from("20000000") });
 	await v1.deployed();
 
-	const dispatcher = await dispatcherFactory.connect(admin).deploy(v1.address);
+	const dispatcher = await dispatcherFactory
+		.connect(admin)
+		.deploy(v1.address, { gasLimit: ethers.BigNumber.from("20000000") });
 	await dispatcher.deployed();
 
 	console.log({ dispatcher: dispatcher.address, v1: v1.address });
