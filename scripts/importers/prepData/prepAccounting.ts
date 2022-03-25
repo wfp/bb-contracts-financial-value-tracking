@@ -5,7 +5,7 @@ const fs = require("fs");
 export const prepAccounting = () => {
 	const combined: any = [];
 	fs.createReadStream(
-		"pre_data/jor/token 0x64d20dab64c37d35c00aa38838ae18d53aea89e358eeb95268846520ab9399ab/accounting.csv",
+		"pre_data/jor/token 0x0c21ed9d2e519cefee79b3ace91923922e2e11296beecf4268b68dbb3b701044/accounting.csv",
 	)
 		.pipe(csv())
 		.on("data", (data: any) => {
@@ -13,7 +13,7 @@ export const prepAccounting = () => {
 		})
 		.on("end", () => {
 			fs.createReadStream(
-				"pre_data/bgd_dhaka/token 0x84b5af832992681d583883cd21b931dec4ea465145dc2294b9b9825304488dc2/accounting.csv",
+				"pre_data/bgd_dhaka/token 0x68aff4779c294ab9ffd0ff223a55d1653023f0b0d74df6409321d1938da06dad/accounting.csv",
 			)
 				.pipe(csv())
 				.on("data", (data: any) => {
@@ -21,7 +21,7 @@ export const prepAccounting = () => {
 				})
 				.on("end", () => {
 					fs.createReadStream(
-						"pre_data/bgd_cox/token 0x4f46ab8cabc31af7f4873d986393e911f774079620689f1fcb7e9c1203fa19bc /accounting.csv",
+						"pre_data/bgd_cox/token 0xf632c5505d17a20fd8f80a0e7cc2d9667eb0c036c4f246a68754a38cdde5ab36/accounting.csv",
 					)
 						.pipe(csv())
 						.on("data", (data: any) => {
@@ -29,7 +29,7 @@ export const prepAccounting = () => {
 						})
 						.on("end", () => {
 							fs.createReadStream(
-								"pre_data/bgd_cox/token 0x6ab3d53a91074072ac0852d1cfc61097aec34e43e5eabcd6ca3d3814b068d1c5 /accounting.csv",
+								"pre_data/bgd_cox/token 0xf28a3c12fdedb894ede7cc8d92d4eecff92d7dffafb9b5c7855e9a46ce7673f0/accounting.csv",
 							)
 								.pipe(csv())
 								.on("data", (data: any) => {
@@ -37,7 +37,7 @@ export const prepAccounting = () => {
 								})
 								.on("end", () => {
 									fs.createReadStream(
-										"pre_data/bgd_cox/token 0x6f498dafe6edf1efb8104906cca0fe14a3666b7184b6ea73f656bd2c14b6a17b/accounting.csv",
+										"pre_data/bgd_cox/token 0xcf4c6e3c94dab2172a41772b3ac1f8efec7f621ed9994e4996e4f4f2f9892bba/accounting.csv",
 									)
 										.pipe(csv())
 										.on("data", (data: any) => {
@@ -45,7 +45,7 @@ export const prepAccounting = () => {
 										})
 										.on("end", () => {
 											fs.createReadStream(
-												"pre_data/bgd_cox/token 0x59ad8ec727cb8a095b49ab6f56462e7be36ffc9e3bd46811de9858f69109dceb /accounting.csv",
+												"pre_data/bgd_cox/token 0xaad901f0f97e4598c8a0f9a80587364fe2f613b5e3bf3040d326fc7e914eebe3/accounting.csv",
 											)
 												.pipe(csv())
 												.on("data", (data: any) => {
@@ -53,7 +53,7 @@ export const prepAccounting = () => {
 												})
 												.on("end", () => {
 													fs.createReadStream(
-														"pre_data/bgd_cox/token 0x64f3376c5bb39d6b4fa1726b27828cc4707de079edbd244deacd52886d1db90d/accounting.csv",
+														"pre_data/bgd_cox/token 0x6042712d7646e642d1de3db7b424c151bdb03391a4bdbb98a1c38f3c32fa000a/accounting.csv",
 													)
 														.pipe(csv())
 														.on("data", (data: any) => {
@@ -61,31 +61,52 @@ export const prepAccounting = () => {
 														})
 														.on("end", () => {
 															fs.createReadStream(
-																"pre_data/bgd_cox/token 0xb5de5e4f4206912fa64953f2a07a922c4e6fe108df636e1070159b4483f07ce8/accounting.csv",
+																"pre_data/bgd_cox/token 0x6c61b53961f64273f8b346af26adc7711be6a6132faeccc4f321a0cf87d7a983/accounting.csv",
 															)
 																.pipe(csv())
 																.on("data", (data: any) => {
 																	combined.push(data);
 																})
-
 																.on("end", () => {
-																	const csvWriter = createCsvWriter({
-																		path: "./data/accounting.csv",
-																		header: [
-																			{ id: "token", title: "tokenId" },
-																			{ id: "role", title: "role" },
-																			{ id: "minted", title: "minted" },
-																			{ id: "burned", title: "burned" },
-																			{ id: "spend_in", title: "spendIn" },
-																			{ id: "spend_out", title: "spendOut" },
-																			{ id: "adjust_in", title: "adjustIn" },
-																			{ id: "adjust_out", title: "adjustOut" },
-																		],
-																	});
-																	csvWriter
-																		.writeRecords(combined) // returns a promise
-																		.then(() => {
-																			console.log("...Done");
+																	fs.createReadStream(
+																		"pre_data/bgd_cox/token 0x3ddb37c3d90782f3df331e34fa400adef6288a5cf2a660f22b86b92a14bd029e/accounting.csv",
+																	)
+																		.pipe(csv())
+																		.on("data", (data: any) => {
+																			combined.push(data);
+																		})
+
+																		.on("end", () => {
+																			const csvWriter = createCsvWriter({
+																				path: "./data/accounting.csv",
+																				header: [
+																					{ id: "token", title: "tokenId" },
+																					{ id: "role", title: "role" },
+																					{ id: "minted", title: "minted" },
+																					{ id: "burned", title: "burned" },
+																					{
+																						id: "spend_in",
+																						title: "spendIn",
+																					},
+																					{
+																						id: "spend_out",
+																						title: "spendOut",
+																					},
+																					{
+																						id: "adjust_in",
+																						title: "adjustIn",
+																					},
+																					{
+																						id: "adjust_out",
+																						title: "adjustOut",
+																					},
+																				],
+																			});
+																			csvWriter
+																				.writeRecords(combined) // returns a promise
+																				.then(() => {
+																					console.log("...Done");
+																				});
 																		});
 																});
 														});

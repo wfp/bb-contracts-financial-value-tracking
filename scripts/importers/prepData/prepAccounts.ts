@@ -4,7 +4,7 @@ const fs = require("fs");
 
 export const mergeAccounts = () => {
 	const combined: any = [];
-	fs.createReadStream("pre_data/jor/jor-beneficiaries.csv")
+	fs.createReadStream("pre_data/jor/beneficiaries.csv")
 		.pipe(csv())
 		.on("data", (data: any) => {
 			data.address = data.proxy_contract_address;
@@ -14,7 +14,7 @@ export const mergeAccounts = () => {
 			combined.push(data);
 		})
 		.on("end", () => {
-			fs.createReadStream("pre_data/jor/jor-vendors.csv")
+			fs.createReadStream("pre_data/jor/vendors.csv")
 				.pipe(csv())
 				.on("data", (data: any) => {
 					data.address = data.blockchain_address;
@@ -25,7 +25,7 @@ export const mergeAccounts = () => {
 					combined.push(data);
 				})
 				.on("end", () => {
-					fs.createReadStream("pre_data/bgd_dhaka/bgd_dhaka_vendors.csv")
+					fs.createReadStream("pre_data/bgd_dhaka/vendors.csv")
 						.pipe(csv())
 						.on("data", (data: any) => {
 							data.address = data.blockchain_address;
@@ -36,7 +36,7 @@ export const mergeAccounts = () => {
 							combined.push(data);
 						})
 						.on("end", () => {
-							fs.createReadStream("pre_data/bgd_dhaka/bgd_dhaka_beneficiaries.csv")
+							fs.createReadStream("pre_data/bgd_dhaka/beneficiaries.csv")
 								.pipe(csv())
 								.on("data", (data: any) => {
 									data.address = data.proxy_contract_address;
@@ -48,7 +48,7 @@ export const mergeAccounts = () => {
 								})
 
 								.on("end", () => {
-									fs.createReadStream("pre_data/bgd_cox/bgd_cox_vendors.csv")
+									fs.createReadStream("pre_data/bgd_cox/vendors.csv")
 										.pipe(csv())
 										.on("data", (data: any) => {
 											data.address = data.blockchain_address;
@@ -59,7 +59,7 @@ export const mergeAccounts = () => {
 											combined.push(data);
 										})
 										.on("end", () => {
-											fs.createReadStream("pre_data/bgd_cox/bgd_cox_beneficiaries.csv")
+											fs.createReadStream("pre_data/bgd_cox/beneficiaries.csv")
 												.pipe(csv())
 												.on("data", (data: any) => {
 													data.address = data.proxy_contract_address;
