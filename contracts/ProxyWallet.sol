@@ -34,6 +34,7 @@ contract ProxyWallet is ERC721Holder {
 	}
 
 	modifier onlyAuthorized(address organization) {
+		require(organization.isContract(), "ProxyWallet: Invalid contract address");
 		require(_authorizations[organization][msg.sender], "ProxyWallet: sender unauthorized");
 		_;
 	}
