@@ -82,6 +82,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		// eg. addressOf(WFP_ORG)
 		address _org
 	) ERC20(_name, _symbol) {
+		require(_org != address(0x0), "Organization address cannot be the zero address.");
 		_setupDecimals(_decimals);
 		_organization = IOrganization(_org);
 	}

@@ -53,6 +53,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		address _org,
 		bool _isTransferable
 	) ERC721(_name, _symbol) {
+		require(_org != address(0x0), "Organization address cannot be the zero address.");
 		_organization = IOrganization(_org);
 		isTransferable = _isTransferable;
 	}
