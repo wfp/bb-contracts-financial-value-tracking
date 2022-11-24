@@ -160,15 +160,11 @@ describe("SystemRegistrar - valid actions", () => {
 		const testLabel = ethers.utils.namehash("access-control.contracts");
 		const ensAddress = await registrar.ens();
 		const ens = await ethers.getContractAt("ENS", ensAddress, owner);
-		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith(
-			"Transaction reverted without a reason",
-		);
+		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).to.be.reverted;
 		await registrar.setApprovalForAll(alice.address, true);
 		await ens.connect(alice).setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0");
 		await registrar.setApprovalForAll(alice.address, false);
-		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).revertedWith(
-			"Transaction reverted without a reason",
-		);
+		await expect(ens.setSubnodeRecord(testLabel, testLabel, alice.address, alice.address, "0")).to.be.reverted;
 	});
 });
 

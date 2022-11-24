@@ -68,8 +68,8 @@ contract ProxyWallet is ERC721Holder {
 	 * authorized to execute the call on the `to` target
 	 */
 	function execute(address to, bytes memory data) public onlyAuthorized(to) returns (bool) {
-		(bool success, bytes memory returnData) = to.call(data);
-		require(success, string(returnData));
+		(bool success, ) = to.call(data);
+		require(success, "ProxyWallet: external call failed");
 		emit Executed(to, data);
 		return success;
 	}

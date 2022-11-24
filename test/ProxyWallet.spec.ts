@@ -102,6 +102,6 @@ describe("ProxyWallet", () => {
 			[token.address],
 			[amountToMint],
 		]);
-		await expect(wallet.execute(org.address, calldata)).revertedWith("Organization: unknown token");
+		await expect(wallet.execute(org.address, calldata)).revertedWith("ProxyWallet: external call failed");
 	});
 });
