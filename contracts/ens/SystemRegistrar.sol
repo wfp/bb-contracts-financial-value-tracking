@@ -27,7 +27,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	using StringsUtils for address;
 	using EnumerableSet for EnumerableSet.AddressSet;
 	using SafeMath for uint256;
-	bool initialized;
+
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
 
@@ -90,11 +90,6 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	}
 
 	constructor() {
-
-	}
-
-	function initialize() public {
-		require(!initialized);
 		TokenFactory _tokenFactory = new TokenFactory();
 		WalletFactory _walletFactory = new WalletFactory(address(this));
 		OrganizationFactory _organizationFactory = new OrganizationFactory(address(this));
@@ -114,7 +109,6 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_registerAddress(TOKEN_FACTORY_LABEL, address(_tokenFactory), CONTRACTS_NODE);
 		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
 		_registerAddress(ORGANIZATION_FACTORY_LABEL, address(_organizationFactory), CONTRACTS_NODE);
-		initialized = true;
 	}
 
 	/// @inheritdoc ISystemRegistrar

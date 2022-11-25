@@ -25,7 +25,7 @@ describe("SystemRegistrar - valid actions", () => {
 
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
-		await registrar.initialize();
+
 		const organizationFactoryAddress = await registrar.organizationFactory();
 		orgFactory = organizationFactoryFactory.attach(organizationFactoryAddress);
 		const id = ethers.utils.formatBytes32String("test");
@@ -185,17 +185,12 @@ describe("SystemRegistrar - invalid actions ", () => {
 
 		registrar = await registrarFactory.deploy();
 		await registrar.deployed();
-		await registrar.initialize();
 
 		org = await organizationFactory.deploy(registrar.address, owner.address);
 		await org.deployed();
 
 		const accessAddress = await registrar.accessControl();
 		accessControl = (await getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
-	});
-
-	it("should fail to initalize after initalized", async () => {
-		await expect(registrar.initialize()).to.be.reverted;
 	});
 
 	it("should fail to register a contract from a non manager admin", async () => {

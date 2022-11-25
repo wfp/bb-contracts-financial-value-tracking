@@ -24,7 +24,6 @@ describe("TokenFactory", () => {
 
 		const ens = await registrarFactory.deploy();
 		await ens.deployed();
-		await ens.initialize();
 
 		org = await organizationFactory.deploy(ens.address, owner.address);
 		await org.deployed();
