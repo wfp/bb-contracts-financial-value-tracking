@@ -12,12 +12,12 @@ interface IOrganization {
 	/**
 	 * @dev Emitted when `values` tokens of token type `id`s are transferred from `from` to `to`.
 	 */
-	event Transfer(address indexed from, address indexed to, bytes32 indexed txid, uint256 amount);
+	event Transfer(address indexed from, address indexed to, uint256 indexed txid, uint256 amount);
 
 	/**
 	 * @dev Emitted when adjustments are performed on the given `txid` for the given `adjustment` amount
 	 */
-	event Adjusted(address indexed from, address indexed to, bytes32 indexed txid, int256 adjustment);
+	event Adjusted(address indexed from, address indexed to, uint256 indexed txid, int256 adjustment);
 
 	/**
 	 * @dev Emitted `amount` tokens are swapped from `tokenFrom` to `tokenTo` for `account`
@@ -179,7 +179,7 @@ interface IOrganization {
 	/**
 	 * @dev Returns the if the transaction is known
 	 */
-	function knownTransaction(bytes32 txid) external view returns (bool);
+	function knownTransaction(uint256 txid) external view returns (bool);
 
 	/**
 	 * @notice Transfer tokens from the caller to a recipient
@@ -189,12 +189,8 @@ interface IOrganization {
 	 *
 	 * Requirements:
 	 * - `ids` and `amounts` must have the same length.
-	 * - `txid` must be unique (haven't been used before)
-	 *
-	 * @param txid A unique transaction ID
 	 */
 	function transfer(
-		bytes32 txid,
 		address to,
 		address[] memory tokens,
 		uint256[] memory amounts
@@ -212,7 +208,7 @@ interface IOrganization {
 	 * - `from` or `to` account must have enough balance in each token to perform the adjustment
 	 */
 	function adjust(
-		bytes32 txid,
+		uint256 txid,
 		address from,
 		address to,
 		address[] memory tokens,

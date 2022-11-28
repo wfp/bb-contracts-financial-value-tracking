@@ -224,7 +224,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 		if (!isUsed) {
 			allIds[idCount] = id;
-			idCount++;
+			idCount = idCount.add(1);
 		}
 		accountIds[id][org] = account;
 		emit IdRegistered(id, org, account);

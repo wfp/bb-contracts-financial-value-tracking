@@ -16,7 +16,6 @@ describe("Organization - valid actions", () => {
 	const tokenId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const tokenId2 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const tokenId3 = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 
 	beforeEach(async () => {
 		[owner, alice, bob] = await ethers.getSigners();
@@ -67,17 +66,17 @@ describe("Organization - valid actions", () => {
 			.to.emit(org, "RoleAdjusted")
 			.withArgs(alice.address, org.address, role);
 
-		await org.connect(alice).transfer(category, alice.address, [token.address], [amountToMint]);
+		await org.connect(alice).transfer(alice.address, [token.address], [amountToMint]);
 		await org.mint([token.address], [alice.address], [amountToMint]);
 		await org.adjustUserRole(alice.address, role2);
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
-		await expect(org.transfer(role2, alice.address, [token.address], [amountToMint])).to.be.reverted;
+		await expect(org.transfer(alice.address, [token.address], [amountToMint])).to.be.reverted;
 
 		await org.adjustUserRole(alice.address, role);
 		await expect(org.revokeTransfer(role, role)).to.emit(org, "RevokedTransfer").withArgs(role, role);
 		expect(await org.isTransferAuthorized(role, role)).to.be.false;
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
-		await expect(org.transfer(role, bob.address, [token.address], [amountToMint])).to.be.reverted;
+		await expect(org.transfer(bob.address, [token.address], [amountToMint])).to.be.reverted;
 	});
 
 	it("should register a token and test batch calls", async () => {
@@ -177,7 +176,7 @@ describe("Organization - valid actions", () => {
 
 	it("should mint then transfer then adjust", async () => {
 		const halfAmountToMint = amountToMint / 2;
-		const txId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+		const txId = 0;
 
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 		await org.registerToken(token.address, tokenId);
@@ -185,7 +184,7 @@ describe("Organization - valid actions", () => {
 		await org.mint([token.address], [alice.address], [amountToMint]);
 		expect(await token.balanceOf(alice.address)).to.equal(amountToMint);
 
-		await expect(org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]))
+		await expect(org.connect(alice).transfer(bob.address, [token.address], [amountToMint]))
 			.to.emit(org, "Transfer")
 			.withArgs(alice.address, bob.address, txId, amountToMint);
 		let tx = await org.knownTransaction(txId);
@@ -219,6 +218,34 @@ describe("Organization - valid actions", () => {
 			adjustIn: amountToMint,
 			adjustOut: amountToMint,
 		});
+	});
+
+	it("should mint then do multiple transfers", async () => {
+		const someAmountToMint = amountToMint / 10;
+		let txId = 0;
+
+		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
+		await org.registerToken(token.address, tokenId);
+
+		await org.mint([token.address], [alice.address], [amountToMint]);
+		expect(await token.balanceOf(alice.address)).to.equal(amountToMint);
+
+		await expect(org.connect(alice).transfer(bob.address, [token.address], [someAmountToMint]))
+			.to.emit(org, "Transfer")
+			.withArgs(alice.address, bob.address, txId, someAmountToMint);
+		expect(await org.knownTransaction(txId)).to.be.true;
+
+		txId++;
+		await expect(org.connect(alice).transfer(bob.address, [token.address], [someAmountToMint]))
+			.to.emit(org, "Transfer")
+			.withArgs(alice.address, bob.address, txId, someAmountToMint);
+		expect(await org.knownTransaction(txId)).to.be.true;
+
+		txId++;
+		await expect(org.connect(alice).transfer(bob.address, [token.address], [someAmountToMint]))
+			.to.emit(org, "Transfer")
+			.withArgs(alice.address, bob.address, txId, someAmountToMint);
+		expect(await org.knownTransaction(txId)).to.be.true;
 	});
 
 	it("should swap", async () => {
@@ -269,7 +296,6 @@ describe("Organization - invalid actions", () => {
 	let alice: SignerWithAddress, bob: SignerWithAddress, owner: SignerWithAddress;
 
 	const amountToMint = Math.pow(10, 8);
-	const category = ethers.utils.hexlify(ethers.utils.randomBytes(32));
 	const tokenInfo = {
 		decimals: 2,
 		name: "Test Token",
@@ -324,19 +350,21 @@ describe("Organization - invalid actions", () => {
 	});
 
 	it("should fail to transfer a token", async () => {
-		const txId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-
 		await org.registerToken(token.address, tokenInfo.id);
 
-		await expect(org.transfer(txId, bob.address, [alice.address], [amountToMint])).to.be.reverted;
-		await expect(org.transfer(txId, bob.address, [token.address], [amountToMint, amountToMint])).revertedWith(
+		await expect(org.transfer(bob.address, [alice.address], [amountToMint])).revertedWith(
+			"Organization: unknown token",
+		);
+		await expect(org.transfer(bob.address, [token.address], [amountToMint, amountToMint])).revertedWith(
 			"Organization: tokens and amount length mismatch",
 		);
 
 		await org.mint([token.address], [alice.address], [amountToMint]);
-		await org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]);
+		await org.connect(alice).transfer(bob.address, [token.address], [amountToMint]);
 
-		await expect(org.transfer(txId, bob.address, [token.address], [amountToMint])).to.be.reverted;
+		await expect(org.connect(alice).transfer(bob.address, [token.address], [amountToMint])).revertedWith(
+			"ERC20: transfer amount exceeds balance",
+		);
 	});
 
 	it("should fail to swap a transfer", async () => {
@@ -357,7 +385,7 @@ describe("Organization - invalid actions", () => {
 	});
 
 	it("should fail to adjust a transfer", async () => {
-		const txId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
+		const txId = 0;
 
 		await expect(
 			org.connect(alice).adjust(txId, alice.address, bob.address, [token.address], [amountToMint]),
@@ -369,7 +397,7 @@ describe("Organization - invalid actions", () => {
 		await org.registerToken(token.address, tokenInfo.id);
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 		await org.mint([token.address], [alice.address], [amountToMint]);
-		await org.connect(alice).transfer(txId, bob.address, [token.address], [amountToMint]);
+		await org.connect(alice).transfer(bob.address, [token.address], [amountToMint]);
 
 		await expect(org.adjust(txId, owner.address, bob.address, [token.address], [amountToMint])).revertedWith(
 			"Organization: invalid transaction accounts",
@@ -458,7 +486,7 @@ describe("Organization - invalid actions", () => {
 		// Breaks here, see https://github.com/nomiclabs/hardhat/issues/1227
 		await expect(org.registerToken(token.address, tokenInfo.id)).to.be.reverted;
 
-		await expect(org.transfer(tokenInfo.id, alice.address, [token.address], [amountToMint])).revertedWith(
+		await expect(org.transfer(alice.address, [token.address], [amountToMint])).revertedWith(
 			"Pausable: paused",
 		);
 		await expect(
