@@ -197,3 +197,12 @@ describe("UniqueToken - invalid actions", () => {
 		await expect(token2.transferFrom(owner.address, alice.address, tokenId)).to.be.reverted;
 	});
 });
+
+describe("UniqueToken - invalid deployment", () => {
+	it("should fail for zero address _org", async () => {
+		const [owner] = await ethers.getSigners();
+		const uniqueTokenFactory = await getContractFactory("UniqueToken", owner);
+		await expect(uniqueTokenFactory.deploy("error", "error", ethers.constants.AddressZero, false)).revertedWith(
+			"Organization address cannot be the zero address.");
+	});
+});
