@@ -18,8 +18,8 @@ interface IWalletFactory {
 	function registrar() external view returns (address);
 
 	/**
-	 * @dev Creates a new Proxy Wallet contract, registering this new account with the given
-	 * role in the Registrar
+	 * @dev Creates a new Proxy Wallet contract, logs the wallet creation as an event,
+	 * does not store it in registrar
 	 *
 	 * Requirements:
 	 * - the caller must have the `USER_ADMIN_ROLE` in the SystemRegistrar
