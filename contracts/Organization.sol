@@ -19,8 +19,11 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	using SignedSafeMath for int256;
 	using SafeCast for uint256;
 
+	// Global transaction index counter
+	uint256 public _nextTxid = 0;
+
 	mapping(bytes32 => mapping(bytes32 => bool)) private _authorizedTransfers;
-	mapping(bytes32 => bytes16) private _transactions;
+	mapping(uint256 => bytes16) private _transactions;
 	mapping(address => bytes32) private _userRole;
 	// Mapping from token ID (bytes32) to the token contract address
 	mapping(bytes32 => address) private _tokensAddress;
@@ -79,7 +82,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 * @dev Ensures that the given `txid` has been registered, and corresponds to the specified `from` and `to` accounts
 	 */
 	modifier onlyValidTransaction(
-		bytes32 txid,
+		uint256 txid,
 		address from,
 		address to
 	) {
@@ -243,18 +246,16 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	}
 
 	/// @inheritdoc IOrganization
-	function knownTransaction(bytes32 txid) public view override returns (bool) {
+	function knownTransaction(uint256 txid) public view override returns (bool) {
 		return _transactions[txid] != bytes16(0x0) ? true : false;
 	}
 
 	/// @inheritdoc IOrganization
 	function transfer(
-		bytes32 txid,
 		address to,
 		address[] memory tokens,
 		uint256[] memory amounts
 	) public override whenNotPaused onlyValidTokens(tokens) {
-		require(!knownTransaction(txid), "Organization: transaction already known");
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
 		uint256 value = 0;
@@ -270,13 +271,14 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		}
 
 		// solhint-disable-next-line reentrancy
-		_transactions[txid] = _getTransactionAccountHash(msg.sender, to);
-		emit Transfer(msg.sender, to, txid, value);
+		_transactions[_nextTxid] = _getTransactionAccountHash(msg.sender, to);
+		emit Transfer(msg.sender, to, _nextTxid, value);
+		_nextTxid = _nextTxid.add(1);
 	}
 
 	/// @inheritdoc IOrganization
 	function adjust(
-		bytes32 txid,
+		uint256 txid,
 		address from,
 		address to,
 		address[] memory tokens,

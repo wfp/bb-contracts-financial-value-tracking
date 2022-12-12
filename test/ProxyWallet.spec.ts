@@ -54,15 +54,12 @@ describe("ProxyWallet", () => {
 	});
 
 	it("should forward call", async () => {
-		const txid = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-
 		await wallet.authorize(org.address, owner.address);
 		await token.mint(wallet.address, amountToMint);
 		await org.registerToken(token.address, tokenId);
 		await org.authorizeTransfer(ethers.constants.HashZero, ethers.constants.HashZero);
 
 		const calldata = org.interface.encodeFunctionData("transfer", [
-			txid,
 			alice.address,
 			[token.address],
 			[amountToMint],
@@ -91,13 +88,10 @@ describe("ProxyWallet", () => {
 	});
 
 	it("should execute then fail a call gracefully", async () => {
-		const txid = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-
 		await wallet.authorize(org.address, owner.address);
 		await token.mint(wallet.address, amountToMint);
 
 		const calldata = org.interface.encodeFunctionData("transfer", [
-			txid,
 			alice.address,
 			[token.address],
 			[amountToMint],
