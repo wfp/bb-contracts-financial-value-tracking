@@ -8,6 +8,24 @@ import "solidity-coverage";
 
 require("dotenv").config();
 
+const optimizerSettings = {
+	settings: {
+		optimizer: {
+			enabled: true,
+			// Optimize for how many times you intend to run the code.
+			// Lower values will optimize more for initial deployment cost, higher
+			// values will optimize more for high-frequency usage.
+			runs: 200,
+		},
+		outputSelection: {
+			"*": {
+				"*": ["devdoc", "userdoc", "metadata"],
+				"": [],
+			},
+		},
+	},
+}
+
 // You need to export an object to set up your config
 // Go to https://hardhat.org/config/ to learn more
 /**
@@ -43,26 +61,13 @@ const config: HardhatUserConfig = {
 		compilers: [
 			{
 				version: "0.7.6",
+				...optimizerSettings,
 			},
 			{
 				version: "0.4.18",
+				...optimizerSettings,
 			},
 		],
-		settings: {
-			optimizer: {
-				enabled: true,
-				// Optimize for how many times you intend to run the code.
-				// Lower values will optimize more for initial deployment cost, higher
-				// values will optimize more for high-frequency usage.
-				runs: 200,
-			},
-			outputSelection: {
-				"*": {
-					"*": ["devdoc", "userdoc", "metadata"],
-					"": [],
-				},
-			},
-		},
 	},
 };
 
