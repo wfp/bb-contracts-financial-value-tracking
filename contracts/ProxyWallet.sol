@@ -38,6 +38,10 @@ contract ProxyWallet is ERC721Holder {
 		_;
 	}
 
+	modifier isContract(address organization) {
+		require(organization.isContract(), "ProxyWallet: Invalid contract address");
+		_;
+	}
 	/**
 	 * @dev Authorize the specified `account` to call the `organization`
 	 * contract.
@@ -67,7 +71,7 @@ contract ProxyWallet is ERC721Holder {
 	 * given `data` on the `to` contract target. It ensures that the sender is
 	 * authorized to execute the call on the `to` target
 	 */
-	function execute(address to, bytes memory data) public onlyAuthorized(to) returns (bool) {
+	function execute(address to, bytes memory data) public isContract(to) onlyAuthorized(to) returns (bool) {
 		(bool success, bytes memory returnData) = to.call(data);
 		require(success, string(returnData));
 		emit Executed(to, data);

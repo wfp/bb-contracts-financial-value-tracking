@@ -104,4 +104,8 @@ describe("ProxyWallet", () => {
 		]);
 		await expect(wallet.execute(org.address, calldata)).revertedWith("Organization: unknown token");
 	});
+
+	it("should fail to execute for invalid address", async () => {
+		await expect(wallet.execute(alice.address, "0x00")).revertedWith("ProxyWallet: Invalid contract address");
+	});
 });
