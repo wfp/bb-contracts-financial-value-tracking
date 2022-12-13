@@ -2,9 +2,13 @@
 pragma solidity >=0.7.0 <0.8.0;
 pragma experimental ABIEncoderV2;
 
+// https://github.com/ensdomains/ens/releases/tag/v0.6.0
 import "@ensdomains/ens/contracts/ENSRegistry.sol";
 import "@ensdomains/ens/contracts/ENS.sol";
+
+// https://github.com/ensdomains/resolvers/releases/tag/v0.3.0
 import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
+
 import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";
