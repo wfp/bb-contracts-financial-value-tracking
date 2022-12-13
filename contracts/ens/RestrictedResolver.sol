@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2
 pragma solidity >=0.7.0 <0.8.0;
 
+// https://github.com/ensdomains/resolvers/releases/tag/v0.3.0
 import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
 import "@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol";
 import "@ensdomains/resolvers/contracts/profiles/NameResolver.sol";
