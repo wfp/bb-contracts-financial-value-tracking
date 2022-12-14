@@ -2,6 +2,8 @@
 pragma solidity >=0.7.0 <0.8.0;
 
 // https://github.com/ensdomains/resolvers/releases/tag/v0.3.0
+// A collection of resolvers contracts for ENS domains - v0.3.0
+// https://github.com/ensdomains/resolvers/tree/f7d62ab04bfe1692a4344f6f1d31ff81315a98c3
 import "@ensdomains/resolvers/contracts/ResolverBase.sol";
 
 abstract contract RoleResolver is ResolverBase {
