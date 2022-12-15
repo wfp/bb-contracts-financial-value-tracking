@@ -3,6 +3,8 @@ pragma solidity >=0.7.0 <0.8.0;
 pragma experimental ABIEncoderV2;
 
 // https://github.com/ensdomains/ens/releases/tag/v0.6.0
+// ENS core contracts - v0.6.0
+// https://github.com/ensdomains/ens/tree/ff0f41747c05f1598973b0fe7ad0d9e09565dfcd
 import "@ensdomains/ens/contracts/ENS.sol";
 
 import "../SystemAccessControl.sol";
