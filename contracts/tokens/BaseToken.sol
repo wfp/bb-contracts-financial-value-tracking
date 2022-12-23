@@ -13,6 +13,10 @@ contract BaseToken is IBaseToken, ERC20 {
 	using SafeMath for uint256;
 	using SignedSafeMath for int256;
 
+	// NOTE: Regarding SafeCast.toInt256(amount):
+	// - Used for Accounting purposes.
+	// - Reverting is possible, so backend services must validate values before calling functions that use it.
+
 	// Holds accounting data for each account's userRole, specified by the `bytes32` key
 	struct RoleAccounting {
 		int256 minted;
@@ -78,6 +82,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		// eg. "WFP_JOR_JOD_FOOD"
 		string memory _symbol,
 		// eg. 2
+		// NOTE: BaseToken contract purposely does not conform to ERC20 specifications,
+		// and need no checks between 0 and 18, thereby accept any uint8 value for the number of decimals
 		uint8 _decimals,
 		// eg. addressOf(WFP_ORG)
 		address _org
