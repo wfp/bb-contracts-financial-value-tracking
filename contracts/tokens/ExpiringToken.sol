@@ -52,7 +52,9 @@ contract ExpiringToken is IExpiringToken, BaseToken {
 
 	/**
 	 * @dev Update the validity dates, checking that they are correct, and
-	 * emitting an {UpdatedValidity} event
+	 * emitting an {UpdatedValidity} event.
+	 * NOTE: Updating the validity in the past or future is allowed
+	 * as the organization's admin can later fix it if necessary.
 	 */
 	function _updateValidity(uint256 validFrom, uint256 validUntil) internal {
 		require(validFrom > 0, "ExpiringToken: valid from is invalid");
