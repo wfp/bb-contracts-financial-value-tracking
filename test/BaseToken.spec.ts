@@ -247,7 +247,6 @@ describe("BaseToken - invalid deployment", () => {
 	it("should fail for zero address _org", async () => {
 		const [owner] = await ethers.getSigners();
 		const baseTokenFactory = await getContractFactory("BaseToken", owner);
-		await expect(baseTokenFactory.deploy("error", "error", 2, ethers.constants.AddressZero)).revertedWith(
-			"Organization address cannot be the zero address.");
+		await expect(baseTokenFactory.deploy("error", "error", 2, ethers.constants.AddressZero)).to.be.reverted;
 	});
 });

@@ -23,7 +23,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	uint256 public _nextTxid = 0;
 
 	mapping(bytes32 => mapping(bytes32 => bool)) private _authorizedTransfers;
-	mapping(uint256 => bytes16) private _transactions;
+	mapping(uint256 => bytes32) private _transactions;
 	mapping(address => bytes32) private _userRole;
 	// Mapping from token ID (bytes32) to the token contract address
 	mapping(bytes32 => address) private _tokensAddress;
@@ -72,7 +72,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 * @dev Ensures that the specified `tokens` have been registered
 	 */
 	modifier onlyValidTokens(address[] memory tokens) {
-		for (uint256 i = 0; i < tokens.length; i += 1) {
+		uint256 tokensLen = tokens.length;
+		for (uint256 i = 0; i < tokensLen; i += 1) {
 			_ensureTokenValidity(tokens[i]);
 		}
 		_;
@@ -161,8 +162,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		view
 		override
 		returns (
-			uint256[] memory valid_from,
-			uint256[] memory valid_until,
+			uint256[] memory validFrom,
+			uint256[] memory validUntil,
 			string[] memory metadata,
 			address[] memory tokenAddresses
 		)
@@ -177,11 +178,10 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		address[] memory tokenAddressesArray = new address[](arrayLength);
 
 		for (uint256 i = 0; i < arrayLength; i += 1) {
-			(uint256 validFrom, uint256 validTo) = BaseToken(_tokens[from]).validity();
-			string memory metadata = BaseToken(_tokens[from]).metadata();
-			validFromArray[i] = validFrom;
-			validToArray[i] = validTo;
-			metadataArray[i] = metadata;
+			(uint256 _validFrom, uint256 _validTo) = BaseToken(_tokens[from]).validity();
+			validFromArray[i] = _validFrom;
+			validToArray[i] = _validTo;
+			metadataArray[i] = BaseToken(_tokens[from]).metadata();
 			tokenAddressesArray[i] = _tokens[from];
 			from += 1;
 		}
@@ -236,10 +236,16 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/***************************************************/
 
 	/// @inheritdoc IOrganization
-	function balanceOf(address account, address[] calldata tokens) public view override returns (uint256[] memory) {
+	function balanceOf(address account, address[] memory tokens)
+		public
+		view
+		override
+		onlyValidTokens(tokens)
+		returns (uint256[] memory)
+	{
 		uint256[] memory balances = new uint256[](tokens.length);
-		for (uint256 i = 0; i < tokens.length; i += 1) {
-			_ensureTokenValidity(tokens[i]);
+		uint256 tokensLen = tokens.length;
+		for (uint256 i = 0; i < tokensLen; i += 1) {
 			balances[i] = BaseToken(tokens[i]).balanceOf(account);
 		}
 		return balances;
@@ -247,7 +253,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 
 	/// @inheritdoc IOrganization
 	function knownTransaction(uint256 txid) public view override returns (bool) {
-		return _transactions[txid] != bytes16(0x0) ? true : false;
+		return _transactions[txid] != bytes32(0x0);
 	}
 
 	/// @inheritdoc IOrganization
@@ -259,7 +265,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		require(tokens.length == amounts.length, "Organization: tokens and amount length mismatch");
 
 		uint256 value = 0;
-		for (uint256 i = 0; i < tokens.length; i += 1) {
+		uint256 tokensLen = tokens.length;
+		for (uint256 i = 0; i < tokensLen; i += 1) {
 			address token = tokens[i];
 			uint256 amount = amounts[i];
 			// Send tokens and lock them at the recipient account ; enforcing transfer validity
@@ -286,7 +293,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) public override whenNotPaused onlyAdmin onlyValidTransaction(txid, from, to) onlyValidTokens(tokens) {
 		require(tokens.length == amounts.length, "Organization: tokens and amounts length mismatch");
 		int256 totalAdjusted = 0;
-		for (uint256 i = 0; i < tokens.length; i += 1) {
+		uint256 tokensLen = tokens.length;
+		for (uint256 i = 0; i < tokensLen; i += 1) {
 			int256 amount = amounts[i];
 			if (amount >= 0) {
 				require(totalAdjusted >= 0, "Organization: mixed adjustment signs");
@@ -319,7 +327,6 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) public override whenNotPaused onlyAdmin onlyValidToken(tokenFrom) onlyValidToken(tokenTo) {
 		BaseToken(tokenFrom).burn(account, amountFrom);
 		BaseToken(tokenTo).mint(account, amountTo);
-
 		emit Swapped(account, tokenFrom, tokenTo, amountFrom, amountTo);
 	}
 
@@ -331,7 +338,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(accounts.length == values.length, "Organization: accounts and values length mismatch");
 		require(accounts.length == tokens.length, "Organization: accounts and tokens length mismatch");
-		for (uint256 i = 0; i < accounts.length; i += 1) {
+
+		uint256 accountsLen = tokens.length;
+		for (uint256 i = 0; i < accountsLen; i += 1) {
 			IBaseToken(tokens[i]).mint(accounts[i], values[i]);
 		}
 		emit Minted();
@@ -345,7 +354,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(tokens.length == values.length, "Organization: tokens and values length mismatch");
 		require(tokens.length == accounts.length, "Organization: tokens and accounts length mismatch");
-		for (uint256 i = 0; i < tokens.length; i += 1) {
+		uint256 tokensLen = tokens.length;
+		for (uint256 i = 0; i < tokensLen; i += 1) {
 			IBaseToken(tokens[i]).burn(accounts[i], values[i]);
 		}
 		emit Burned();
@@ -359,7 +369,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	) public override whenNotPaused onlyAdmin onlyValidTokens(tokens) {
 		require(accounts.length == tokenIds.length, "Organization: accounts and values length mismatch");
 		require(accounts.length == tokens.length, "Organization: accounts and tokens length mismatch");
-		for (uint256 i = 0; i < tokens.length; i += 1) {
+		uint256 tokensLen = tokens.length;
+		for (uint256 i = 0; i < tokensLen; i += 1) {
 			IUniqueToken(tokens[i]).mint(accounts[i], tokenIds[i]);
 		}
 		emit MintedUniques();
@@ -374,8 +385,9 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		onlyValidTokens(tokens)
 	{
 		require(tokens.length == tokenIds.length, "Organization: tokens and values length mismatch");
+		uint256 tokensLen = tokens.length;
 		uint256 totalBurned = 0;
-		while (totalBurned < tokens.length) {
+		while (totalBurned < tokensLen) {
 			IUniqueToken(tokens[totalBurned]).burn(tokenIds[totalBurned]);
 			totalBurned += 1;
 		}
@@ -430,8 +442,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	 * @dev Returns what will be used as `accountHash` in the Transaction struct
 	 * It corresponds to a hash of `from|to`, and can be checked against given from and to accounts
 	 */
-	function _getTransactionAccountHash(address from, address to) internal pure returns (bytes16) {
-		return bytes16(keccak256(abi.encodePacked(from, to)));
+	function _getTransactionAccountHash(address from, address to) internal pure returns (bytes32) {
+		return keccak256(abi.encodePacked(from, to));
 	}
 
 	/**

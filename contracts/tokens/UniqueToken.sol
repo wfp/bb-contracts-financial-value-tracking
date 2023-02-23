@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: BSD-2
+pragma solidity >=0.7.0 <0.8.0;
+
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "../interfaces/IOrganization.sol";
 import "@openzeppelin/contracts/math/SafeMath.sol";

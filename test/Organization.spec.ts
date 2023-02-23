@@ -153,9 +153,9 @@ describe("Organization - valid actions", () => {
 		const tokens = Array(arraySizeBurn).fill(token.address);
 		const receivers = Array(arraySizeBurn).fill(alice.address);
 
-		await org.mint(tokens, receivers, amountsBurn);
+		await org.mint(tokens, receivers, amountsBurn, { gasLimit: ethers.BigNumber.from("30000000") });
 
-		await org.burn(tokens, receivers, amountsBurn);
+		await org.burn(tokens, receivers, amountsBurn, { gasLimit: ethers.BigNumber.from("30000000") });
 	});
 
 	it("should mint then burn uniques", async () => {

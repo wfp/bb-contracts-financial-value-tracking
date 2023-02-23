@@ -97,7 +97,9 @@ describe("ExpiringToken", () => {
 	it("should not have base functionality when invalid", async () => {
 		await token.mint(alice.address, amountToMint);
 
+		// This helper works for Hardhat chain only.
 		await increaseTime(oneDay);
+
 		expect(await token.isValid()).to.be.false;
 
 		await token.mint(alice.address, amountToMint);
