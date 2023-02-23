@@ -109,7 +109,8 @@ abstract contract BaseOwnedSet is Ownable, IValidatorSet {
 
 	constructor(address[] memory _initial) {
 		pending = _initial;
-		for (uint256 i = 0; i < _initial.length; i++) {
+		uint256 initialLen = _initial.length;
+		for (uint256 i = 0; i < initialLen; i++) {
 			status[_initial[i]].isIn = true;
 			status[_initial[i]].index = i;
 		}
