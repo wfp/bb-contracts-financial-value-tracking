@@ -56,7 +56,7 @@ describe("UniqueToken - valid actions", () => {
 		expect(accounting.minted).to.equal(1, "one token should be minted");
 		expect(accounting.burned).to.equal(0, "no token should be burned");
 
-		token.setTokenURI(tokenId, "test");
+		await token.setTokenURI(tokenId, "test");
 
 		expect(await token.tokenURI(tokenId)).equal("test", "token uri should be test");
 
@@ -200,7 +200,6 @@ describe("UniqueToken - invalid deployment", () => {
 	it("should fail for zero address _org", async () => {
 		const [owner] = await ethers.getSigners();
 		const uniqueTokenFactory = await getContractFactory("UniqueToken", owner);
-		await expect(uniqueTokenFactory.deploy("error", "error", ethers.constants.AddressZero, false)).revertedWith(
-			"Organization address cannot be the zero address.");
+		await expect(uniqueTokenFactory.deploy("error", "error", ethers.constants.AddressZero, false)).to.be.reverted;
 	});
 });

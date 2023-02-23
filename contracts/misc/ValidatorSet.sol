@@ -145,7 +145,6 @@ abstract contract BaseOwnedSet is Ownable, IValidatorSet {
 		uint256 index = status[_validator].index;
 		pending[index] = pending[pending.length - 1];
 		status[pending[index]].index = index;
-		delete pending[pending.length - 1];
 		pending.pop();
 
 		// Reset address status

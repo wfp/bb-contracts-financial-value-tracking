@@ -252,7 +252,6 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		require(orgs.length <= getOrganizationLength(), "Organization: index out of bounds");
 		orgs = orgs.length == 0 ? getAllOrgs() : orgs;
 		address[] memory addressArray = new address[](orgs.length);
-		address[] memory idOrg = new address[](orgs.length);
 		for (uint256 i = 0; i < orgs.length; i += 1) {
 			addressArray[i] = accountIds[id][orgs[i]];
 		}
