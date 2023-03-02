@@ -162,8 +162,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		view
 		override
 		returns (
-			uint256[] memory validFrom,
-			uint256[] memory validUntil,
+			uint256[] memory valid_from,
+			uint256[] memory valid_until,
 			string[] memory metadata,
 			address[] memory tokenAddresses
 		)
