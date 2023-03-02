@@ -72,8 +72,11 @@ contract ProxyWallet is ERC721Holder {
 	 * authorized to execute the call on the `to` target
 	 */
 	function execute(address to, bytes memory data) public isContract(to) onlyAuthorized(to) returns (bool) {
-		(bool success, ) = to.call(data);
-		require(success, "ProxyWallet: external call failed");
+		(bool success, bytes memory returnData) = to.call(data);
+		string memory reason = string(returnData);
+		// https://github.com/ethers-io/ethers.js/issues/714
+		assembly { reason := add(reason, 68) }
+		require(success, reason);
 		emit Executed(to, data);
 		return success;
 	}
