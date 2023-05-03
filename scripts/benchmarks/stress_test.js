@@ -57,7 +57,7 @@ const sendTransactions = async (sender, walletAddress, organizationAddress, call
     };
 };
 
-const deploy = async (owner, other, alice) => {
+const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
     const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", owner);
     console.log(`[${VERSION}][SystemRegistrar] Deploying...`);
     systemRegistrar = await systemRegistrarFactory.deploy();
@@ -137,7 +137,10 @@ const deploy = async (owner, other, alice) => {
     let tps1 = await token.deployed();
 
     const wallet1 = await setupWallet(owner, owner, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
-    const wallet2 = await setupWallet(owner, other, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+    const wallet2 = await setupWallet(owner, tester2, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+    const wallet3 = await setupWallet(owner, tester3, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+    const wallet4 = await setupWallet(owner, tester4, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+    const wallet5 = await setupWallet(owner, tester5, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
 
     let calldata = organization.interface.encodeFunctionData("transfer", [
         alice.address,
@@ -173,6 +176,9 @@ const deploy = async (owner, other, alice) => {
         ],
         "wallet1Address": wallet1.address,
         "wallet2Address": wallet2.address,
+        "wallet3Address": wallet3.address,
+        "wallet4Address": wallet4.address,
+        "wallet5Address": wallet5.address,
         "calldata": calldata,
     };
 
@@ -182,11 +188,11 @@ const deploy = async (owner, other, alice) => {
 }
 
 const main = async () => {
-    const [owner, other, alice] = await ethers.getSigners();
+    const [owner, tester2, tester3, tester4, tester5, alice] = await ethers.getSigners();
     let CONFIG;
     switch (ROLE) {
         case "deployer":
-            await deploy(owner, other, alice);
+            await deploy(owner, tester2, tester3, tester4, tester5, alice);
             break;
         case "tester1":
             CONFIG = require('/tmp/config.json');
@@ -194,7 +200,19 @@ const main = async () => {
             break;
         case "tester2":
             CONFIG = require('/tmp/config.json');
-            await sendTransactions(other, CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            await sendTransactions(tester2, CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            break;
+        case "tester3":
+            CONFIG = require('/tmp/config.json');
+            await sendTransactions(tester3, CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            break;
+        case "tester4":
+            CONFIG = require('/tmp/config.json');
+            await sendTransactions(tester4, CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            break;
+        case "tester5":
+            CONFIG = require('/tmp/config.json');
+            await sendTransactions(tester5, CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         default:
             console.log(`Env var ROLE is not defined.`);
