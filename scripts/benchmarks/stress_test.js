@@ -8,7 +8,7 @@ const ROLE = process.env.ROLE || "deployer";
 const VERSION = process.env.VERSION || "v3.1";
 const SEND_RAW = process.env.SEND_RAW || 0;
 const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
-const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
+const GAS_LIMIT = process.env.GAS_LIMIT || "150000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 6000;
 
 const amountToMint = 1000000000;
@@ -167,17 +167,25 @@ const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
                 "name": orgName,
             }
         ],
-        "wallet1Address": wallet1.address,
-        "wallet2Address": wallet2.address,
-        "wallet3Address": wallet3.address,
-        "wallet4Address": wallet4.address,
-        "wallet5Address": wallet5.address,
+        "tokenAddress": token.address,
+        "wallets": [
+            wallet1.address,
+            wallet2.address,
+            wallet3.address,
+            wallet4.address,
+            wallet5.address,
+        ],
         "calldata": calldata,
     };
 
     const data = JSON.stringify(deploymentData, null, 2);
     console.log(data);
     fs.writeFileSync("/tmp/config.json", data);
+}
+
+const getTokenBalance = async (sender, tokenAddress, address) => {
+    const token = (await ethers.getContractFactory("ExpiringToken", sender)).attach(tokenAddress);
+    return await token.balanceOf(address);
 }
 
 const sendTransactions = async (sender, walletAddress, organizationAddress, calldata) => {
@@ -199,6 +207,8 @@ const sendTransactions = async (sender, walletAddress, organizationAddress, call
         if (HARDCODED_TX_PARAMS == "1") last = await wallet.execute(organizationAddress, calldata, params);
         else last = await wallet.execute(organizationAddress, calldata);
     };
+
+    return last;
 };
 
 const sendRawTransactions = async (sender, pk, walletAddress, organizationAddress, calldata) => {
@@ -226,46 +236,64 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
         last = await ethers.provider.sendTransaction(payload);
         unsigned.nonce++;
     };
+
+    return last;
 };
 
-const main = async () => {
-    const [owner, tester2, tester3, tester4, tester5, alice] = await ethers.getSigners();
+const run_tester = async (tester, idx, aliceAddress) => {
+    let CONFIG = require('/tmp/config.json');
 
     // Hacky way to create a Wallet
     const accounts = network.config.accounts;
 
-    let CONFIG;
+    let balance_before = parseInt(await getTokenBalance(tester, CONFIG.tokenAddress, aliceAddress));
+
+    const start = Date.now();
+
+    let last;
+    if (SEND_RAW == "1") last = await sendRawTransactions(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+    else last = await sendTransactions(tester, CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+
+    const end = Date.now();
+    console.log(`Execution time: ${end - start} ms`);
+
+    console.log(`Waiting for the last transaction...`);
+    let tx = await last.wait();
+
+    delete tx.logsBloom;
+    delete tx.logs;
+    console.log(`Last transaction Receipt:\n ${JSON.stringify(tx, null, 2)}`);
+
+    let balance_after = parseInt(await getTokenBalance(tester, CONFIG.tokenAddress, aliceAddress));
+
+    console.log(
+        `Assert(balanceOf): ${balance_before} + ${TRANSACTIONS} == ${balance_after} [${(balance_before + parseInt(TRANSACTIONS)) == balance_after ? 'OK' : 'FAIL'}]`
+    );
+}
+
+const main = async () => {
+    const [owner, tester2, tester3, tester4, tester5, alice] = await ethers.getSigners();
     switch (ROLE) {
         case "deployer":
             await deploy(owner, tester2, tester3, tester4, tester5, alice);
             break;
         case "tester1":
-            CONFIG = require('/tmp/config.json');
-            if (SEND_RAW == "1") await sendRawTransactions(owner, accounts[0], CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
-            else await sendTransactions(owner, CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            await run_tester(owner, 0, alice.address);
             break;
         case "tester2":
-            CONFIG = require('/tmp/config.json');
-            if (SEND_RAW == "1") await sendRawTransactions(tester2, accounts[1], CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
-            else await sendTransactions(tester2, CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            await run_tester(tester2, 1, alice.address);
             break;
         case "tester3":
-            CONFIG = require('/tmp/config.json');
-            if (SEND_RAW == "1") await sendRawTransactions(tester3, accounts[2], CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
-            else await sendTransactions(tester3, CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            await run_tester(tester3, 2, alice.address);
             break;
         case "tester4":
-            CONFIG = require('/tmp/config.json');
-            if (SEND_RAW == "1") await sendRawTransactions(tester4, accounts[3], CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
-            else await sendTransactions(tester4, CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            await run_tester(tester4, 3, alice.address);
             break;
         case "tester5":
-            CONFIG = require('/tmp/config.json');
-            if (SEND_RAW == "1") await sendRawTransactions(tester5, accounts[4], CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
-            else await sendTransactions(tester5, CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            await run_tester(tester5, 4, alice.address);
             break;
         default:
-            console.log(`Env var ROLE is not defined.`);
+            console.log(`Env var ROLE is invalid.`);
     };
 }
 
