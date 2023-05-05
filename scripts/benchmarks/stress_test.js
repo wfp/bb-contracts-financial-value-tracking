@@ -5,11 +5,12 @@ const fs = require('fs');
 const { network, ethers } = require('hardhat');
 
 const ROLE = process.env.ROLE || "deployer";
+const TESTERS = process.env.TESTERS || 5;
 const VERSION = process.env.VERSION || "v3.1";
 const SEND_RAW = process.env.SEND_RAW || 0;
 const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
-const GAS_LIMIT = process.env.GAS_LIMIT || "150000";
-const TRANSACTIONS = process.env.TRANSACTIONS || 6000;
+const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
+const TRANSACTIONS = process.env.TRANSACTIONS || 2000;
 
 const amountToMint = 1000000000;
 
@@ -50,7 +51,8 @@ const setupWallet = async (owner, other, alice, organization, token, walletFacto
     return wallet;
 };
 
-const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
+const deploy = async (signers, alice) => {
+    const owner = signers[0];
     const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", owner);
     console.log(`[${VERSION}][SystemRegistrar] Deploying...`);
     const systemRegistrar = await systemRegistrarFactory.deploy();
@@ -129,11 +131,12 @@ const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
     );
     let tps1 = await token.deployed();
 
-    const wallet1 = await setupWallet(owner, owner, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
-    const wallet2 = await setupWallet(owner, tester2, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
-    const wallet3 = await setupWallet(owner, tester3, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
-    const wallet4 = await setupWallet(owner, tester4, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
-    const wallet5 = await setupWallet(owner, tester5, alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+    let wallets = []
+    let wallet;
+    for (let i = 0; i < signers.length; i++) {
+        wallet = await setupWallet(owner, signers[i], alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+        wallets.push(wallet.address);
+    }
 
     let calldata = organization.interface.encodeFunctionData("transfer", [
         alice.address,
@@ -153,6 +156,7 @@ const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
     };
 
     const deploymentData = {
+        "version": VERSION,
         "deployerPK": "0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e342",
         "deployer": owner.address,
         "systemRegistrar": systemRegistrar.address,
@@ -168,13 +172,7 @@ const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
             }
         ],
         "tokenAddress": token.address,
-        "wallets": [
-            wallet1.address,
-            wallet2.address,
-            wallet3.address,
-            wallet4.address,
-            wallet5.address,
-        ],
+        "wallets": wallets,
         "calldata": calldata,
     };
 
@@ -254,8 +252,7 @@ const run_tester = async (tester, idx, aliceAddress) => {
     if (SEND_RAW == "1") last = await sendRawTransactions(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
     else last = await sendTransactions(tester, CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
 
-    const end = Date.now();
-    console.log(`Execution time: ${end - start} ms`);
+    console.log(`Execution time: ${Date.now() - start} ms`);
 
     console.log(`Waiting for the last transaction...`);
     let tx = await last.wait();
@@ -275,7 +272,8 @@ const main = async () => {
     const [owner, tester2, tester3, tester4, tester5, alice] = await ethers.getSigners();
     switch (ROLE) {
         case "deployer":
-            await deploy(owner, tester2, tester3, tester4, tester5, alice);
+            const signers = [owner, tester2, tester3, tester4, tester5].slice(0, parseInt(TESTERS));
+            await deploy(signers, alice);
             break;
         case "tester1":
             await run_tester(owner, 0, alice.address);
