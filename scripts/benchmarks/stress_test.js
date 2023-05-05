@@ -2,12 +2,11 @@
 // https://blockscout.testing.wfp.parity.io/address/0xdF10e198333aD732ECB901c206f5A4CcAc24C6cB/contract_verifications/new
 
 const fs = require('fs');
-const experimental = require('@ethersproject/experimental');
-const { config, ethers } = require('hardhat');
+const { network, ethers } = require('hardhat');
 
 const ROLE = process.env.ROLE || "deployer";
 const VERSION = process.env.VERSION || "v3.1";
-const NONCE_MANAGER = process.env.NONCE_MANAGER || 0;
+const SEND_RAW = process.env.SEND_RAW || 0;
 const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
 const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 6000;
@@ -242,27 +241,27 @@ const main = async () => {
             break;
         case "tester1":
             CONFIG = require('/tmp/config.json');
-            if (NONCE_MANAGER == "1") await sendRawTransactions(owner, accounts[0], CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (SEND_RAW == "1") await sendRawTransactions(owner, accounts[0], CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
             else await sendTransactions(owner, CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester2":
             CONFIG = require('/tmp/config.json');
-            if (NONCE_MANAGER == "1") await sendRawTransactions(tester2, accounts[1], CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (SEND_RAW == "1") await sendRawTransactions(tester2, accounts[1], CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
             else await sendTransactions(tester2, CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester3":
             CONFIG = require('/tmp/config.json');
-            if (NONCE_MANAGER == "1") await sendRawTransactions(tester3, accounts[2], CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (SEND_RAW == "1") await sendRawTransactions(tester3, accounts[2], CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
             else await sendTransactions(tester3, CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester4":
             CONFIG = require('/tmp/config.json');
-            if (NONCE_MANAGER == "1") await sendRawTransactions(tester4, accounts[3], CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (SEND_RAW == "1") await sendRawTransactions(tester4, accounts[3], CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
             else await sendTransactions(tester4, CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester5":
             CONFIG = require('/tmp/config.json');
-            if (NONCE_MANAGER == "1") await sendRawTransactions(tester5, accounts[4], CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (SEND_RAW == "1") await sendRawTransactions(tester5, accounts[4], CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
             else await sendTransactions(tester5, CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         default:
