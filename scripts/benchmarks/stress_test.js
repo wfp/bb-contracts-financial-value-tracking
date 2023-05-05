@@ -2,10 +2,14 @@
 // https://blockscout.testing.wfp.parity.io/address/0xdF10e198333aD732ECB901c206f5A4CcAc24C6cB/contract_verifications/new
 
 const fs = require('fs');
-const { exit } = require('process');
+const experimental = require('@ethersproject/experimental');
+const { config, ethers } = require('hardhat');
 
 const ROLE = process.env.ROLE || "deployer";
 const VERSION = process.env.VERSION || "v3.1";
+const NONCE_MANAGER = process.env.NONCE_MANAGER || 0;
+const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
+const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 6000;
 
 const amountToMint = 1000000000;
@@ -47,20 +51,10 @@ const setupWallet = async (owner, other, alice, organization, token, walletFacto
     return wallet;
 };
 
-const sendTransactions = async (sender, walletAddress, organizationAddress, calldata) => {
-    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
-    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} execute() transactions...`);
-    let last;
-    for (let i = 0; i < TRANSACTIONS; i++) {
-        console.log(i);
-        last = await wallet.execute(organizationAddress, calldata);
-    };
-};
-
 const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
     const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", owner);
     console.log(`[${VERSION}][SystemRegistrar] Deploying...`);
-    systemRegistrar = await systemRegistrarFactory.deploy();
+    const systemRegistrar = await systemRegistrarFactory.deploy();
     let d1 = await systemRegistrar.deployed();
 
     // v3 Only!!!
@@ -187,8 +181,60 @@ const deploy = async (owner, tester2, tester3, tester4, tester5, alice) => {
     fs.writeFileSync("/tmp/config.json", data);
 }
 
+const sendTransactions = async (sender, walletAddress, organizationAddress, calldata) => {
+    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
+
+    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} execute() transactions...`);
+
+    let params;
+    if (HARDCODED_TX_PARAMS == "1") {
+        params = {
+            gasLimit: ethers.BigNumber.from(GAS_LIMIT),
+            gasPrice: ethers.BigNumber.from("0"),
+        };
+    }
+
+    let last;
+    for (let i = 0; i < TRANSACTIONS; i++) {
+        console.log(i);
+        if (HARDCODED_TX_PARAMS == "1") last = await wallet.execute(organizationAddress, calldata, params);
+        else last = await wallet.execute(organizationAddress, calldata);
+    };
+};
+
+const sendRawTransactions = async (sender, pk, walletAddress, organizationAddress, calldata) => {
+    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
+
+    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} execute() transactions...`);
+
+    let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
+    if (HARDCODED_TX_PARAMS == "1") {
+        unsigned = {
+            ...unsigned,
+            gasLimit: ethers.BigNumber.from(GAS_LIMIT),
+            gasPrice: ethers.BigNumber.from("0"),
+            chainId: (await ethers.provider.getNetwork()).chainId,
+            nonce: await sender.getTransactionCount(),
+        };
+    }
+
+    let signer = new ethers.Wallet(pk, ethers.provider);
+    let payload;
+    let last;
+    for (let i = 0; i < TRANSACTIONS; i++) {
+        console.log(i);
+        payload = await signer.signTransaction(unsigned);
+        last = await ethers.provider.sendTransaction(payload);
+        unsigned.nonce++;
+    };
+};
+
 const main = async () => {
     const [owner, tester2, tester3, tester4, tester5, alice] = await ethers.getSigners();
+
+    // Hacky way to create a Wallet
+    const accounts = network.config.accounts;
+
     let CONFIG;
     switch (ROLE) {
         case "deployer":
@@ -196,23 +242,28 @@ const main = async () => {
             break;
         case "tester1":
             CONFIG = require('/tmp/config.json');
-            await sendTransactions(owner, CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (NONCE_MANAGER == "1") await sendRawTransactions(owner, accounts[0], CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            else await sendTransactions(owner, CONFIG.wallet1Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester2":
             CONFIG = require('/tmp/config.json');
-            await sendTransactions(tester2, CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (NONCE_MANAGER == "1") await sendRawTransactions(tester2, accounts[1], CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            else await sendTransactions(tester2, CONFIG.wallet2Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester3":
             CONFIG = require('/tmp/config.json');
-            await sendTransactions(tester3, CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (NONCE_MANAGER == "1") await sendRawTransactions(tester3, accounts[2], CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            else await sendTransactions(tester3, CONFIG.wallet3Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester4":
             CONFIG = require('/tmp/config.json');
-            await sendTransactions(tester4, CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (NONCE_MANAGER == "1") await sendRawTransactions(tester4, accounts[3], CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            else await sendTransactions(tester4, CONFIG.wallet4Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "tester5":
             CONFIG = require('/tmp/config.json');
-            await sendTransactions(tester5, CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            if (NONCE_MANAGER == "1") await sendRawTransactions(tester5, accounts[4], CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
+            else await sendTransactions(tester5, CONFIG.wallet5Address, CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         default:
             console.log(`Env var ROLE is not defined.`);
