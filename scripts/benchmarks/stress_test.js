@@ -2,15 +2,20 @@
 // https://blockscout.testing.wfp.parity.io/address/0xdF10e198333aD732ECB901c206f5A4CcAc24C6cB/contract_verifications/new
 
 const fs = require('fs');
+const axios = require('axios')
 const { network, ethers } = require('hardhat');
 
 const ROLE = process.env.ROLE || "deployer";
 const TESTERS = process.env.TESTERS || 5;
 const VERSION = process.env.VERSION || "v3.1";
-const SEND_RAW = process.env.SEND_RAW || 0;
+const SEND_METHOD = process.env.SEND_METHOD || "1";
 const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
 const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 2000;
+
+const INITIAL_TXS = process.env.INITIAL_TXS || 2000;
+const DELAY_TXS = process.env.DELAY_TXS || 1000;
+const DELAY = process.env.DELAY || 7500;
 
 const amountToMint = 1000000000;
 
@@ -113,12 +118,12 @@ const deploy = async (signers, alice) => {
 
     // ---------- TPS analysis -> 
 
-    const oneDay = 86400;
+    const oneMonth = 30 * 86400;
     const expiringTokenFactory = await ethers.getContractFactory("ExpiringToken", owner);
 
     const block = await ethers.provider.getBlock("latest");
     const validFrom = block.timestamp;
-    const validUntil = block.timestamp + oneDay;
+    const validUntil = block.timestamp + oneMonth;
 
     console.log(`[${VERSION}][Token] Creating new ExpiringToken...`);
     const token = await expiringTokenFactory.deploy(
@@ -212,7 +217,7 @@ const sendTransactions = async (sender, walletAddress, organizationAddress, call
 const sendRawTransactions = async (sender, pk, walletAddress, organizationAddress, calldata) => {
     const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
 
-    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} execute() transactions...`);
+    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} RAW execute() transactions...`);
 
     let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
     if (HARDCODED_TX_PARAMS == "1") {
@@ -238,6 +243,56 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
     return last;
 };
 
+const sendRawTransactionsByAxios = async (sender, pk, walletAddress, organizationAddress, calldata) => {
+    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
+
+    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} Axios-RAW execute() transactions...`);
+
+    let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
+    if (HARDCODED_TX_PARAMS == "1") {
+        unsigned = {
+            ...unsigned,
+            gasLimit: ethers.BigNumber.from(GAS_LIMIT),
+            gasPrice: ethers.BigNumber.from("0"),
+            chainId: (await ethers.provider.getNetwork()).chainId,
+            nonce: await sender.getTransactionCount(),
+        };
+    }
+
+    let url = ethers.provider.connection.url;
+    url = url.replace('//localhost', '//127.0.0.1');
+
+    let signer = new ethers.Wallet(pk, ethers.provider);
+    let payload;
+    let r;
+    for (let i = 0; i < TRANSACTIONS; i++) {
+        console.log(i);
+        payload = await signer.signTransaction(unsigned);
+        r = await axios({
+            url,
+            method: 'POST',
+            data: {
+                jsonrpc: "2.0",
+                method: "eth_sendRawTransaction",
+                params: [payload],
+                id: 1
+            },
+            headers: { 'Content-Type': 'application/json' }
+        });
+        last = r.data ? r.data.result ? r.data.result : r.data.error : 'Error';
+        unsigned.nonce++;
+        if (i >= INITIAL_TXS) {
+            if (i % DELAY_TXS === 0) {
+                console.log('Waiting...');
+                await new Promise(r => setTimeout(r, DELAY));
+            }
+        }
+    };
+
+    last = await ethers.provider.getTransaction(last);
+    return last;
+};
+
 const run_tester = async (tester, idx, aliceAddress) => {
     let CONFIG = require('/tmp/config.json');
 
@@ -249,8 +304,19 @@ const run_tester = async (tester, idx, aliceAddress) => {
     const start = Date.now();
 
     let last;
-    if (SEND_RAW == "1") last = await sendRawTransactions(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
-    else last = await sendTransactions(tester, CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+    switch (SEND_METHOD) {
+        case "1":
+            last = await sendTransactions(tester, CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+            break;
+        case "2":
+            last = await sendRawTransactions(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+            break;
+        case "3":
+            last = await sendRawTransactionsByAxios(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+            break;
+        default:
+            console.log(`Env var SEND_METHOD is invalid.`);
+    }
 
     console.log(`Execution time: ${Date.now() - start} ms`);
 
