@@ -215,9 +215,13 @@ const sendTransactions = async (sender, walletAddress, organizationAddress, call
 };
 
 const sendRawTransactions = async (sender, pk, walletAddress, organizationAddress, calldata) => {
-    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
-
     console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} RAW execute() transactions...`);
+
+    let chainId = (await ethers.provider.getNetwork()).chainId;
+
+    const staticProvider = new ethers.providers.StaticJsonRpcProvider(network.config.url, { name: 'testing', chainId });
+
+    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
 
     let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
     if (HARDCODED_TX_PARAMS == "1") {
@@ -225,8 +229,8 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
             ...unsigned,
             gasLimit: ethers.BigNumber.from(GAS_LIMIT),
             gasPrice: ethers.BigNumber.from("0"),
-            chainId: (await ethers.provider.getNetwork()).chainId,
             nonce: await sender.getTransactionCount(),
+            chainId,
         };
     }
 
@@ -236,17 +240,17 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
     for (let i = 0; i < TRANSACTIONS; i++) {
         console.log(i);
         payload = await signer.signTransaction(unsigned);
-        last = await ethers.provider.sendTransaction(payload);
+        last = await staticProvider.sendTransaction(payload);
         unsigned.nonce++;
     };
 
     return last;
 };
 
-const sendRawTransactionsByAxios = async (sender, pk, walletAddress, organizationAddress, calldata) => {
-    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
-
+const sendRawTransactionsWithAxios = async (sender, pk, walletAddress, organizationAddress, calldata) => {
     console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} Axios-RAW execute() transactions...`);
+
+    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
 
     let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
     if (HARDCODED_TX_PARAMS == "1") {
@@ -259,14 +263,16 @@ const sendRawTransactionsByAxios = async (sender, pk, walletAddress, organizatio
         };
     }
 
-    let url = ethers.provider.connection.url;
+    let url = network.config.url;
     url = url.replace('//localhost', '//127.0.0.1');
+
+    console.log(`\nPayload:\n${JSON.stringify(unsigned, null, 2)}\n`);
 
     let signer = new ethers.Wallet(pk, ethers.provider);
     let payload;
     let r;
+    console.log('Starting...');
     for (let i = 0; i < TRANSACTIONS; i++) {
-        console.log(i);
         payload = await signer.signTransaction(unsigned);
         r = await axios({
             url,
@@ -312,7 +318,7 @@ const run_tester = async (tester, idx, aliceAddress) => {
             last = await sendRawTransactions(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         case "3":
-            last = await sendRawTransactionsByAxios(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
+            last = await sendRawTransactionsWithAxios(tester, accounts[idx], CONFIG.wallets[idx], CONFIG.orgs[0].address, CONFIG.calldata);
             break;
         default:
             console.log(`Env var SEND_METHOD is invalid.`);
