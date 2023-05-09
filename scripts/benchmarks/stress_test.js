@@ -13,8 +13,8 @@ const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
 const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 2000;
 
-const INITIAL_TXS = process.env.INITIAL_TXS || 2000;
-const DELAY_TXS = process.env.DELAY_TXS || 1000;
+const INITIAL_TXS = process.env.INITIAL_TXS || 650;
+const DELAY_TXS = process.env.DELAY_TXS || 600;
 const DELAY = process.env.DELAY || 7500;
 
 const amountToMint = 1000000000;
@@ -191,6 +191,26 @@ const getTokenBalance = async (sender, tokenAddress, address) => {
     return await token.balanceOf(address);
 }
 
+const getTxPoolStatus = async () => {
+    let url = network.config.url;
+    url = url.replace('//localhost', '//127.0.0.1');
+
+    r = await axios({
+        url,
+        method: 'POST',
+        data: {
+            jsonrpc: "2.0",
+            method: "txpool_status",
+            params: [],
+            id: 1
+        },
+        headers: { 'Content-Type': 'application/json' }
+    });
+
+    if (r.data == undefined || r.data.error) return { 'pending': -1, 'queued': -1 };
+    return { 'pending': parseInt(r.data.result.pending), 'queued': parseInt(r.data.result.queued) };
+}
+
 const sendTransactions = async (sender, walletAddress, organizationAddress, calldata) => {
     const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
 
@@ -219,7 +239,7 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
 
     let chainId = (await ethers.provider.getNetwork()).chainId;
 
-    const staticProvider = new ethers.providers.StaticJsonRpcProvider(network.config.url, { name: 'testing', chainId });
+    const staticProvider = new ethers.providers.StaticJsonRpcProvider(network.config.url, { name: 'benchmarking', chainId });
 
     const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
 
@@ -234,14 +254,21 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
         };
     }
 
-    let signer = new ethers.Wallet(pk, ethers.provider);
+    let signer = new ethers.Wallet(pk, staticProvider);
     let payload;
     let last;
     for (let i = 0; i < TRANSACTIONS; i++) {
-        console.log(i);
         payload = await signer.signTransaction(unsigned);
         last = await staticProvider.sendTransaction(payload);
         unsigned.nonce++;
+        if ((i == INITIAL_TXS) || ((i > INITIAL_TXS) && i % DELAY_TXS === 0)) {
+            let pool = await getTxPoolStatus();
+            while ((pool.pending + pool.queued) > DELAY_TXS) {
+                console.log(`Waiting... [${JSON.stringify(pool)}]`);
+                await new Promise(r => setTimeout(r, 500));
+                pool = await getTxPoolStatus();
+            }
+        }
     };
 
     return last;
