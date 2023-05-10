@@ -56,9 +56,8 @@ const setupWallet = async (owner, other, alice, organization, token, walletFacto
     return wallet;
 };
 
-const deploy = async (signers, alice) => {
-    const owner = signers[0];
-    const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", owner);
+const deploy = async (deployer, signers, alice) => {
+    const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", deployer);
     console.log(`[${VERSION}][SystemRegistrar] Deploying...`);
     const systemRegistrar = await systemRegistrarFactory.deploy();
     let d1 = await systemRegistrar.deployed();
@@ -77,16 +76,16 @@ const deploy = async (signers, alice) => {
 
     // Access
     console.log(`[${VERSION}][Access] setup...`);
-    const access = (await ethers.getContractFactory("SystemAccessControl", owner)).attach(accessAddress);
+    const access = (await ethers.getContractFactory("SystemAccessControl", deployer)).attach(accessAddress);
 
-    let tx1 = await access.grantRole(await systemRegistrar.USER_ADMIN(), owner.address);
+    let tx1 = await access.grantRole(await systemRegistrar.USER_ADMIN(), deployer.address);
     _ = await tx1.wait();
     let tx2 = await access.grantRole(await systemRegistrar.ADMIN_MANAGER_ROLE(), organizationFactoryAddress);
     _ = await tx2.wait();
 
     // Creating an Org
     console.log(`[${VERSION}][Organization] Creating YEM Organization...`);
-    const orgFactory = (await ethers.getContractFactory("OrganizationFactory", owner)).attach(organizationFactoryAddress);
+    const orgFactory = (await ethers.getContractFactory("OrganizationFactory", deployer)).attach(organizationFactoryAddress);
     let orgName = 'yem'
     let label = ethers.utils.id(orgName.toLowerCase());
     let tx3 = await orgFactory.newOrganization(label);
@@ -98,9 +97,9 @@ const deploy = async (signers, alice) => {
 
     // Setting new Org role
     console.log(`[${VERSION}][Organization] Role setup...`);
-    let organization = (await ethers.getContractFactory("Organization", owner)).attach(newOrgAddress);
+    let organization = (await ethers.getContractFactory("Organization", deployer)).attach(newOrgAddress);
     let adminRole = await organization.ORG_ADMIN_ROLE();
-    let tx4 = await organization.grantRole(adminRole, owner.address);
+    let tx4 = await organization.grantRole(adminRole, deployer.address);
     _ = await tx4.wait();
 
     // Authorizing Org Transfers for Benificiary and Vendor roles
@@ -119,7 +118,7 @@ const deploy = async (signers, alice) => {
     // ---------- TPS analysis -> 
 
     const oneMonth = 30 * 86400;
-    const expiringTokenFactory = await ethers.getContractFactory("ExpiringToken", owner);
+    const expiringTokenFactory = await ethers.getContractFactory("ExpiringToken", deployer);
 
     const block = await ethers.provider.getBlock("latest");
     const validFrom = block.timestamp;
@@ -139,21 +138,21 @@ const deploy = async (signers, alice) => {
     let wallets = []
     let wallet;
     for (let i = 0; i < signers.length; i++) {
-        wallet = await setupWallet(owner, signers[i], alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
+        wallet = await setupWallet(deployer, signers[i], alice, organization, token, walletFactoryAddress, vendorRole, benificiaryRole);
         wallets.push(wallet.address);
     }
 
-    let calldata = organization.interface.encodeFunctionData("transfer", [
-        alice.address,
-        [token.address],
-        [1],
-    ]);
-
-    // v3 only
+    let calldata;
     if (VERSION == "v3") {
         const txid = ethers.utils.hexlify(ethers.utils.randomBytes(32));
         calldata = organization.interface.encodeFunctionData("transfer", [
             txid,
+            alice.address,
+            [token.address],
+            [1],
+        ]);
+    } else {
+        calldata = organization.interface.encodeFunctionData("transfer", [
             alice.address,
             [token.address],
             [1],
@@ -163,7 +162,7 @@ const deploy = async (signers, alice) => {
     const deploymentData = {
         "version": VERSION,
         "deployerPK": "0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e342",
-        "deployer": owner.address,
+        "deployer": deployer.address,
         "systemRegistrar": systemRegistrar.address,
         "walletFactoryAddress": walletFactoryAddress,
         "tokenFactoryAddress": tokenFactoryAddress,
@@ -221,14 +220,17 @@ const sendTransactions = async (sender, walletAddress, organizationAddress, call
         params = {
             gasLimit: ethers.BigNumber.from(GAS_LIMIT),
             gasPrice: ethers.BigNumber.from("0"),
+            nonce: await sender.getTransactionCount(),
         };
     }
 
     let last;
     for (let i = 0; i < TRANSACTIONS; i++) {
         console.log(i);
-        if (HARDCODED_TX_PARAMS == "1") last = await wallet.execute(organizationAddress, calldata, params);
-        else last = await wallet.execute(organizationAddress, calldata);
+        if (HARDCODED_TX_PARAMS == "1") {
+            last = await wallet.execute(organizationAddress, calldata, params);
+            params.nonce++;
+        } else last = await wallet.execute(organizationAddress, calldata);
     };
 
     return last;
@@ -236,6 +238,37 @@ const sendTransactions = async (sender, walletAddress, organizationAddress, call
 
 const sendRawTransactions = async (sender, pk, walletAddress, organizationAddress, calldata) => {
     console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} RAW execute() transactions...`);
+
+    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
+
+    let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
+    if (HARDCODED_TX_PARAMS == "1") {
+        unsigned = {
+            ...unsigned,
+            gasLimit: ethers.BigNumber.from(GAS_LIMIT),
+            gasPrice: ethers.BigNumber.from("0"),
+            nonce: await sender.getTransactionCount(),
+            chainId: (await ethers.provider.getNetwork()).chainId,
+        };
+    }
+
+    let signer = new ethers.Wallet(pk, null);
+    let payload;
+    let last;
+    for (let i = 0; i < TRANSACTIONS; i++) {
+        payload = await signer.signTransaction(unsigned);
+        last = await staticProvider.sendTransaction(payload);
+        unsigned.nonce++;
+        if ((i == INITIAL_TXS) || ((i > INITIAL_TXS) && i % DELAY_TXS === 0)) {
+            await new Promise(r => setTimeout(r, DELAY));
+        }
+    };
+
+    return last;
+};
+
+const sendRawTransactionsWithAxios = async (sender, pk, walletAddress, organizationAddress, calldata) => {
+    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} Axios-RAW execute() transactions...`);
 
     let chainId = (await ethers.provider.getNetwork()).chainId;
 
@@ -254,64 +287,28 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
         };
     }
 
-    let signer = new ethers.Wallet(pk, staticProvider);
-    let payload;
-    let last;
-    for (let i = 0; i < TRANSACTIONS; i++) {
-        payload = await signer.signTransaction(unsigned);
-        last = await staticProvider.sendTransaction(payload);
-        unsigned.nonce++;
-        if ((i == INITIAL_TXS) || ((i > INITIAL_TXS) && i % DELAY_TXS === 0)) {
-            let pool = await getTxPoolStatus();
-            while ((pool.pending + pool.queued) > DELAY_TXS) {
-                console.log(`Waiting... [${JSON.stringify(pool)}]`);
-                await new Promise(r => setTimeout(r, 500));
-                pool = await getTxPoolStatus();
-            }
-        }
-    };
-
-    return last;
-};
-
-const sendRawTransactionsWithAxios = async (sender, pk, walletAddress, organizationAddress, calldata) => {
-    console.log(`[${VERSION}][Test] Sending ${TRANSACTIONS} Axios-RAW execute() transactions...`);
-
-    const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
-
-    let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
-    if (HARDCODED_TX_PARAMS == "1") {
-        unsigned = {
-            ...unsigned,
-            gasLimit: ethers.BigNumber.from(GAS_LIMIT),
-            gasPrice: ethers.BigNumber.from("0"),
-            chainId: (await ethers.provider.getNetwork()).chainId,
-            nonce: await sender.getTransactionCount(),
-        };
-    }
-
     let url = network.config.url;
     url = url.replace('//localhost', '//127.0.0.1');
 
     console.log(`\nPayload:\n${JSON.stringify(unsigned, null, 2)}\n`);
 
-    let signer = new ethers.Wallet(pk, ethers.provider);
+    let signer = new ethers.Wallet(pk, staticProvider);
     let payload;
     let r;
     console.log('Starting...');
     for (let i = 0; i < TRANSACTIONS; i++) {
+        console.log(i);
         payload = await signer.signTransaction(unsigned);
-        r = await axios({
+        r = await axios.post(
             url,
-            method: 'POST',
-            data: {
+            {
                 jsonrpc: "2.0",
                 method: "eth_sendRawTransaction",
                 params: [payload],
                 id: 1
             },
-            headers: { 'Content-Type': 'application/json' }
-        });
+            { headers: { 'Content-Type': 'application/json' } }
+        );
         last = r.data ? r.data.result ? r.data.result : r.data.error : 'Error';
         unsigned.nonce++;
         if (i >= INITIAL_TXS) {
@@ -372,7 +369,7 @@ const main = async () => {
     switch (ROLE) {
         case "deployer":
             const signers = [owner, tester2, tester3, tester4, tester5].slice(0, parseInt(TESTERS));
-            await deploy(signers, alice);
+            await deploy(owner, signers, alice);
             break;
         case "tester1":
             await run_tester(owner, 0, alice.address);
