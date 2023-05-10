@@ -13,6 +13,8 @@ const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
 const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 2000;
 
+const CHECK_POOL_INTERVAL = process.env.CHECK_POOL_INTERVAL || 5000;
+const DELAY_TXS = process.env.DELAY_TXS || 5000;
 const DELAY = process.env.DELAY || 5;
 
 const amountToMint = 1000000000;
@@ -205,6 +207,29 @@ const getTxPoolStatus = async (url) => {
     return { 'pending': parseInt(r.data.result.pending), 'queued': parseInt(r.data.result.queued) };
 }
 
+const getTxPoolContent = async (url, address) => {
+    address = address.toLowerCase();
+    r = await axios({
+        url,
+        method: 'POST',
+        data: {
+            jsonrpc: "2.0",
+            method: "txpool_content",
+            params: [],
+            id: 1
+        },
+        headers: { 'Content-Type': 'application/json' }
+    });
+
+    if (r.data == undefined || r.data.error) return { 'pending': [], 'queued': [] };
+    let nonces = [];
+    for (k of Object.keys(r.data.result.queued[address] || {})) {
+        nonces.push(parseInt(k, 16));
+    }
+    nonces.sort();
+    return nonces;
+}
+
 const sendWrappedTransactions = async (sender, walletAddress, organizationAddress, calldata) => {
     const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(walletAddress);
 
@@ -283,12 +308,26 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
         };
     }
 
+    let txpool = await getTxPoolContent(url, sender.address);
+    console.log(`Txpool has ${txpool.length} waiting transactions [${txpool[0]} | ${txpool[txpool.length -1 ]}]`);
+
+    let txpool_1 = -1;
+    let txpool_last = -1;
+    if (txpool.length) {
+        txpool_1 = txpool[0];
+        txpool_last = txpool[txpool.length -1 ];
+    }
+
     let signer = new ethers.Wallet(pk, staticProvider);
     let payload;
     let r;
+    let slow_tx;
+    
+    let final_nonce = unsigned.nonce + TRANSACTIONS;
+    let count = 0;
+
     console.log('Starting...');
-    for (let i = 0; i < TRANSACTIONS; i++) {
-        console.log(i);
+    while (unsigned.nonce < final_nonce) {
         payload = await signer.signTransaction(unsigned);
         r = await axios.post(
             url,
@@ -300,14 +339,58 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
             },
             { headers: { 'Content-Type': 'application/json' } }
         );
+
+        await new Promise(r => setTimeout(r, DELAY));
+
         last = r.data ? r.data.result ? r.data.result : r.data.error : 'Error';
         if (r.status != 200 || last == 'Error') {
             console.log(`Failed!`);
-            await new Promise(r => setTimeout(r, DELAY + 5));
+            unsigned.nonce = await sender.getTransactionCount();
             continue;
         };
+
         unsigned.nonce++;
-        await new Promise(r => setTimeout(r, DELAY));
+
+        // We reached the txpool lowest nonce, so we wait till the txpool is empty.
+        if (unsigned.nonce == txpool_1) {
+            txpool = await getTxPoolContent(url, sender.address);
+            while (txpool.length) {
+                txpool_1 = txpool[0];
+                txpool_last = txpool[txpool.length - 1];
+                console.log(`Waiting for Txpool [txns=${txpool.length}] to be empty [${txpool_1} | ${txpool_last}]`);
+                console.log(`CurrentNonce: ${await sender.getTransactionCount()}`);
+                for (let i = 0; i < 50; i++) {
+                    slow_tx = await wallet.execute(organizationAddress, calldata);
+                }
+                txpool = await getTxPoolContent(url, sender.address);
+            }
+            unsigned.nonce = await sender.getTransactionCount();
+            continue;
+        }
+
+        // Checks if there are any txn in the queued txpool slot.
+        if (CHECK_POOL_INTERVAL && count % CHECK_POOL_INTERVAL == 0) {
+            txpool = await getTxPoolContent(url, sender.address);
+            if (txpool.length) {
+                txpool_1 = txpool[0];
+                txpool_last = txpool[txpool.length - 1];
+                console.log(`Txpool has ${txpool.length} waiting transactions [${txpool_1} | ${txpool_last}]`);
+                unsigned.nonce = await sender.getTransactionCount();
+                if (unsigned.nonce == txpool_1 || unsigned.nonce == (txpool_1 - 1)) {
+                    unsigned.nonce = txpool_last + 1;
+                }
+                console.log(`Updating NextNonce: ${unsigned.nonce} / ${final_nonce}`);
+            } else {
+                console.log(`Txpool is empty.`);
+                txpool_1 = -1;
+                txpool_last = -1;
+            }
+        }
+        if (count % 1000 == 0) console.log(`NextNonce: ${unsigned.nonce} / ${final_nonce} [txpool: ${txpool_1}]`);
+
+        count++;
+
+        if (count % 3000 == 0) await new Promise(r => setTimeout(r, 3000));
     };
 
     last = await ethers.provider.getTransaction(last);
