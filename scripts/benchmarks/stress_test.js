@@ -14,7 +14,8 @@ const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
 const TRANSACTIONS = process.env.TRANSACTIONS || 2000;
 
 const CHECK_POOL_INTERVAL = process.env.CHECK_POOL_INTERVAL || 5000;
-const DELAY_TXS = process.env.DELAY_TXS || 5000;
+const TXPOOL_TXS = process.env.TXPOOL_TXS || 1000;
+const TXPOOL_DELAY = process.env.TXPOOL_DELAY || 3000;
 const DELAY = process.env.DELAY || 5;
 
 const amountToMint = 1000000000;
@@ -308,6 +309,7 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
         };
     }
 
+    let txpool_status;
     let txpool = await getTxPoolContent(url, sender.address);
     console.log(`Txpool has ${txpool.length} waiting transactions [${txpool[0]} | ${txpool[txpool.length -1 ]}]`);
 
@@ -386,11 +388,15 @@ const sendRawTransactions = async (sender, pk, walletAddress, organizationAddres
                 txpool_last = -1;
             }
         }
-        if (count % 1000 == 0) console.log(`NextNonce: ${unsigned.nonce} / ${final_nonce} [txpool: ${txpool_1}]`);
-
+        if (count % TXPOOL_TXS == 0) {
+            txpool_status = await getTxPoolStatus(url);
+            console.log(`NextNonce: ${unsigned.nonce} / ${final_nonce} [txpool: status=(${JSON.stringify(txpool_status)})]`);
+            if (txpool_status.pending > 1000) {
+                console.log(`Txpool pending is long, waiting a bit...`);
+                await new Promise(r => setTimeout(r, TXPOOL_DELAY));
+            }
+        }
         count++;
-
-        if (count % 3000 == 0) await new Promise(r => setTimeout(r, 3000));
     };
 
     last = await ethers.provider.getTransaction(last);
