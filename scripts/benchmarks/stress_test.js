@@ -11,12 +11,12 @@ const VERSION = process.env.VERSION || "v3.1";
 const SEND_METHOD = process.env.SEND_METHOD || "1";
 const HARDCODED_TX_PARAMS = process.env.HARDCODED_TX_PARAMS || "1";
 const GAS_LIMIT = process.env.GAS_LIMIT || "200000";
-const TRANSACTIONS = process.env.TRANSACTIONS || 2000;
+const TRANSACTIONS = parseInt(process.env.TRANSACTIONS || 2000);
 
-const CHECK_POOL_INTERVAL = process.env.CHECK_POOL_INTERVAL || 5000;
-const TXPOOL_TXS = process.env.TXPOOL_TXS || 1000;
-const TXPOOL_DELAY = process.env.TXPOOL_DELAY || 3000;
-const DELAY = process.env.DELAY || 5;
+const CHECK_POOL_INTERVAL = parseInt(process.env.CHECK_POOL_INTERVAL || 5000);
+const TXPOOL_TXS = parseInt(process.env.TXPOOL_TXS || 1000);
+const TXPOOL_DELAY = parseInt(rocess.env.TXPOOL_DELAY || 3000);
+const DELAY = parseInt(process.env.DELAY || 5);
 
 const amountToMint = 1000000000;
 
