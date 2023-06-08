@@ -51,7 +51,6 @@ const config: HardhatUserConfig = {
 				"0xe2033d436ce0614acc1ee15bd20428b066013f827a15cc78b063f83ac0baae64",
 				"0xa17dd5704f87a9cd9bf78b552dc5ffc501399f64cab4cd724589d4d6fbb42db5",
 			],
-			chainId: 16962,
 		},
 		frontier2: {
 			url: "http://0.0.0.0:8546",

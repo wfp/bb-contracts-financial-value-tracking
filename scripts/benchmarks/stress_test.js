@@ -15,7 +15,7 @@ const TRANSACTIONS = parseInt(process.env.TRANSACTIONS || 2000);
 
 const CHECK_POOL_INTERVAL = parseInt(process.env.CHECK_POOL_INTERVAL || 5000);
 const TXPOOL_TXS = parseInt(process.env.TXPOOL_TXS || 1000);
-const TXPOOL_DELAY = parseInt(rocess.env.TXPOOL_DELAY || 3000);
+const TXPOOL_DELAY = parseInt(process.env.TXPOOL_DELAY || 3000);
 const DELAY = parseInt(process.env.DELAY || 5);
 
 const amountToMint = 1000000000;

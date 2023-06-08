@@ -1,0 +1,12 @@
+config:
+  target: "http://127.0.0.1:8181"
+  phases:
+    - duration: 300
+      arrivalRate: 100
+      maxVusers: 50
+
+scenarios:
+  - name: "Send Transactions"
+    flow:
+      - get:
+          url: "/sendTransaction"
