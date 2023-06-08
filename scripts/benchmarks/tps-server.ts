@@ -22,14 +22,7 @@ const PORT = parseInt(process.env.PORT || "0") || 8181;
 
 const CONFIG_FILE = "/tmp/WFP/config.json";
 const ACCOUNTS_FILE = "/tmp/WFP/accounts.json";
-
-const WORLD_CONTRACT_ADDRESS = "0x8ce21fD88133Aa98551DF35ca3B7F460AaB993F9";
-const AGENCY_ID = "WFP";
-const SPEND_BALANCE_DETAILS = {
-	vendor: "0x00571E8f517F4c0f3Cb2D23cB9b7794827a49716",
-	amount: 1,
-	token: "WFP-YEM-YEM-FOD",
-};
+const WALLETS_FILE = "/tmp/WFP/wallets.json";
 
 interface Payload {
 	account: Wallet,
@@ -88,18 +81,18 @@ const post = async (method: string, params: any[]) => {
 			params,
 			id: 1
 		},
-		{ headers: { 'Content-Type': 'application/json' } }
+		{ headers: { 'Content-Type': 'application/json' }, timeout: 10_000 },
 	);
-	return r.data.result;
+	return r.data;
 }
 
 const wait = async (tx: TransactionResponse) => {
 	if (!TESTING) return (await tx.wait()).logs;
 	else {
-		let result = await post("eth_getTransactionReceipt", [tx.hash]);
+		let result = (await post("eth_getTransactionReceipt", [tx.hash])).result;
 		while (!result) {
 			await new Promise(r => setTimeout(r, 5));
-			result = await post("eth_getTransactionReceipt", [tx.hash]);
+			result = (await post("eth_getTransactionReceipt", [tx.hash])).result;
 		}
 		return result;
 	}
@@ -111,7 +104,7 @@ const deploy = async (deployer: Wallet, staticProvider: Provider, configFilename
 
 	console.log(`[deploy] SystemRegistrar`);
 	const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", deployer);
-	const systemRegistrar = await systemRegistrarFactory.deploy({ gasLimit: 30000000, gasPrice });
+	const systemRegistrar = await systemRegistrarFactory.deploy({ gasLimit: 30_000_000, gasPrice });
 	await wait(systemRegistrar.deployTransaction);
 
 	// v3 Only!!!
@@ -128,9 +121,9 @@ const deploy = async (deployer: Wallet, staticProvider: Provider, configFilename
 	console.log(`[deploy] Access`);
 	const access = (await ethers.getContractFactory("SystemAccessControl", deployer)).attach(accessAddress);
 
-	let tx1 = await access.grantRole(await systemRegistrar.USER_ADMIN(), deployer.address, { gasLimit: 30000000, gasPrice });
+	let tx1 = await access.grantRole(await systemRegistrar.USER_ADMIN(), deployer.address, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx1);
-	let tx2 = await access.grantRole(await systemRegistrar.ADMIN_MANAGER_ROLE(), organizationFactoryAddress, { gasLimit: 30000000, gasPrice });
+	let tx2 = await access.grantRole(await systemRegistrar.ADMIN_MANAGER_ROLE(), organizationFactoryAddress, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx2);
 
 	// Creating an Organization
@@ -138,7 +131,7 @@ const deploy = async (deployer: Wallet, staticProvider: Provider, configFilename
 	const orgFactory = (await ethers.getContractFactory("OrganizationFactory", deployer)).attach(organizationFactoryAddress);
 	let orgName = "yem"
 	let label = ethers.utils.id(orgName.toLowerCase());
-	let tx3 = await orgFactory.newOrganization(label, { gasLimit: 30000000, gasPrice });
+	let tx3 = await orgFactory.newOrganization(label, { gasLimit: 30_000_000, gasPrice });
 
 	// Getting new Org address in Events
 	let tx3Receipt = await tx3.wait();
@@ -149,20 +142,20 @@ const deploy = async (deployer: Wallet, staticProvider: Provider, configFilename
 	console.log(`[deploy] Setting Organization Roles up`);
 	let organization = (await ethers.getContractFactory("Organization", deployer)).attach(newOrgAddress);
 	let adminRole = await organization.ORG_ADMIN_ROLE();
-	let tx4 = await organization.grantRole(adminRole, deployer.address, { gasLimit: 30000000, gasPrice });
+	let tx4 = await organization.grantRole(adminRole, deployer.address, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx4);
 
 	// Authorizing Org Transfers for Beneficiary and Vendor roles
 	console.log(`[deploy] Organization authorizeTransfer`);
 	const beneficiaryRole = ethers.utils.id("BENEFICIARY");
 	const vendorRole = ethers.utils.id("VENDOR");
-	let tx5 = await organization.authorizeTransfer(beneficiaryRole, beneficiaryRole, { gasLimit: 30000000, gasPrice });
+	let tx5 = await organization.authorizeTransfer(beneficiaryRole, beneficiaryRole, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx5);
-	let tx6 = await organization.authorizeTransfer(beneficiaryRole, vendorRole, { gasLimit: 30000000, gasPrice });
+	let tx6 = await organization.authorizeTransfer(beneficiaryRole, vendorRole, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx6);
-	let tx7 = await organization.authorizeTransfer(vendorRole, vendorRole, { gasLimit: 30000000, gasPrice });
+	let tx7 = await organization.authorizeTransfer(vendorRole, vendorRole, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx7);
-	let tx8 = await organization.authorizeTransfer(vendorRole, beneficiaryRole, { gasLimit: 30000000, gasPrice });
+	let tx8 = await organization.authorizeTransfer(vendorRole, beneficiaryRole, { gasLimit: 30_000_000, gasPrice });
 	await wait(tx8);
 
 	// Token
@@ -181,13 +174,13 @@ const deploy = async (deployer: Wallet, staticProvider: Provider, configFilename
 		organization.address,
 		validFrom,
 		validUntil,
-		{ gasLimit: 30000000, gasPrice }
+		{ gasLimit: 30_000_000, gasPrice }
 	);
 	await wait(token.deployTransaction);
 
 	console.log(`[deploy] Organization Registering Token`);
 	const tokenId = ethers.utils.hexlify(ethers.utils.randomBytes(32));
-	let tps9 = await organization.registerToken(token.address, tokenId, { gasLimit: 30000000, gasPrice });
+	let tps9 = await organization.registerToken(token.address, tokenId, { gasLimit: 30_000_000, gasPrice });
 	await wait(tps9);
 
 	const beneficiary = ethers.Wallet.createRandom().connect(staticProvider);
@@ -225,12 +218,12 @@ const deploy = async (deployer: Wallet, staticProvider: Provider, configFilename
 }
 
 const waitForReceipt = async (txHash: string, delay: number) => {
-	let tx = await post("eth_getTransactionReceipt", [txHash]);
-	while (!tx) {
+	let receipt = (await post("eth_getTransactionReceipt", [txHash])).result;
+	while (!receipt) {
 		await new Promise(r => setTimeout(r, delay));
-		tx = await post("eth_getTransactionReceipt", [txHash]);
+		receipt = (await post("eth_getTransactionReceipt", [txHash])).result;
 	}
-	return tx;
+	return receipt;
 }
 
 const getWalletAddressFromLogs = async (txHash: string) => {
@@ -257,7 +250,7 @@ const batchCreateWallets = async (deployer: Wallet, config: any, length: number)
 	for (let k = 0; k < length; k++) {
 		console.log(`[batchCreateWallets] Creating Wallet: ${k}`);
 		let payload = await deployer.signTransaction(unsigned);
-		let txHash = await post("eth_sendRawTransaction", [payload]);
+		let txHash = (await post("eth_sendRawTransaction", [payload])).result;;
 		hashes[k] = txHash;
 		if (k > 0 && k % 100 == 0) {
 			console.log(`[batchCreateWallets] Waiting for ${txHash} receipt...`);
@@ -319,10 +312,10 @@ const setupWallets = async (
 
 		const wallet = (await ethers.getContractFactory("ProxyWallet", deployer)).attach(wallets[k]);
 
-		await wallet.authorize(organization.address, account.address, { gasLimit: 30000000, gasPrice });
-		await token.mint(wallet.address, amountToMint, { gasLimit: 30000000, gasPrice });
-		await organization.adjustUserRole(wallet.address, vendorRole, { gasLimit: 30000000, gasPrice });
-		await organization.adjustUserRole(beneficiaryAddress, beneficiaryRole, { gasLimit: 30000000, gasPrice });
+		await wallet.authorize(organization.address, account.address, { gasLimit: 30_000_000, gasPrice });
+		await token.mint(wallet.address, amountToMint, { gasLimit: 30_000_000, gasPrice });
+		await organization.adjustUserRole(wallet.address, vendorRole, { gasLimit: 30_000_000, gasPrice });
+		await organization.adjustUserRole(beneficiaryAddress, beneficiaryRole, { gasLimit: 30_000_000, gasPrice });
 
 		let calldata = organization.interface.encodeFunctionData("transfer", [
 			beneficiaryAddress,
@@ -344,13 +337,13 @@ const setupWallets = async (
 	await promisify(fs.writeFile)(walletsFilename, JSON.stringify(data, null, 2));
 }
 
-const sendTransaction = async (
+const sendRawTransaction = async (
 	k: number,
 	config: any,
 	nonce: number,
 	gasLimit: BigNumber,
 	gasPrice: BigNumber,
-	chainId: number
+	chainId: number,
 ) => {
 	const organizationAddress = config.organizationAddress;
 	const tokenAddress = config.tokenAddress;
@@ -379,11 +372,105 @@ const sendTransaction = async (
 		chainId,
 	};
 	let payload = await sender.signTransaction(unsigned);
-	let txHash = await post("eth_sendRawTransaction", [payload]);
+	let txHash = (await post("eth_sendRawTransaction", [payload])).result;
 	console.log(`[sendTransaction] ${k} -> ${txHash}`);
 	let nextNonce = nonce + 1;
 	nonceMap.set(k, nextNonce);
 	return txHash;
+}
+
+const useCase = async (
+	k: number,
+	config: any,
+	nonce: number,
+	gasLimit: BigNumber,
+	gasPrice: BigNumber,
+	chainId: number,
+) => {
+	/*
+	1 - Reading balance in active tokens for wallet (in this case - 1 token). This is part of assertion whether wallet has enough funds to do operation.
+	2 - Reading all tokens from blockchain (in our case, only 1).
+	3 - Reading balance for active tokens (in our case, reading balance for 1 token).
+	4 - Gas estimation
+	5 - Sending transaction
+	6 - Fetching receipt (in our case, we have blockchain observer which is fetching receipt from latest block every 1s + fallback mechanism so if after 40 attempts it couldn’t find receipt, then blockchain call for receipt).
+	7 - Reading balance for all active tokens.
+
+	I was investigating it deeply, there are places for improvements
+	Step 2 is not needed, we can probably read only active tokens from database
+	+ step 3 is doing more less the same as 1 step, so we can have it cached somewhere
+	*/
+	const organizationAddress = config.organizationAddress;
+	const tokenAddress = config.tokenAddress;
+	const beneficiaryAddress = config.beneficiary.address;
+
+	const amount = 1;
+
+	const data = payloadMap.get(k)!;
+
+	const sender = data.account;
+
+	const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(data.wallet);
+
+	// 1
+	const token = (await ethers.getContractFactory("ExpiringToken", sender)).attach(tokenAddress);
+	let balancePayload = await token.populateTransaction.balanceOf(wallet.address);
+	let r = (await post("eth_call", [balancePayload]));
+	if (!r || r.error) return;
+	let balance = parseInt(r.result, 16);
+	if (balance < amount) throw Error(`[useCase][${k}] Wallet ${wallet.address} does not have enough tokens to send! [balance=${balance}]`);
+	await new Promise(r => setTimeout(r, 50));
+
+	const organization = (await ethers.getContractFactory("Organization", sender)).attach(organizationAddress);
+
+	let calldata = organization.interface.encodeFunctionData("transfer", [
+		beneficiaryAddress,
+		[tokenAddress],
+		[amount],
+	]);
+
+	// 2
+	let estimateGas;
+	while (estimateGas === undefined) {
+		try {
+			estimateGas = await wallet.estimateGas.execute(organizationAddress, calldata);
+		} catch { }
+		await new Promise(r => setTimeout(r, 50));
+	}
+	console.log(`[useCase][${k}] estimateGas: ${estimateGas}`);
+
+	// 5
+	let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
+	unsigned = {
+		...unsigned,
+		gasLimit,
+		gasPrice,
+		nonce,
+		chainId,
+	};
+
+	let payload = await sender.signTransaction(unsigned);
+	try {
+		r = await post("eth_sendRawTransaction", [payload]);
+		if (!r || r.error) r = { result: ethers.utils.keccak256(payload) };
+	} catch (e) {
+		console.log(`MARDITO -> ${e}`);
+		return;
+	}
+	let txHash = r.result;
+	console.log(`[useCase][${k}] TxHash: ${txHash}`);
+	let nextNonce = nonce + 1;
+	nonceMap.set(k, nextNonce);
+
+	// 6
+	await waitForReceipt(txHash, 50);
+	console.log(`[useCase][${k}] Got receipt for ${txHash}`);
+
+	// 7
+	r = (await post("eth_call", [balancePayload]));
+	if (!r || r.error) return;
+	let newBalance = parseInt(r.result, 16);
+	if (newBalance > balance) throw Error(`[useCase][${k}] Transaction failed! [${newBalance} < ${balance}]`);
 }
 
 const updateNonces = async (length: number) => {
@@ -441,7 +528,7 @@ const main = async () => {
 			let deployer = await getDeployer(staticProvider, CONFIG_FILE);
 			if (!config) config = await deploy(deployer, staticProvider, CONFIG_FILE);
 			if (accountMap.size === 0) await setupAccounts(staticProvider, ACCOUNTS_FILE, ACCOUNTS);
-			if (payloadMap.size === 0) await setupWallets(deployer, config, ACCOUNTS, "/tmp/WFP/wallets.json");
+			if (payloadMap.size === 0) await setupWallets(deployer, config, ACCOUNTS, WALLETS_FILE);
 			if (nonceMap.size === 0) await updateNonces(ACCOUNTS);
 
 			console.log(`[setup] Execution time: ${Date.now() - start}`);
@@ -465,7 +552,31 @@ const main = async () => {
 	});
 
 	let counter = 0;
-	app.get("/sendTransaction", async (req, res) => {
+
+	app.get("/useCase", async (req, res) => {
+		let k = counter;
+		counter++;
+		if (counter >= ACCOUNTS) counter = 0;
+
+		const start = Date.now();
+		try {
+			const config = await readJSON(CONFIG_FILE);
+
+			const gasLimit = ethers.BigNumber.from("200000");
+			const gasPrice = ethers.BigNumber.from("0");
+			const nonce = nonceMap.get(k)!;
+			if (nonce === undefined) throw Error(`[useCase][${k}] Nonce not found! [len=${nonceMap.size}]`)
+
+			const txHash = await useCase(k, config, nonce, gasLimit, gasPrice, chainId);
+			console.log(`[useCase][${k}] Execution time: ${Date.now() - start}`);
+			res.send(`OK: ${k} -> ${txHash} [${nonce}]`);
+		} catch (error: any) {
+			console.error(`[ERROR][${k}] useCase: ${error.message}`);
+			res.status(500).send(`Internal error: ${error.message}`);
+		}
+	});
+
+	app.get("/sendRawTransaction", async (req, res) => {
 		const start = Date.now();
 		try {
 			const config = await readJSON(CONFIG_FILE);
@@ -477,13 +588,13 @@ const main = async () => {
 			const gasLimit = ethers.BigNumber.from("200000");
 			const gasPrice = ethers.BigNumber.from("0");
 			const nonce = nonceMap.get(k)!;
-			if (nonce === undefined) throw Error(`Nonce for ${k} not found! [len=${nonceMap.size}]`)
+			if (nonce === undefined) throw Error(`[sendRawTransaction] Nonce for ${k} not found! [len=${nonceMap.size}]`)
 
-			const txHash = await sendTransaction(k, config, nonce, gasLimit, gasPrice, chainId);
-			console.log(`[sendTransaction] Execution time: ${Date.now() - start}`);
+			const txHash = await sendRawTransaction(k, config, nonce, gasLimit, gasPrice, chainId);
+			console.log(`[sendRawTransaction] Execution time: ${Date.now() - start}`);
 			res.send(`OK: ${k} -> ${txHash} [${nonce}]`);
 		} catch (error: any) {
-			console.error(`[ERROR] setupAccounts: ${error.message}`);
+			console.error(`[ERROR] sendRawTransaction: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
