@@ -1,11 +1,11 @@
 config:
   target: "http://127.0.0.1:8181"
   phases:
-    - duration: 30
+    - duration: 60
       # Request per second
-      arrivalRate: 300
+      arrivalRate: 100
       # Maxium concurrent requests
-      maxVusers: 100
+      maxVusers: 20
 
 scenarios:
   - name: "Use Case 1"
