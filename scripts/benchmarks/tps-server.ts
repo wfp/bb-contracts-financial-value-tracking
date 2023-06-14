@@ -18,11 +18,15 @@ const TESTING = parseInt(process.env.TESTING || "0") || 0;
 
 const ACCOUNTS = parseInt(process.env.ACCOUNTS || "100") || 100;
 
+const ROOT_DIR = process.env.ROOT_DIR || "/tmp/WFP";
+
 const PORT = parseInt(process.env.PORT || "0") || 8181;
 
-const CONFIG_FILE = "/tmp/WFP/config.json";
-const ACCOUNTS_FILE = "/tmp/WFP/accounts.json";
-const WALLETS_FILE = "/tmp/WFP/wallets.json";
+const CONFIG_FILE = `${ROOT_DIR}/config.json`;
+const ACCOUNTS_FILE = `${ROOT_DIR}/accounts.json`;
+const WALLETS_FILE = `${ROOT_DIR}/wallets.json`;
+
+const zeroPad = (num: number, places: number) => String(num).padStart(places, '0')
 
 interface Payload {
 	account: Wallet,
@@ -33,6 +37,7 @@ interface Payload {
 const accountMap = new Map<number, Wallet>();
 const payloadMap = new Map<number, Payload>();
 const nonceMap = new Map<number, number>();
+const receiptsMap = new Map<string, any>();
 
 const getDeployer = async (staticProvider: Provider, configFilename: string) => {
 	try {
@@ -233,7 +238,7 @@ const waitForResponse = async (method: string, params: any[], delay: number, ret
 }
 
 const getWalletAddressFromLogs = async (txHash: string) => {
-	let tx = await waitForResponse("eth_getTransactionReceipt", [txHash], 250, 30);
+	let tx = await waitForResponse("eth_getTransactionReceipt", [txHash], 250, 50);
 	return tx.logs[0].topics[1].slice(26);
 }
 
@@ -391,13 +396,45 @@ const sendRawTransaction = async (
 	return txHash;
 }
 
+const receiptsFetcher = async (delay: number) => {
+	let blockNumber = 0;
+	while (1) {
+		let block = await ethers.provider.getBlock("latest");
+		if (block.number != blockNumber) {
+			let blockNumberHex = `0x${block.number.toString(16)}`;
+			let receipts = await waitForResponse("parity_getBlockReceipts", [blockNumberHex], 250, 1);
+			if (receipts === undefined) throw Error(`Not able to fetch receipts using parity_getBlockReceipts for ${block.number}!`);
+			console.log(`[ReceiptsFetcher] Got ${receipts.length} receipts from block ${block.number}`);
+			for (let r of receipts) {
+				receiptsMap.set(r.transactionHash, r);
+			}
+		}
+		blockNumber = block.number;
+		await new Promise(r => setTimeout(r, delay));
+	}
+}
+
+const getReceiptLocally = async (txnHash: string, delay: number, retries: number) => {
+	let receipt;
+	for (let counter = 0; counter < retries; counter++) {
+		try {
+			receipt = receiptsMap.get(txnHash);
+			if (receipt) break;
+		} catch { }
+		counter++;
+		if (counter >= retries) break;
+		await new Promise(r => setTimeout(r, delay));
+	}
+	return receipt;
+}
+
 const useCase = async (
 	k: number,
 	config: any,
-	nonce: number,
 	gasLimit: BigNumber,
 	gasPrice: BigNumber,
-	chainId: number,
+	receiptFromChain: boolean,
+	start: number,
 ) => {
 	/*
 	1 - Reading balance in active tokens for wallet (in this case - 1 token). This is part of assertion whether wallet has enough funds to do operation.
@@ -426,11 +463,71 @@ const useCase = async (
 
 	// 1
 	const token = (await ethers.getContractFactory("ExpiringToken", sender)).attach(tokenAddress);
+	let balance = await token.balanceOf(wallet.address);
+	if (balance === undefined) throw Error(`[ERROR][useCase][acc: ${zeroPad(k, 5)}] eth_call failed!`);
+	balance = parseInt(balance);
+	if (balance < amount) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Wallet ${wallet.address} does not have enough tokens to send! [balance=${balance}]`);
+
+	const organization = (await ethers.getContractFactory("Organization", sender)).attach(organizationAddress);
+	let calldata = organization.interface.encodeFunctionData("transfer", [
+		beneficiaryAddress,
+		[tokenAddress],
+		[amount],
+	]);
+
+	// 4
+	let estimateGas = await wallet.estimateGas.execute(organizationAddress, calldata, { gasLimit, gasPrice });
+	if (estimateGas === undefined) throw Error(`[ERROR][useCase][acc: ${zeroPad(k, 5)}] estimateGas failed!`);
+
+	// 5
+	let txn = await wallet.execute(organizationAddress, calldata, { gasLimit, gasPrice });
+
+	// 6
+	let receipt;
+	if (receiptFromChain) receipt = await txn.wait();
+	else receipt = await getReceiptLocally(txn.hash, 250, 100);
+	const t = Date.now() - start;
+	if (receipt === undefined) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Failed to get receipt for ${txn.hash} [t: ${t}ms]${t > 12000 ? "***" : ""}`);
+	// else console.log(`[useCase][acc: ${zeroPad(k, 5)}] Got receipt for ${txn.hash} [t: ${t}ms | fromChain=${receiptFromChain}]${t > 12000 ? "***" : ""}`);
+
+	// 7
+	let newBalance = await token.balanceOf(wallet.address);
+	if (newBalance === undefined) throw Error(`[ERROR][useCase][acc: ${zeroPad(k, 5)}] eth_call failed!`);
+	newBalance = parseInt(newBalance);
+	if (newBalance > balance) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Transaction failed! [${newBalance} < ${balance}]`);
+
+	return txn.hash;
+}
+
+const useCaseRaw = async (
+	k: number,
+	config: any,
+	nonce: number,
+	gasLimit: BigNumber,
+	gasPrice: BigNumber,
+	chainId: number,
+	fetchReceipt: boolean,
+	receiptFromChain: boolean,
+	start: number,
+) => {
+	const organizationAddress = config.organizationAddress;
+	const tokenAddress = config.tokenAddress;
+	const beneficiaryAddress = config.beneficiary.address;
+
+	const amount = 1;
+
+	const data = payloadMap.get(k)!;
+
+	const sender = data.account;
+
+	const wallet = (await ethers.getContractFactory("ProxyWallet", sender)).attach(data.wallet);
+
+	const token = (await ethers.getContractFactory("ExpiringToken", sender)).attach(tokenAddress);
 	let balancePayload = await token.populateTransaction.balanceOf(wallet.address);
 	let balance = await waitForResponse("eth_call", [balancePayload], 250, 10);
-	if (balance === undefined) console.log(`[ERROR][useCase][${k}] eth_call failed!`);
+	if (balance === undefined) throw Error(`[ERROR][useCase][acc: ${zeroPad(k, 5)}] eth_call failed!`);
 	balance = parseInt(balance, 16);
-	if (balance < amount) throw Error(`[useCase][${k}] Wallet ${wallet.address} does not have enough tokens to send! [balance=${balance}]`);
+	if (balance < amount) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Wallet ${wallet.address} does not have enough tokens to send! [balance=${balance}]`);
 
 	const organization = (await ethers.getContractFactory("Organization", sender)).attach(organizationAddress);
 	let calldata = organization.interface.encodeFunctionData("transfer", [
@@ -441,9 +538,8 @@ const useCase = async (
 
 	let unsigned = await wallet.populateTransaction.execute(organizationAddress, calldata);
 
-	// 2
 	let estimateGas = await waitForResponse("eth_estimateGas", [unsigned], 250, 10);
-	if (estimateGas === undefined) console.log(`[ERROR][useCase][${k}] estimateGas failed!`);
+	if (estimateGas === undefined) console.log(`[ERROR][useCase][acc: ${zeroPad(k, 5)}] estimateGas failed!`);
 
 	unsigned = {
 		...unsigned,
@@ -453,25 +549,28 @@ const useCase = async (
 		chainId,
 	};
 
-	// 5
 	let payload = await sender.signTransaction(unsigned);
 	let r = await post("eth_sendRawTransaction", [payload]);
 	if (!r || r.error) r = { result: ethers.utils.keccak256(payload) };
 	let txHash = r.result;
-	console.log(`[useCase][${k}] TxHash: ${txHash} [estimateGas: ${parseInt(estimateGas, 16)}]`);
+	console.log(`[useCase][acc: ${zeroPad(k, 5)}] TxHash: ${txHash} [estimateGas: ${parseInt(estimateGas, 16)}]`);
 	let nextNonce = nonce + 1;
 	nonceMap.set(k, nextNonce);
 
-	// // 6
-	// let receipt = await waitForResponse("eth_getTransactionReceipt", [txHash], 500, 20);
-	// if (receipt) console.log(`[useCase][${k}] Got receipt for ${txHash}`);
-	// else console.log(`[ERROR][useCase][${k}] eth_getTransactionReceipt failed!`);
+	if (fetchReceipt) {
+		let receipt;
+		if (receiptFromChain) receipt = await waitForResponse("eth_getTransactionReceipt", [txHash], 500, 20);
+		else receipt = await getReceiptLocally(txHash, 250, 100);
+		if (receipt === undefined) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Failed to get receipt for ${txHash} [t: ${Date.now() - start}ms]`);
+		// else console.log(`[useCase][acc: ${zeroPad(k, 5)}] Got receipt for ${txHash} [t: ${Date.now() - start}ms | fromChain=${receiptFromChain}]`);
+	}
 
-	// 7
 	let newBalance = await waitForResponse("eth_call", [balancePayload], 250, 10);
-	if (newBalance === undefined) console.log(`[ERROR][useCase][${k}] eth_call failed!`);
+	if (newBalance === undefined) throw Error(`[ERROR][useCase][acc: ${zeroPad(k, 5)}] eth_call failed!`);
 	newBalance = parseInt(newBalance, 16);
-	if (newBalance > balance) throw Error(`[useCase][${k}] Transaction failed! [${newBalance} < ${balance}]`);
+	if (newBalance > balance) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Transaction failed! [${newBalance} < ${balance}]`);
+
+	return txHash;
 }
 
 const updateNonces = async (length: number) => {
@@ -487,6 +586,48 @@ const resetMaps = () => {
 	accountMap.clear();
 	payloadMap.clear();
 	nonceMap.clear();
+}
+
+const setupDirs = () => {
+	try {
+		fs.mkdirSync(ROOT_DIR);
+	} catch (error: any) {
+		if (error.code !== "EEXIST") {
+			console.error(`[ERROR] Failed to create directories [${ROOT_DIR}]: ${error.message}`);
+			process.exit(1);
+		}
+	}
+}
+
+const setup = async (staticProvider: Provider) => {
+	setupDirs();
+	try {
+		let config;
+		try {
+			config = await readJSON(CONFIG_FILE);
+		} catch (_) { }
+
+		let deployer = await getDeployer(staticProvider, CONFIG_FILE);
+		if (!config) {
+			config = await deploy(deployer, staticProvider, CONFIG_FILE);
+			resetMaps();
+		}
+		if (accountMap.size === 0) await setupAccounts(staticProvider, ACCOUNTS_FILE, ACCOUNTS);
+		if (payloadMap.size === 0) await setupWallets(deployer, config, ACCOUNTS, WALLETS_FILE);
+		if (nonceMap.size === 0) await updateNonces(ACCOUNTS);
+	} catch (error: any) {
+		console.error(`[ERROR] setup: ${error.message}`);
+	}
+}
+
+const innerUseCase = async (k: number) => {
+	const config = await readJSON(CONFIG_FILE);
+	const gasLimit = ethers.BigNumber.from("200000");
+	const gasPrice = ethers.BigNumber.from("0");
+	const nonce = nonceMap.get(k)!;
+	if (nonce === undefined) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Nonce not found! [len=${nonceMap.size}]`);
+	const start = Date.now();
+	return [start, config, gasLimit, gasPrice, nonce];
 }
 
 const main = async () => {
@@ -523,32 +664,6 @@ const main = async () => {
 		}
 	});
 
-
-	app.get("/setup", async (req, res) => {
-		const start = Date.now();
-		try {
-			let config;
-			try {
-				config = await readJSON(CONFIG_FILE);
-			} catch (_) { }
-
-			let deployer = await getDeployer(staticProvider, CONFIG_FILE);
-			if (!config) {
-				config = await deploy(deployer, staticProvider, CONFIG_FILE);
-				resetMaps();
-			}
-			if (accountMap.size === 0) await setupAccounts(staticProvider, ACCOUNTS_FILE, ACCOUNTS);
-			if (payloadMap.size === 0) await setupWallets(deployer, config, ACCOUNTS, WALLETS_FILE);
-			if (nonceMap.size === 0) await updateNonces(ACCOUNTS);
-
-			console.log(`[setup] Execution time: ${Date.now() - start}`);
-			res.send("OK");
-		} catch (error: any) {
-			console.error(`[ERROR] setup: ${error.message}`);
-			res.status(500).send(`Internal error: ${error.message}`);
-		}
-	});
-
 	app.get("/updateNonces", async (req, res) => {
 		const start = Date.now();
 		try {
@@ -567,47 +682,107 @@ const main = async () => {
 		let k = counter;
 		counter++;
 		if (counter >= ACCOUNTS) counter = 0;
-
-		const start = Date.now();
 		try {
-			const config = await readJSON(CONFIG_FILE);
-
-			const gasLimit = ethers.BigNumber.from("200000");
-			const gasPrice = ethers.BigNumber.from("0");
-			const nonce = nonceMap.get(k)!;
-			if (nonce === undefined) throw Error(`[useCase][${k}] Nonce not found! [len=${nonceMap.size}]`)
-
-			const txHash = await useCase(k, config, nonce, gasLimit, gasPrice, chainId);
-			// console.log(`[useCase][${k}] Execution time: ${Date.now() - start}`);
-			res.send(`OK: ${k} -> ${txHash} [${nonce}]`);
+			const [start, config, gasLimit, gasPrice, _] = await innerUseCase(k);
+			const txHash = await useCase(k, config, gasLimit, gasPrice, true, start);
+			const t = Date.now() - start;
+			const msg = `[acc: ${zeroPad(k, 5)}] useCase: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			console.log(msg);
+			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR][${k}] useCase: ${error.message}`);
+			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCase: ${error.message}`);
+			res.status(500).send(`Internal error: ${error.message}`);
+		}
+	});
+
+	app.get("/useCaseLocalReceipts", async (req, res) => {
+		let k = counter;
+		counter++;
+		if (counter >= ACCOUNTS) counter = 0;
+		try {
+			const [start, config, gasLimit, gasPrice, _] = await innerUseCase(k);
+			const txHash = await useCase(k, config, gasLimit, gasPrice, false, start);
+			const t = Date.now() - start;
+			const msg = `[acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			console.log(msg);
+			res.send(msg);
+		} catch (error: any) {
+			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${error.message}`);
+			res.status(500).send(`Internal error: ${error.message}`);
+		}
+	});
+
+	app.get("/useCaseRaw", async (req, res) => {
+		let k = counter;
+		counter++;
+		if (counter >= ACCOUNTS) counter = 0;
+		try {
+			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
+			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, true, start);
+			const t = Date.now() - start;
+			const msg = `[acc: ${zeroPad(k, 5)}] useCaseRaw: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			console.log(msg);
+			res.send(msg);
+		} catch (error: any) {
+			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseRaw: ${error.message}`);
+			res.status(500).send(`Internal error: ${error.message}`);
+		}
+	});
+
+	app.get("/useCaseRawLocalReceipts", async (req, res) => {
+		let k = counter;
+		counter++;
+		if (counter >= ACCOUNTS) counter = 0;
+		try {
+			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
+			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, false, start);
+			const t = Date.now() - start;
+			const msg = `[acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			console.log(msg);
+			res.send(msg);
+		} catch (error: any) {
+			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${error.message}`);
+			res.status(500).send(`Internal error: ${error.message}`);
+		}
+	});
+
+	app.get("/useCaseRawNoReceipt", async (req, res) => {
+		let k = counter;
+		counter++;
+		if (counter >= ACCOUNTS) counter = 0;
+		try {
+			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
+			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, false, false, start);
+			const t = Date.now() - start;
+			const msg = `[acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			console.log(msg);
+			res.send(msg);
+		} catch (error: any) {
+			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
 
 	app.get("/sendRawTransaction", async (req, res) => {
-		const start = Date.now();
+		let k = counter;
+		counter++;
+		if (counter >= ACCOUNTS) counter = 0;
 		try {
-			const config = await readJSON(CONFIG_FILE);
-
-			let k = counter;
-			counter++;
-			if (counter >= ACCOUNTS) counter = 0;
-
-			const gasLimit = ethers.BigNumber.from("200000");
-			const gasPrice = ethers.BigNumber.from("0");
-			const nonce = nonceMap.get(k)!;
-			if (nonce === undefined) throw Error(`[sendRawTransaction] Nonce for ${k} not found! [len=${nonceMap.size}]`)
-
+			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
 			const txHash = await sendRawTransaction(k, config, nonce, gasLimit, gasPrice, chainId);
-			console.log(`[sendRawTransaction] Execution time: ${Date.now() - start}`);
-			res.send(`OK: ${k} -> ${txHash} [${nonce}]`);
+			const t = Date.now() - start;
+			const msg = `[acc: ${zeroPad(k, 5)}] sendRawTransaction: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			console.log(msg);
+			res.send(msg);
 		} catch (error: any) {
 			console.error(`[ERROR] sendRawTransaction: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
+
+	await setup(staticProvider);
+
+	receiptsFetcher(1000);
 
 	app.listen(PORT, () => {
 		console.log(`> Listening at http://localhost:${PORT}`);
