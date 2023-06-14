@@ -635,6 +635,9 @@ const main = async () => {
 	const chainId = (await ethers.provider.getNetwork()).chainId;
 	const staticProvider = new ethers.providers.StaticJsonRpcProvider(ETHEREUM_JSONRPC_URL, { name: 'tps', chainId });
 
+	let counter = 1;
+	let nextKey = 0;
+
 	const app = express();
 	app.use(BodyParser.json());
 
@@ -676,106 +679,110 @@ const main = async () => {
 		}
 	});
 
-	let counter = 0;
-
 	app.get("/useCase", async (req, res) => {
-		let k = counter;
-		counter++;
-		if (counter >= ACCOUNTS) counter = 0;
+		let k = nextKey;
+		nextKey++;
+		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, _] = await innerUseCase(k);
 			const txHash = await useCase(k, config, gasLimit, gasPrice, true, start);
 			const t = Date.now() - start;
-			const msg = `[acc: ${zeroPad(k, 5)}] useCase: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCase: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			counter++;
 			console.log(msg);
 			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCase: ${error.message}`);
+			console.error(`[ERROR][req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCase: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
 
 	app.get("/useCaseLocalReceipts", async (req, res) => {
-		let k = counter;
-		counter++;
-		if (counter >= ACCOUNTS) counter = 0;
+		let k = nextKey;
+		nextKey++;
+		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, _] = await innerUseCase(k);
 			const txHash = await useCase(k, config, gasLimit, gasPrice, false, start);
 			const t = Date.now() - start;
-			const msg = `[acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			counter++;
 			console.log(msg);
 			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${error.message}`);
+			console.error(`[ERROR][req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
 
 	app.get("/useCaseRaw", async (req, res) => {
-		let k = counter;
-		counter++;
-		if (counter >= ACCOUNTS) counter = 0;
+		let k = nextKey;
+		nextKey++;
+		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
 			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, true, start);
 			const t = Date.now() - start;
-			const msg = `[acc: ${zeroPad(k, 5)}] useCaseRaw: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRaw: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			counter++;
 			console.log(msg);
 			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseRaw: ${error.message}`);
+			console.error(`[ERROR][req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRaw: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
 
 	app.get("/useCaseRawLocalReceipts", async (req, res) => {
-		let k = counter;
-		counter++;
-		if (counter >= ACCOUNTS) counter = 0;
+		let k = nextKey;
+		nextKey++;
+		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
 			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, false, start);
 			const t = Date.now() - start;
-			const msg = `[acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			counter++;
 			console.log(msg);
 			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${error.message}`);
+			console.error(`[ERROR][req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
 
 	app.get("/useCaseRawNoReceipt", async (req, res) => {
-		let k = counter;
-		counter++;
-		if (counter >= ACCOUNTS) counter = 0;
+		let k = nextKey;
+		nextKey++;
+		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
 			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, false, false, start);
 			const t = Date.now() - start;
-			const msg = `[acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			counter++;
 			console.log(msg);
 			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR][acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${error.message}`);
+			console.error(`[ERROR][req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
 
 	app.get("/sendRawTransaction", async (req, res) => {
-		let k = counter;
-		counter++;
-		if (counter >= ACCOUNTS) counter = 0;
+		let k = nextKey;
+		nextKey++;
+		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
 			const txHash = await sendRawTransaction(k, config, nonce, gasLimit, gasPrice, chainId);
 			const t = Date.now() - start;
-			const msg = `[acc: ${zeroPad(k, 5)}] sendRawTransaction: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] sendRawTransaction: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			counter++;
 			console.log(msg);
 			res.send(msg);
 		} catch (error: any) {
-			console.error(`[ERROR] sendRawTransaction: ${error.message}`);
+			console.error(`[ERROR][req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] sendRawTransaction: ${error.message}`);
 			res.status(500).send(`Internal error: ${error.message}`);
 		}
 	});
