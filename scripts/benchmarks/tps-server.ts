@@ -483,12 +483,14 @@ const useCase = async (
 	let txn = await wallet.execute(organizationAddress, calldata, { gasLimit, gasPrice });
 
 	// 6
+	let blockNumber;
 	let receipt;
 	if (receiptFromChain) receipt = await txn.wait();
 	else receipt = await getReceiptLocally(txn.hash, 250, 100);
 	const t = Date.now() - start;
 	if (receipt === undefined) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Failed to get receipt for ${txn.hash} [t: ${t}ms]${t > 12000 ? "***" : ""}`);
 	// else console.log(`[useCase][acc: ${zeroPad(k, 5)}] Got receipt for ${txn.hash} [t: ${t}ms | fromChain=${receiptFromChain}]${t > 12000 ? "***" : ""}`);
+	blockNumber = parseInt(receipt.blockNumber, 16);
 
 	// 7
 	let newBalance = await token.balanceOf(wallet.address);
@@ -496,7 +498,7 @@ const useCase = async (
 	newBalance = parseInt(newBalance);
 	if (newBalance > balance) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Transaction failed! [${newBalance} < ${balance}]`);
 
-	return txn.hash;
+	return [txn.hash, blockNumber];
 }
 
 const useCaseRaw = async (
@@ -553,15 +555,17 @@ const useCaseRaw = async (
 	let r = await post("eth_sendRawTransaction", [payload]);
 	if (!r || r.error) r = { result: ethers.utils.keccak256(payload) };
 	let txHash = r.result;
-	console.log(`[useCase][acc: ${zeroPad(k, 5)}] TxHash: ${txHash} [estimateGas: ${parseInt(estimateGas, 16)}]`);
+	// console.log(`[useCase][acc: ${zeroPad(k, 5)}] TxHash: ${txHash} [estimateGas: ${parseInt(estimateGas, 16)}]`);
 	let nextNonce = nonce + 1;
 	nonceMap.set(k, nextNonce);
 
+	let blockNumber;
 	if (fetchReceipt) {
 		let receipt;
 		if (receiptFromChain) receipt = await waitForResponse("eth_getTransactionReceipt", [txHash], 500, 20);
 		else receipt = await getReceiptLocally(txHash, 250, 100);
 		if (receipt === undefined) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Failed to get receipt for ${txHash} [t: ${Date.now() - start}ms]`);
+		blockNumber = parseInt(receipt.blockNumber, 16);
 		// else console.log(`[useCase][acc: ${zeroPad(k, 5)}] Got receipt for ${txHash} [t: ${Date.now() - start}ms | fromChain=${receiptFromChain}]`);
 	}
 
@@ -570,7 +574,7 @@ const useCaseRaw = async (
 	newBalance = parseInt(newBalance, 16);
 	if (newBalance > balance) throw Error(`[useCase][acc: ${zeroPad(k, 5)}] Transaction failed! [${newBalance} < ${balance}]`);
 
-	return txHash;
+	return [txHash, blockNumber];
 }
 
 const updateNonces = async (length: number) => {
@@ -685,9 +689,9 @@ const main = async () => {
 		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, _] = await innerUseCase(k);
-			const txHash = await useCase(k, config, gasLimit, gasPrice, true, start);
+			const [txHash, blockNumber] = await useCase(k, config, gasLimit, gasPrice, true, start);
 			const t = Date.now() - start;
-			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCase: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCase: ${txHash} [b: ${zeroPad(blockNumber, 5)} | t: ${t}]${t > 12000 ? " ***" : ""}`;
 			counter++;
 			console.log(msg);
 			res.send(msg);
@@ -703,9 +707,9 @@ const main = async () => {
 		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, _] = await innerUseCase(k);
-			const txHash = await useCase(k, config, gasLimit, gasPrice, false, start);
+			const [txHash, blockNumber] = await useCase(k, config, gasLimit, gasPrice, false, start);
 			const t = Date.now() - start;
-			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${txHash} [t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseLocalReceipts: ${txHash} [b: ${zeroPad(blockNumber, 5)} | t: ${t}]${t > 12000 ? " ***" : ""}`;
 			counter++;
 			console.log(msg);
 			res.send(msg);
@@ -721,9 +725,9 @@ const main = async () => {
 		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
-			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, true, start);
+			const [txHash, blockNumber] = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, true, start);
 			const t = Date.now() - start;
-			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRaw: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRaw: ${txHash} [b: ${zeroPad(blockNumber, 5)} | n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
 			counter++;
 			console.log(msg);
 			res.send(msg);
@@ -739,9 +743,9 @@ const main = async () => {
 		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
-			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, false, start);
+			const [txHash, blockNumber] = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, true, false, start);
 			const t = Date.now() - start;
-			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawLocalReceipts: ${txHash} [b: ${zeroPad(blockNumber, 5)} | n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
 			counter++;
 			console.log(msg);
 			res.send(msg);
@@ -757,9 +761,9 @@ const main = async () => {
 		if (nextKey >= ACCOUNTS) nextKey = 0;
 		try {
 			const [start, config, gasLimit, gasPrice, nonce] = await innerUseCase(k);
-			const txHash = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, false, false, start);
+			const [txHash, blockNumber] = await useCaseRaw(k, config, nonce, gasLimit, gasPrice, chainId, false, false, start);
 			const t = Date.now() - start;
-			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${txHash} [n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
+			const msg = `[req: ${zeroPad(counter, 5)}][acc: ${zeroPad(k, 5)}] useCaseRawNoReceipt: ${txHash} [b: ${zeroPad(blockNumber, 5)} | n: ${nonce} | t: ${t}]${t > 12000 ? " ***" : ""}`;
 			counter++;
 			console.log(msg);
 			res.send(msg);

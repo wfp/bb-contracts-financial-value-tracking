@@ -1,14 +1,14 @@
 config:
   target: "http://127.0.0.1:8181"
   phases:
-    - duration: 60
+    - duration: 600
       # Request per second
-      arrivalRate: 100
+      arrivalRate: 120
       # Maxium concurrent requests
-      maxVusers: 20
+      maxVusers: 700
 
 scenarios:
-  - name: "Use Case 1"
+  - name: "Use Case"
     flow:
       - get:
-          url: "/useCase"
+          url: "/useCaseRawLocalReceipts"
