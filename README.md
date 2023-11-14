@@ -161,7 +161,11 @@ This generates the `params.json` file with the configured number of beneficiarie
 authorities.
 It also generate accounts data in the `generated-{DATE}` folder (`DATE` being the current date-time).
 
-### Deploying contracts
+### Deploying contracts without Migration
+
+Follow this [README](./scripts/deployment/README.md).
+
+### Deploying contracts with Migration
 
 In order to import data, the contracts must initially be deployed.
 
