@@ -39,6 +39,10 @@ const config: HardhatUserConfig = {
 			gas: 30_000_000,
 			allowUnlimitedContractSize: true,
 		},
+		local: {
+			url: "http://0.0.0.0:8545",
+			accounts: [],
+		},
 		frontier: {
 			url: "http://0.0.0.0:8545",
 			accounts: [
@@ -52,22 +56,8 @@ const config: HardhatUserConfig = {
 				"0xa17dd5704f87a9cd9bf78b552dc5ffc501399f64cab4cd724589d4d6fbb42db5",
 			],
 		},
-		frontier2: {
-			url: "http://0.0.0.0:8546",
-			accounts: [
-				"0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e342",
-				"0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e002",
-				"0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e003",
-				"0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e004",
-				"0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e005",
-				"0xb9a8b671a1d46b581b2b4ec01b39fa2d25d69228771e5011e50ca6cc951d33be",
-				"0xe2033d436ce0614acc1ee15bd20428b066013f827a15cc78b063f83ac0baae64",
-				"0xa17dd5704f87a9cd9bf78b552dc5ffc501399f64cab4cd724589d4d6fbb42db5",
-			],
-		},
 		yem: {
 			url: "https://***REMOVED***@rpc.testing.wfp.parity.io",
-			// url: "http://wfp-testing-rpc-f6db465ff6dff80e.elb.eu-central-1.amazonaws.com:8545",
 			accounts: [
 				"0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e342",
 				"0xb9a8b671a1d46b581b2b4ec01b39fa2d25d69228771e5011e50ca6cc951d33be",
