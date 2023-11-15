@@ -9,7 +9,7 @@
 Install the dependencies (add `sudo` if necessary):
 ```bash
 apt update
-apt install -y build-essential git make gcc g++ python3-dev curl ca-certificates curl gnupg
+apt install -y build-essential git make gcc g++ python3-dev curl ca-certificates gnupg
 
 # NodeJS
 mkdir -p /etc/apt/keyrings
