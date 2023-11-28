@@ -1,7 +1,7 @@
 {
   "name": "buildingblocks-smartcontracts",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Smart Contracts of the Building Blocks project",
   "scripts": {
     "build": "$npm_execpath run build:contracts && $npm_execpath run build:docs",
@@ -16,7 +16,7 @@
     "prettify": "$npm_execpath run prettify:contracts",
     "prettify:contracts": "prettier --write 'contracts/**/*.sol'",
     "test": "hardhat test",
-    "deploy": "hardhat compile",
+    "deploy": "hardhat run scripts/deployment/run.ts --network local",
     "compile": "hardhat compile",
     "chain": "hardhat node",
     "deploy:test": "ts-node scripts/test-launch.ts",

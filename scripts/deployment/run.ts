@@ -4,6 +4,8 @@ import { ethers } from "hardhat";
 // export NODE_TLS_REJECT_UNAUTHORIZED=0
 
 const DEPLOYER_KEY = process.env.DEPLOYER_KEY || '0x99b3c12287537e38c90a9219d4cb074a89a16e9cdb20bf85728ebd97c343e342';
+const SYSTEM_REGISTRAR_ADDR = process.env.SYSTEM_REGISTRAR_ADDR || ethers.constants.AddressZero;
+const NEW_ORG_NAME = process.env.NEW_ORG_NAME || 'yem';
 const ADMIN_ADDR = process.env.ADMIN_ADDR || ethers.constants.AddressZero;
 
 const main = async (adminAddress: string = ADMIN_ADDR) => {
@@ -11,10 +13,15 @@ const main = async (adminAddress: string = ADMIN_ADDR) => {
 
     const gasPrice = await deployer.getGasPrice();
 
-    console.log(`[SystemRegistrar] Deploying contract...`);
-    const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", deployer);
-    const systemRegistrar = await systemRegistrarFactory.deploy({ gasLimit: 20_000_000, gasPrice });
-    let d1 = await systemRegistrar.deployed();
+    let systemRegistrar;
+    if (SYSTEM_REGISTRAR_ADDR !== ethers.constants.AddressZero) {
+        systemRegistrar = (await ethers.getContractFactory("SystemRegistrar", deployer)).attach(SYSTEM_REGISTRAR_ADDR);
+    } else {
+        console.log(`[SystemRegistrar] Deploying contract...`);
+        const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", deployer);
+        systemRegistrar = await systemRegistrarFactory.deploy({ gasLimit: 20_000_000, gasPrice });
+        let d1 = await systemRegistrar.deployed();
+    }
     console.log(`[SystemRegistrar] Deployed at: ${systemRegistrar.address}`);
 
     // v3 Only!!!
@@ -28,16 +35,16 @@ const main = async (adminAddress: string = ADMIN_ADDR) => {
     // Access
     const access = (await ethers.getContractFactory("SystemAccessControl", deployer)).attach(accessAddress);
 
-    console.log(`[Access         ] Setting ${deployer.address} (deployer) as USER_ADMIN and ADMIN_MANAGER_ROLE...`);
+    console.log(`[Access         ] Setting ${deployer.address} (deployer) as systemRegistrar.USER_ADMIN...`);
     let tx1 = await access.grantRole(await systemRegistrar.USER_ADMIN(), deployer.address, { gasLimit: 10_000_000, gasPrice });
     (await tx1.wait()).status;
+    console.log(`[Access         ] Setting ${organizationFactoryAddress} (organizationFactoryAddress) as systemRegistrar.ADMIN_MANAGER_ROLE...`);
     let tx2 = await access.grantRole(await systemRegistrar.ADMIN_MANAGER_ROLE(), organizationFactoryAddress, { gasLimit: 10_000_000, gasPrice });
     (await tx2.wait()).status;
 
-
     // Creating an Org
     const orgFactory = (await ethers.getContractFactory("OrganizationFactory", deployer)).attach(organizationFactoryAddress);
-    let orgName = "yem"
+    let orgName = NEW_ORG_NAME;
     let label = ethers.utils.id(orgName.toLowerCase());
     console.log(`[Organization   ] Creating new '${orgName}' Organization...`);
     let tx3 = await orgFactory.newOrganization(label, { gasLimit: 10_000_000, gasPrice });
@@ -71,7 +78,7 @@ const main = async (adminAddress: string = ADMIN_ADDR) => {
     let tx8 = await organization.authorizeTransfer(vendorRole, benificiaryRole, { gasLimit: 10_000_000, gasPrice });
     (await tx8.wait()).status;
 
-    if (adminAddress !== '') {
+    if (adminAddress !== ethers.constants.AddressZero) {
         // Setting ADMIN as the Org's ORG_ADMIN_ROLE
         console.log(`[Organization   ] Setting ${adminAddress} (adminAddr) as '${orgName}' ADMIN...`);
         let tx9 = await organization.grantRole(adminRole, adminAddress, { gasLimit: 10_000_000, gasPrice });
