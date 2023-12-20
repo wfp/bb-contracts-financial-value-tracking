@@ -19,7 +19,7 @@ const main = async (adminAddress: string = ADMIN_ADDR) => {
     } else {
         console.log(`[SystemRegistrar] Deploying contract...`);
         const systemRegistrarFactory = await ethers.getContractFactory("SystemRegistrar", deployer);
-        systemRegistrar = await systemRegistrarFactory.deploy({ gasLimit: 20_000_000, gasPrice });
+        systemRegistrar = await systemRegistrarFactory.deploy({ gasLimit: 30_000_000, gasPrice });
         let d1 = await systemRegistrar.deployed();
     }
     console.log(`[SystemRegistrar] Deployed at: ${systemRegistrar.address}`);
