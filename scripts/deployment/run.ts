@@ -79,10 +79,14 @@ const main = async (adminAddress: string = ADMIN_ADDR) => {
     (await tx8.wait()).status;
 
     if (adminAddress !== ethers.constants.AddressZero) {
+        // Setting ADMIN as the SystemRegistrar (Access) USER_ADMIN
+        console.log(`[Access         ] Setting ${adminAddress} (adminAddr) as systemRegistrar.USER_ADMIN...`);
+        let tx9 = await access.grantRole(await systemRegistrar.USER_ADMIN(), adminAddress, { gasLimit: 10_000_000, gasPrice });
+        (await tx9.wait()).status;
         // Setting ADMIN as the Org's ORG_ADMIN_ROLE
         console.log(`[Organization   ] Setting ${adminAddress} (adminAddr) as '${orgName}' ADMIN...`);
-        let tx9 = await organization.grantRole(adminRole, adminAddress, { gasLimit: 10_000_000, gasPrice });
-        (await tx9.wait()).status;
+        let tx10 = await organization.grantRole(adminRole, adminAddress, { gasLimit: 10_000_000, gasPrice });
+        (await tx10.wait()).status;
         // Check
         let isAdmin = await organization.isAdmin(adminAddress);
         if (!isAdmin) throw Error(`[ERROR] ${adminAddress} was not set as ${orgName}'s ADMIN!`);
