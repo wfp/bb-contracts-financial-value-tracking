@@ -1,0 +1,72 @@
+Title: System Flow (all dashed lines are internal calls)
+participant sys_admin_manager
+participant sys_admin
+participant org_admin_manager
+participant org_admin
+participant user_from
+
+# create organization
+Note over sys_admin_manager: new org flow
+sys_admin_manager->org_factory: newOrganization()
+org_factory-->system_registar: registerOrg()
+system_registar --> system_registar: registers organization
+
+# create token
+Note over sys_admin: new token flow
+sys_admin->token_factory: newExpiringToken() / newPerpetualToken()
+token_factory-->system_registar: registerToken()
+system_registar --> system_registar: registers token
+
+# admin flow
+Note over org_admin_manager: new admin flow
+org_admin_manager -> org_contract: grantRole()
+org_contract-->org_admin: creates role
+
+# mint flow
+Note over org_admin: mint flow
+org_admin->org_contract: mint()
+org_contract-->token_contract: mint()
+token_contract-->token_contract: updates balances
+
+# burn flow
+Note over org_admin: burn flow
+org_admin->org_contract: burn()
+org_contract-->token_contract: burn()
+token_contract-->token_contract: updates balances
+
+# transfer flow
+Note over org_admin: transfer flow
+org_admin -> org_contract: authorizeTransfer()
+user_from->org_contract: transfer()
+org_contract-->token_contract: forceTransfer()
+token_contract-->token_contract: updates balances
+
+# adjust flow
+Note over org_admin: adjust flow
+org_admin->org_contract: adjust(txId)
+org_contract-->token_contract: forceTransfer()
+token_contract-->token_contract: updates balances
+
+# swap flow
+Note over org_admin: swap flow
+org_admin->org_contract: swap()
+org_contract-->token_contract: burn()
+token_contract-->token_contract: updates balances
+org_contract-->token_contract2: mint()
+note right of token_contract2: would need to go through token creation flow too
+token_contract2-->token_contract2: updates balances
+
+# create wallet
+Note over sys_admin: create proxy wallet flow
+sys_admin -> wallet_factory: newWallet()
+org_admin -> org_contract: adjustRole()
+note left of org_admin: give role (ex. benificiary)
+org_admin -> proxy_wallet: authorize()
+note right of proxy_wallet: authorize user for org. All calls can be routed through execute() function
+
+
+# set token accounting
+Note over org_admin_manager: token adjustment flow
+org_admin_manager->token_contract: edit(true)
+org_admin->token_contract: setRoleAccounting()
+org_admin -> token_contract: setGlobalAccounting()

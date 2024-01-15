@@ -1,3 +1,0 @@
-{
-  "detectors_to_exclude": "naming-convention,solc-version,pragma,timestamp,incorrect-equality,unused-state,external-function"
-}

@@ -1,106 +1,137 @@
-import Web3 from "web3";
-import { HttpProvider } from "web3-core";
+import { SignerWithAddress } from "@nomiclabs/hardhat-ethers/signers";
+import { expect } from "chai";
+import { ethers } from "hardhat";
 
-/// Send an `increase_time` request to the
-/// node
-export async function increase_time (web3: Web3, duration_in_s: number) {
-    const web3_provider = web3.currentProvider as HttpProvider;
-    return new Promise((resolve, reject) => {
-        web3_provider.send({
-            jsonrpc: "2.0",
-            method: "evm_increaseTime",
-            params: [ duration_in_s ],
-            id: new Date().getSeconds()
-        }, (error) => {
-            if (error) {
-                return reject(error);
-            }
+import {
+	BaseToken,
+	BaseToken__factory,
+	UniqueToken__factory,
+	ExpiringToken__factory,
+	Organization,
+	Organization__factory,
+	ProxyWallet__factory,
+	RestrictedResolver__factory,
+	SystemAccessControl__factory,
+	SystemRegistrar__factory,
+	TokenFactory__factory,
+	WalletFactory__factory,
+	OrganizationFactory__factory,
+	ENSRegistry__factory,
+} from "../typechain";
 
-            web3_provider.send({
-                jsonrpc: "2.0",
-                method: "evm_mine",
-                params: [],
-                id: new Date().getSeconds()
-            }, (error) => {
-                if (error) {
-                    return reject(error);
-                }
-
-                resolve();
-            });
-        });
-    });
+interface Accounting {
+	totalMinted: number;
+	totalBurned: number;
+	accountMinted: number;
+	accountBurned: number;
+	accountBalances: number;
+	spendIn: number;
+	spendOut: number;
+	adjustIn: number;
+	adjustOut: number;
 }
 
-/// Return a mapping of roles based on the given
-/// list of accounts
-export function get_roles(accounts: string[]) {
-    const owner = accounts[0];
-    const authorised = [ accounts[1], accounts[2] ];
-    const beneficiaries = [ accounts[3], accounts[4] ];
-    const vendors = [ accounts[5], accounts[6] ];
-    const others = accounts.slice(7);
+type ContractName =
+	| "BaseToken"
+	| "UniqueToken"
+	| "ExpiringToken"
+	| "Organization"
+	| "ProxyWallet"
+	| "RestrictedResolver"
+	| "SystemAccessControl"
+	| "SystemRegistrar"
+	| "TokenFactory"
+	| "WalletFactory"
+	| "OrganizationFactory"
+	| "ENS";
 
-    return {
-        owner,
-        authorised,
-        beneficiaries,
-        vendors,
-        others
-    };
+export async function checkAllBalances(token: BaseToken, user: string, balance: number) {
+	expect(await token.balanceOf(user)).to.equal(balance, "total balance");
 }
 
-/// Returns whether the given transaction contains
-/// the given event (name) and optionnaly the right
-/// arguments
-export function contains_event(tx: Truffle.TransactionResponse<Truffle.AnyEvent>, event_name: string, ...args: (string | number)[]) {
-    const logs = tx.logs
-        .filter((log) => log.event === event_name)
-        .filter((log) => {
-            const log_args_len = log.args["__length__"];
-            const log_args = Array.from(Array(log_args_len).keys()).map(i => log.args[i]);
-            // Check for each args (if any) if they are in the log args
-            for (const arg of args) {
-                const found_arg = log_args.findIndex((log_arg) => log_arg == arg) >= 0;
-                if (!found_arg) {
-                    return false;
-                }
-            }
-            return true;
-        });
+export async function checkTotalAccounting(
+	token: BaseToken,
+	org: Organization,
+	address: string,
+	accounting: Accounting,
+) {
+	const accountRole = await org.userRole(address);
+	const globalAccounting = await token.globalAccounting();
+	const roleAccounting = await token.roleAccounting(accountRole);
 
-    return logs.length > 0;
+	expect(globalAccounting.minted).to.equal(accounting.totalMinted);
+	expect(globalAccounting.burned).to.equal(accounting.totalBurned);
+	expect(roleAccounting.minted).to.equal(accounting.accountMinted);
+	expect(roleAccounting.burned).to.equal(accounting.accountBurned);
+	expect(roleAccounting.spendIn).to.equal(accounting.spendIn);
+	expect(roleAccounting.spendOut).to.equal(accounting.spendOut);
+	expect(roleAccounting.adjustIn).to.equal(accounting.adjustIn);
+	expect(roleAccounting.adjustOut).to.equal(accounting.adjustOut);
 }
 
-export async function assert_error<T>(call_promise: Promise<T>, error_message: string) {
-    let init_error: Error | null = null;
-    try {
-        throw new Error("");
-    } catch (e) {
-        init_error = e as Error;
-    }
-
-    try {
-        await call_promise;
-    } catch (error) {
-        const err_regex_0 = /VM Exception .+ -- Reason given: (.+)./;
-        const err_regex_1 = /VM Exception .+ revert (.+)/;
-        const err_matches = err_regex_0.exec(error.message) || err_regex_1.exec(error.message);
-
-        if (err_matches === null) {
-            console.error(init_error);
-        }
-        assert(err_matches !== null, `Not a VM exception: ${error.message}`);
-        const err_msg = (err_matches as RegExpExecArray)[1];
-        if (err_msg !== error_message) {
-            console.error(init_error);
-        }
-        assert.equal(err_msg, error_message, "Failed to find the right error message");
-        return;
-    }
-    assert(false, "Failed to throw an error.");
+export async function increaseTime(time: number) {
+	await ethers.provider.send("evm_increaseTime", [time]);
+	await ethers.provider.send("evm_mine", []);
 }
 
-export function generate_tx_id (web3: Web3) {
-    return web3.utils.sha3(Date.now() + ";" + Math.random()) as string;
+export async function getContractFactory(
+	contractName: "BaseToken",
+	owner: SignerWithAddress,
+): Promise<BaseToken__factory>;
+
+export async function getContractFactory(
+	contractName: "UniqueToken",
+	owner: SignerWithAddress,
+): Promise<UniqueToken__factory>;
+
+export async function getContractFactory(
+	contractName: "ExpiringToken",
+	owner: SignerWithAddress,
+): Promise<ExpiringToken__factory>;
+
+export async function getContractFactory(
+	contractName: "Organization",
+	owner: SignerWithAddress,
+): Promise<Organization__factory>;
+
+export async function getContractFactory(
+	contractName: "ProxyWallet",
+	owner: SignerWithAddress,
+): Promise<ProxyWallet__factory>;
+
+export async function getContractFactory(
+	contractName: "RestrictedResolver",
+	owner: SignerWithAddress,
+): Promise<RestrictedResolver__factory>;
+
+export async function getContractFactory(
+	contractName: "SystemAccessControl",
+	owner: SignerWithAddress,
+): Promise<SystemAccessControl__factory>;
+
+export async function getContractFactory(
+	contractName: "SystemRegistrar",
+	owner: SignerWithAddress,
+): Promise<SystemRegistrar__factory>;
+
+export async function getContractFactory(
+	contractName: "TokenFactory",
+	owner: SignerWithAddress,
+): Promise<TokenFactory__factory>;
+
+export async function getContractFactory(
+	contractName: "WalletFactory",
+	owner: SignerWithAddress,
+): Promise<WalletFactory__factory>;
+
+export async function getContractFactory(
+	contractName: "OrganizationFactory",
+	owner: SignerWithAddress,
+): Promise<OrganizationFactory__factory>;
+
+export async function getContractFactory(contractName: "ENS", owner: SignerWithAddress): Promise<ENSRegistry__factory>;
+
+export async function getContractFactory(contractName: ContractName, owner: SignerWithAddress) {
+	const factory = await ethers.getContractFactory(contractName, owner);
+	return factory;
 }

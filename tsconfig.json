@@ -15,7 +15,7 @@
     "sourceMap": true,
     "resolveJsonModule": true,
     "typeRoots": ["./node_modules/@types", "./types"],
-    "types": ["node", "mocha", "chai", "truffle-contracts"]
+    "types": ["node", "mocha", "chai"]
   },
   // "include": ["**/*.ts"],
   // "exclude": ["example", "build", "migration-data"]

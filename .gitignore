@@ -9,3 +9,13 @@ migration-data
 mcore_*
 crytic-export
 .vscode
+*.sqlite
+artifacts
+solidity-files-chache.json
+coverage.json
+cache
+typechain
+data
+.env
+data_old
+pre_data
