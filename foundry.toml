@@ -11,6 +11,7 @@ ignored_warnings_from = ["lib/"]
 
 remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+    "forge-std/=lib/openzeppelin-contracts/lib/forge-std/src/",
 ]
 
 [profile.default.fmt]
