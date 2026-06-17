@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2017 Peter Czaban, Parity Technologies Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");

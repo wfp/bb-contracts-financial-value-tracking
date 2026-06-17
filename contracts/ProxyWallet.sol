@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2
+// SPDX-License-Identifier: AGPL-3.0-only
 pragma solidity ^0.8.35;
 
 import "@openzeppelin/contracts/utils/Address.sol";
