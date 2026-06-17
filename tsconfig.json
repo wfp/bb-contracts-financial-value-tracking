@@ -13,9 +13,7 @@
     "forceConsistentCasingInFileNames": true,
     "noImplicitAny": true,
     "sourceMap": true,
-    "resolveJsonModule": true,
-    "typeRoots": ["./node_modules/@types", "./types"],
-    "types": ["node", "mocha", "chai"]
+    "resolveJsonModule": true
   },
   // "include": ["**/*.ts"],
   // "exclude": ["example", "build", "migration-data"]
