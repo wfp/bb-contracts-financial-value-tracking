@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// NOTE: This is a minimal inlined implementation of ENS functionality.
+// The original @ensdomains/ens (v0.6.0) and @ensdomains/resolvers (v0.3.0)
+// packages target Solidity 0.4.x/0.5.x and cannot compile with solc 0.8.35.
+// Only the subset of ENS used by SystemRegistrar is reproduced here.
 pragma solidity ^0.8.35;
 
 interface ENS {
