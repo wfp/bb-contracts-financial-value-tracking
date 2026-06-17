@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
-pragma abicoder v2;
+pragma solidity ^0.8.35;
 
 /**
  * The Organization interface
@@ -108,9 +107,7 @@ interface IOrganization {
 	 * Tokens are not sorted in any particular way.
 	 *
 	 * WARNING: When using {getTokenAt} and {getTokensCount}, make sure
-	 * you perform all queries on the same block. See the following
-	 * https://forum.openzeppelin.com/t/iterating-over-elements-on-enumerableset-in-openzeppelin-contracts/2296[forum post]
-	 * for more information.
+	 * you perform all queries on the same block.
 	 */
 	function getTokenAt(uint256 index) external view returns (address token, bytes32 tokenId);
 

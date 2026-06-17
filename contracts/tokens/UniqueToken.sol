@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+pragma solidity ^0.8.35;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "../interfaces/IOrganization.sol";
-import "@openzeppelin/contracts/math/SafeMath.sol";
 import "../interfaces/IUniqueToken.sol";
 
-contract UniqueToken is IUniqueToken, ERC721 {
-	using SafeMath for uint256;
+contract UniqueToken is IUniqueToken, ERC721URIStorage {
 	IOrganization private _organization;
 	bytes32 public metadata;
 	bool public isTransferable;
@@ -19,12 +18,13 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	}
 
 	GlobalAccounting private _globalAccounting;
+
 	/**
 	 * @dev Throws if called by any account that is not an admin in the organization or the organization itself
 	 */
 	modifier onlyAdmin() {
 		require(
-			organization() == _msgSender() || _organization.isAdmin(_msgSender()),
+			organization() == msg.sender || _organization.isAdmin(msg.sender),
 			"unauthorized"
 		);
 		_;
@@ -35,7 +35,7 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	 */
 	modifier onlyAdminManager() {
 		require(
-			organization() == _msgSender() || _organization.isAdminManager(_msgSender()),
+			organization() == msg.sender || _organization.isAdminManager(msg.sender),
 			"unauthorized"
 		);
 		_;
@@ -89,14 +89,14 @@ contract UniqueToken is IUniqueToken, ERC721 {
 	/// @inheritdoc IUniqueToken
 	function mint(address to, uint256 tokenId) public override whenNotPaused onlyAdmin returns (bool) {
 		_safeMint(to, tokenId);
-		_globalAccounting.minted = _globalAccounting.minted.add(1);
+		_globalAccounting.minted += 1;
 		return true;
 	}
 
 	/// @inheritdoc IUniqueToken
 	function burn(uint256 tokenId) public override whenNotPaused onlyAdmin returns (bool) {
 		_burn(tokenId);
-		_globalAccounting.burned = _globalAccounting.burned.add(1);
+		_globalAccounting.burned += 1;
 		return true;
 	}
 
@@ -119,21 +119,9 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		uint256 tokenId
 	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
-			revert();
+			revert("UniqueToken: not transferable");
 		}
 		super.transferFrom(from, to, tokenId);
-	}
-
-	/// @inheritdoc ERC721
-	function safeTransferFrom(
-		address from,
-		address to,
-		uint256 tokenId
-	) public override(ERC721, IERC721) whenNotPaused {
-		if (!isTransferable) {
-			revert();
-		}
-		super.safeTransferFrom(from, to, tokenId);
 	}
 
 	/// @inheritdoc ERC721
@@ -144,8 +132,32 @@ contract UniqueToken is IUniqueToken, ERC721 {
 		bytes memory _data
 	) public override(ERC721, IERC721) whenNotPaused {
 		if (!isTransferable) {
-			revert();
+			revert("UniqueToken: not transferable");
 		}
 		super.safeTransferFrom(from, to, tokenId, _data);
+	}
+
+	/**
+	 * @dev See {IERC165-supportsInterface}.
+	 */
+	function supportsInterface(bytes4 interfaceId)
+		public
+		view
+		override(ERC721URIStorage, IERC165)
+		returns (bool)
+	{
+		return super.supportsInterface(interfaceId);
+	}
+
+	/**
+	 * @dev See {IERC721Metadata-tokenURI}.
+	 */
+	function tokenURI(uint256 tokenId)
+		public
+		view
+		override(ERC721URIStorage)
+		returns (string memory)
+	{
+		return super.tokenURI(tokenId);
 	}
 }

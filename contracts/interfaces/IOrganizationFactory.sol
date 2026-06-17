@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+pragma solidity ^0.8.35;
 
 /**
  * The Organization Factory interface
- * This contract should be used to create new Prganization contracts, and register them in the SystemRegistrar
+ * This contract should be used to create new Organization contracts, and register them in the SystemRegistrar
  */
 interface IOrganizationFactory {
 	/**
-	 * @dev Emitted when a new Prganization is created
+	 * @dev Emitted when a new Organization is created
 	 */
 	event OrganizationCreated(address indexed organization, bytes32 indexed label);
 

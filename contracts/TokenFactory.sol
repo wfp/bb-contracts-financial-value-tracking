@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+pragma solidity ^0.8.35;
 
 import "./interfaces/IOrganization.sol";
 import "./interfaces/ITokenFactory.sol";

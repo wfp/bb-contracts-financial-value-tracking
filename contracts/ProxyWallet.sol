@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+pragma solidity ^0.8.35;
 
 import "@openzeppelin/contracts/utils/Address.sol";
-import "@openzeppelin/contracts/token/ERC721/ERC721Holder.sol";
-
+import "@openzeppelin/contracts/token/ERC721/utils/ERC721Holder.sol";
 import "./interfaces/IOrganization.sol";
 
 contract ProxyWallet is ERC721Holder {
@@ -39,9 +38,10 @@ contract ProxyWallet is ERC721Holder {
 	}
 
 	modifier isContract(address organization) {
-		require(organization.isContract(), "ProxyWallet: Invalid contract address");
+		require(organization.code.length > 0, "ProxyWallet: Invalid contract address");
 		_;
 	}
+
 	/**
 	 * @dev Authorize the specified `account` to call the `organization`
 	 * contract.
@@ -73,10 +73,17 @@ contract ProxyWallet is ERC721Holder {
 	 */
 	function execute(address to, bytes memory data) public isContract(to) onlyAuthorized(to) returns (bool) {
 		(bool success, bytes memory returnData) = to.call(data);
-		string memory reason = string(returnData);
-		// https://github.com/ethers-io/ethers.js/issues/714
-		assembly { reason := add(reason, 68) }
-		require(success, reason);
+		if (!success) {
+			// Bubble up the revert reason
+			if (returnData.length > 0) {
+				assembly {
+					let returndata_size := mload(returnData)
+					revert(add(32, returnData), returndata_size)
+				}
+			} else {
+				revert("ProxyWallet: execution failed");
+			}
+		}
 		emit Executed(to, data);
 		return success;
 	}

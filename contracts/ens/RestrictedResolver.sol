@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+pragma solidity ^0.8.35;
 
-// https://github.com/ensdomains/resolvers/releases/tag/v0.3.0
-// A collection of resolvers contracts for ENS domains - v0.3.0
-// https://github.com/ensdomains/resolvers/tree/f7d62ab04bfe1692a4344f6f1d31ff81315a98c3
-import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
-import "@ensdomains/resolvers/contracts/profiles/InterfaceResolver.sol";
-import "@ensdomains/resolvers/contracts/profiles/NameResolver.sol";
-import "@ensdomains/resolvers/contracts/profiles/TextResolver.sol";
-
+import "./interfaces/AddrResolver.sol";
+import "./interfaces/InterfaceResolver.sol";
+import "./interfaces/NameResolver.sol";
+import "./interfaces/TextResolver.sol";
 import "../interfaces/ISystemRegistrar.sol";
 import "./RoleResolver.sol";
 
 /**
  * A simple resolver for address, interface, name, text and role;
- * Restrict authorisation to the given role, checked on the SystemRegistrar's AccesControl contract
+ * Restrict authorisation to the given role, checked on the SystemRegistrar's AccessControl contract
  */
 contract RestrictedResolver is AddrResolver, InterfaceResolver, NameResolver, RoleResolver, TextResolver {
 	ISystemRegistrar public immutable registrar;
