@@ -5,6 +5,7 @@ import "forge-std/Script.sol";
 import "../contracts/ens/SystemRegistrar.sol";
 import "../contracts/Organization.sol";
 import "../contracts/OrganizationFactory.sol";
+import "../contracts/TokenFactory.sol";
 import "../contracts/WalletFactory.sol";
 import "../contracts/ProxyWallet.sol";
 import "../contracts/tokens/ExpiringToken.sol";
@@ -44,7 +45,18 @@ contract StressTest is Script {
 
     function _deploySystem() internal returns (SystemRegistrar registrar, Organization org) {
         console.log("=== Deploying System ===");
-        registrar = new SystemRegistrar();
+
+        TokenFactory _tokenFactory = new TokenFactory();
+
+        uint64 nonce = vm.getNonce(msg.sender);
+        address predicted = vm.computeCreateAddress(msg.sender, nonce + 2);
+
+        WalletFactory _walletFactory = new WalletFactory(predicted);
+        OrganizationFactory _orgFactory = new OrganizationFactory(predicted);
+
+        registrar = new SystemRegistrar(
+            address(_tokenFactory), address(_walletFactory), address(_orgFactory)
+        );
         console.log("SystemRegistrar:", address(registrar));
 
         SystemAccessControl access = registrar.accessControl();

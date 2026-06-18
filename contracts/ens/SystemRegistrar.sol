@@ -88,10 +88,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_;
 	}
 
-	constructor() {
-		TokenFactory _tokenFactory = new TokenFactory();
-		WalletFactory _walletFactory = new WalletFactory(address(this));
-		OrganizationFactory _organizationFactory = new OrganizationFactory(address(this));
+	constructor(
+		address _tokenFactory,
+		address _walletFactory,
+		address _organizationFactory
+	) {
 		SystemAccessControl _accessControl = new SystemAccessControl(msg.sender);
 
 		ens = new ENSRegistry();
@@ -105,9 +106,9 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 		// Register the AccessControl contract, as well as the TokenFactory and the Wallet Factory
 		_registerAddress(ACCESS_CONTROL_LABEL, address(_accessControl), CONTRACTS_NODE);
-		_registerAddress(TOKEN_FACTORY_LABEL, address(_tokenFactory), CONTRACTS_NODE);
-		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
-		_registerAddress(ORGANIZATION_FACTORY_LABEL, address(_organizationFactory), CONTRACTS_NODE);
+		_registerAddress(TOKEN_FACTORY_LABEL, _tokenFactory, CONTRACTS_NODE);
+		_registerAddress(WALLET_FACTORY_LABEL, _walletFactory, CONTRACTS_NODE);
+		_registerAddress(ORGANIZATION_FACTORY_LABEL, _organizationFactory, CONTRACTS_NODE);
 	}
 
 	/// @inheritdoc ISystemRegistrar

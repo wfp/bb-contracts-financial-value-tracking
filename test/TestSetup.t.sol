@@ -36,8 +36,22 @@ contract TestSetup is Test {
         bob = makeAddr("bob");
         charlie = makeAddr("charlie");
 
-        // Deploy SystemRegistrar (auto-deploys TokenFactory, WalletFactory, OrganizationFactory, SystemAccessControl, ENSRegistry)
-        registrar = new SystemRegistrar();
+        // Deploy sub-contracts individually
+        TokenFactory _tokenFactory = new TokenFactory();
+
+        // Predict SystemRegistrar address (deployed after walletFactory, orgFactory)
+        uint64 nonce = vm.getNonce(address(this));
+        address predictedRegistrar = vm.computeCreateAddress(address(this), nonce + 2);
+
+        WalletFactory _walletFactory = new WalletFactory(predictedRegistrar);
+        OrganizationFactory _orgFactory = new OrganizationFactory(predictedRegistrar);
+
+        registrar = new SystemRegistrar(
+            address(_tokenFactory),
+            address(_walletFactory),
+            address(_orgFactory)
+        );
+        require(address(registrar) == predictedRegistrar, "address prediction mismatch");
 
         // Get deployed sub-contracts
         accessControl = registrar.accessControl();

@@ -4,6 +4,8 @@ pragma solidity ^0.8.35;
 import "forge-std/Script.sol";
 import "../contracts/ens/SystemRegistrar.sol";
 import "../contracts/Organization.sol";
+import "../contracts/TokenFactory.sol";
+import "../contracts/WalletFactory.sol";
 import "../contracts/OrganizationFactory.sol";
 
 /**
@@ -42,8 +44,20 @@ contract Deploy is Script {
         // --- Deploy or attach SystemRegistrar ---
         SystemRegistrar registrar;
         if (systemRegistrarAddr == address(0)) {
-            console.log("[SystemRegistrar] Deploying contract...");
-            registrar = new SystemRegistrar();
+            console.log("[SystemRegistrar] Deploying system...");
+            TokenFactory _tokenFactory = new TokenFactory();
+
+            uint64 nonce = vm.getNonce(msg.sender);
+            address predicted = vm.computeCreateAddress(msg.sender, nonce + 2);
+
+            WalletFactory _walletFactory = new WalletFactory(predicted);
+            OrganizationFactory _orgFactory = new OrganizationFactory(predicted);
+
+            registrar = new SystemRegistrar(
+                address(_tokenFactory),
+                address(_walletFactory),
+                address(_orgFactory)
+            );
         } else {
             registrar = SystemRegistrar(systemRegistrarAddr);
         }
