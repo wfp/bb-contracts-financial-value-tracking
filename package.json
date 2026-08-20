@@ -1,0 +1,16 @@
+{
+  "name": "@building-blocks/contracts-fvtt",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test -vvv",
+    "test:coverage": "forge coverage --report summary --exclude-tests",
+    "fmt": "forge fmt",
+    "fmt:check": "forge fmt --check"
+  },
+  "devDependencies": {
+    "@openzeppelin/contracts": "^5.0.0",
+    "forge-std": "github:foundry-rs/forge-std"
+  }
+}

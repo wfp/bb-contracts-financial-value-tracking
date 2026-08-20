@@ -11,8 +11,8 @@ ignored_warnings_from = ["lib/"]
 code_size_limit = 200_000 # TEMP: for local testing with anvil
 
 remappings = [
-    "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
-    "forge-std/=lib/openzeppelin-contracts/lib/forge-std/src/",
+    "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+    "forge-std/=node_modules/forge-std/src/",
 ]
 
 [doc]
