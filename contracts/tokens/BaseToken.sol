@@ -1,21 +1,14 @@
-// SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+// SPDX-License-Identifier: AGPL-3.0-only
+pragma solidity ^0.8.35;
 
-import "@openzeppelin/contracts/math/SafeMath.sol";
-import "@openzeppelin/contracts/math/SignedSafeMath.sol";
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/utils/SafeCast.sol";
-
 import "../interfaces/IBaseToken.sol";
 import "../interfaces/IOrganization.sol";
 
 contract BaseToken is IBaseToken, ERC20 {
-	using SafeMath for uint256;
-	using SignedSafeMath for int256;
-
-	// NOTE: Regarding SafeCast.toInt256(amount):
+	// NOTE: Regarding int256(amount) casts:
 	// - Used for Accounting purposes.
-	// - Reverting is possible, so backend services must validate values before calling functions that use it.
+	// - Reverting is possible if amount > type(int256).max, so backend services must validate values before calling functions that use it.
 
 	// Holds accounting data for each account's userRole, specified by the `bytes32` key
 	struct RoleAccounting {
@@ -38,13 +31,14 @@ contract BaseToken is IBaseToken, ERC20 {
 	bool private editing;
 	string public metadata;
 	IOrganization private _organization;
+	uint8 private immutable _decimals;
 
 	/**
 	 * @dev Throws if called by any account that is not an admin in the organization or the organization itself
 	 */
 	modifier onlyAdmin() {
 		require(
-			organization() == _msgSender() || _organization.isAdmin(_msgSender()),
+			organization() == msg.sender || _organization.isAdmin(msg.sender),
 			"ERC20: caller is not authorized"
 		);
 		_;
@@ -55,11 +49,12 @@ contract BaseToken is IBaseToken, ERC20 {
 	 */
 	modifier onlyAdminManager() {
 		require(
-			organization() == _msgSender() || _organization.isAdminManager(_msgSender()),
+			organization() == msg.sender || _organization.isAdminManager(msg.sender),
 			"ERC20: caller is not authorized"
 		);
 		_;
 	}
+
 	/**
 	 * @dev Throws if called when organization contract is paused
 	 */
@@ -84,13 +79,17 @@ contract BaseToken is IBaseToken, ERC20 {
 		// eg. 2
 		// NOTE: BaseToken contract purposely does not conform to ERC20 specifications,
 		// and need no checks between 0 and 18, thereby accept any uint8 value for the number of decimals
-		uint8 _decimals,
+		uint8 decimals_,
 		// eg. addressOf(WFP_ORG)
 		address _org
 	) ERC20(_name, _symbol) {
 		require(_org != address(0x0), "Organization address cannot be the zero address.");
-		_setupDecimals(_decimals);
+		_decimals = decimals_;
 		_organization = IOrganization(_org);
+	}
+
+	function decimals() public view virtual override returns (uint8) {
+		return _decimals;
 	}
 
 	/// @inheritdoc IBaseToken
@@ -178,7 +177,7 @@ contract BaseToken is IBaseToken, ERC20 {
 	/// @inheritdoc ERC20
 	function transfer(address recipient, uint256 amount) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(msg.sender, recipient, amount);
-		_updateSpendAccounting(msg.sender, recipient, SafeCast.toInt256(amount));
+		_updateSpendAccounting(msg.sender, recipient, int256(amount));
 		return super.transfer(recipient, amount);
 	}
 
@@ -189,7 +188,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		uint256 amount
 	) public override(ERC20, IERC20) whenNotPaused returns (bool) {
 		_isValidTransfer(sender, recipient, amount);
-		_updateSpendAccounting(sender, recipient, SafeCast.toInt256(amount));
+		_updateSpendAccounting(sender, recipient, int256(amount));
 		return super.transferFrom(sender, recipient, amount);
 	}
 
@@ -205,9 +204,9 @@ contract BaseToken is IBaseToken, ERC20 {
 			_isValidTransfer(sender, recipient, amount);
 		}
 		if (isAdjust) {
-			_updateAdjustAccounting(sender, recipient, SafeCast.toInt256(amount));
+			_updateAdjustAccounting(sender, recipient, int256(amount));
 		} else {
-			_updateSpendAccounting(sender, recipient, SafeCast.toInt256(amount));
+			_updateSpendAccounting(sender, recipient, int256(amount));
 		}
 		_transfer(sender, recipient, amount);
 		return true;
@@ -215,13 +214,13 @@ contract BaseToken is IBaseToken, ERC20 {
 
 	/// @inheritdoc IBaseToken
 	function mint(address account, uint256 amount) public override whenNotPaused onlyAdmin returns (bool) {
-		_mint(account, amount);
+		_mintWithAccounting(account, amount);
 		return true;
 	}
 
 	/// @inheritdoc IBaseToken
 	function burn(address account, uint256 amount) public override whenNotPaused onlyAdmin returns (bool) {
-		_burn(account, amount);
+		_burnWithAccounting(account, amount);
 		return true;
 	}
 
@@ -247,8 +246,8 @@ contract BaseToken is IBaseToken, ERC20 {
 		bytes32 fromRole = _userRole(from);
 		bytes32 toRole = _userRole(to);
 
-		_roleAccounting[fromRole].spendOut = _roleAccounting[fromRole].spendOut.add(amount);
-		_roleAccounting[toRole].spendIn = _roleAccounting[toRole].spendIn.add(amount);
+		_roleAccounting[fromRole].spendOut += amount;
+		_roleAccounting[toRole].spendIn += amount;
 	}
 
 	/**
@@ -262,30 +261,30 @@ contract BaseToken is IBaseToken, ERC20 {
 		bytes32 fromRole = _userRole(from);
 		bytes32 toRole = _userRole(to);
 
-		_roleAccounting[fromRole].adjustOut = _roleAccounting[fromRole].adjustOut.add(amount);
-		_roleAccounting[toRole].adjustIn = _roleAccounting[toRole].adjustIn.add(amount);
+		_roleAccounting[fromRole].adjustOut += amount;
+		_roleAccounting[toRole].adjustIn += amount;
 	}
 
 	/**
-	 * @dev Override the `_mint` method to update accouting data
+	 * @dev Mint tokens and update accounting data
 	 */
-	function _mint(address account, uint256 amount) internal override {
-		super._mint(account, amount);
+	function _mintWithAccounting(address account, uint256 amount) internal {
+		_mint(account, amount);
 
 		bytes32 accRole = _userRole(account);
-		_globalAccounting.minted = _globalAccounting.minted.add(SafeCast.toInt256(amount));
-		_roleAccounting[accRole].minted = _roleAccounting[accRole].minted.add(SafeCast.toInt256(amount));
+		_globalAccounting.minted += int256(amount);
+		_roleAccounting[accRole].minted += int256(amount);
 	}
 
 	/**
-	 * @dev Override the `_burn` method to update accouting data
+	 * @dev Burn tokens and update accounting data
 	 */
-	function _burn(address account, uint256 amount) internal override {
-		super._burn(account, amount);
+	function _burnWithAccounting(address account, uint256 amount) internal {
+		_burn(account, amount);
 
 		bytes32 accRole = _userRole(account);
-		_globalAccounting.burned = _globalAccounting.burned.add(SafeCast.toInt256(amount));
-		_roleAccounting[accRole].burned = _roleAccounting[accRole].burned.add(SafeCast.toInt256(amount));
+		_globalAccounting.burned += int256(amount);
+		_roleAccounting[accRole].burned += int256(amount);
 	}
 
 	/**
@@ -297,7 +296,7 @@ contract BaseToken is IBaseToken, ERC20 {
 		address to,
 		uint256 amount
 	) internal virtual {
-		amount;
+		amount; // silence unused variable warning
 		// Ensure that the transfer is authorized for standard transfers (ie. not mint or burn)
 		if (from != address(0x0) && to != address(0x0)) {
 			bytes32 fromRole = _userRole(from);

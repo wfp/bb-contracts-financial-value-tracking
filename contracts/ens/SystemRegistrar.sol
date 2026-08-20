@@ -1,21 +1,12 @@
-// SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
-pragma experimental ABIEncoderV2;
+// SPDX-License-Identifier: AGPL-3.0-only
+pragma solidity ^0.8.35;
 
-// https://github.com/ensdomains/ens/releases/tag/v0.6.0
-// ENS core contracts - v0.6.0
-// https://github.com/ensdomains/ens/tree/ff0f41747c05f1598973b0fe7ad0d9e09565dfcd
-import "@ensdomains/ens/contracts/ENSRegistry.sol";
-import "@ensdomains/ens/contracts/ENS.sol";
-
-// https://github.com/ensdomains/resolvers/releases/tag/v0.3.0
-// A collection of resolvers contracts for ENS domains - v0.3.0
-// https://github.com/ensdomains/resolvers/tree/f7d62ab04bfe1692a4344f6f1d31ff81315a98c3
-import "@ensdomains/resolvers/contracts/profiles/AddrResolver.sol";
+import "./interfaces/ENSRegistry.sol";
+import "./interfaces/ENS.sol";
+import "./interfaces/AddrResolver.sol";
 
 import "@openzeppelin/contracts/access/AccessControl.sol";
-import "@openzeppelin/contracts/utils/EnumerableSet.sol";
-import "@openzeppelin/contracts/math/SafeMath.sol";
+import "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 
 import "./RestrictedResolver.sol";
 import "./RoleResolver.sol";
@@ -34,7 +25,6 @@ import "../interfaces/IOrganization.sol";
 contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 	using StringsUtils for address;
 	using EnumerableSet for EnumerableSet.AddressSet;
-	using SafeMath for uint256;
 
 	// namehash("contracts")
 	bytes32 public constant CONTRACTS_NODE = 0x7834ba3f1c01ec58f9c09c64f953152574267a74f46d0b60675abd2a214e4013;
@@ -71,10 +61,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		0x86bb7dd5210f2c294f7f63218eaeb0d89ece7e0e339d7d601ad2b2a06f6639cb;
 
 	ENS public override ens;
-	EnumerableSet.AddressSet organizations;
+	EnumerableSet.AddressSet private organizations;
 	mapping(bytes32 => mapping(address => address)) public accountIds;
 	mapping(uint256 => bytes32) public allIds;
 	uint256 public idCount;
+
 	/**
 	 * @dev Checks that the caller has the `ADMIN_MANAGER_ROLE` role
 	 */
@@ -97,10 +88,11 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 		_;
 	}
 
-	constructor() {
-		TokenFactory _tokenFactory = new TokenFactory();
-		WalletFactory _walletFactory = new WalletFactory(address(this));
-		OrganizationFactory _organizationFactory = new OrganizationFactory(address(this));
+	constructor(
+		address _tokenFactory,
+		address _walletFactory,
+		address _organizationFactory
+	) {
 		SystemAccessControl _accessControl = new SystemAccessControl(msg.sender);
 
 		ens = new ENSRegistry();
@@ -114,9 +106,9 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 		// Register the AccessControl contract, as well as the TokenFactory and the Wallet Factory
 		_registerAddress(ACCESS_CONTROL_LABEL, address(_accessControl), CONTRACTS_NODE);
-		_registerAddress(TOKEN_FACTORY_LABEL, address(_tokenFactory), CONTRACTS_NODE);
-		_registerAddress(WALLET_FACTORY_LABEL, address(_walletFactory), CONTRACTS_NODE);
-		_registerAddress(ORGANIZATION_FACTORY_LABEL, address(_organizationFactory), CONTRACTS_NODE);
+		_registerAddress(TOKEN_FACTORY_LABEL, _tokenFactory, CONTRACTS_NODE);
+		_registerAddress(WALLET_FACTORY_LABEL, _walletFactory, CONTRACTS_NODE);
+		_registerAddress(ORGANIZATION_FACTORY_LABEL, _organizationFactory, CONTRACTS_NODE);
 	}
 
 	/// @inheritdoc ISystemRegistrar
@@ -227,7 +219,7 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 		if (!isUsed) {
 			allIds[idCount] = id;
-			idCount = idCount.add(1);
+			idCount += 1;
 		}
 		accountIds[id][org] = account;
 		emit IdRegistered(id, org, account);
@@ -263,8 +255,8 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 
 	/// @inheritdoc ISystemRegistrar
 	function getAllIds(uint256 from, uint256 to) public view override returns (bytes32[] memory) {
-		to = to == 0 ? idCount.sub(1) : to;
-		uint256 arrayLength = to.sub(from).add(1);
+		to = to == 0 ? idCount - 1 : to;
+		uint256 arrayLength = to - from + 1;
 		bytes32[] memory idArray = new bytes32[](arrayLength);
 		for (uint256 i = 0; i < arrayLength; i += 1) {
 			idArray[i] = allIds[from];
@@ -288,8 +280,8 @@ contract SystemRegistrar is ISystemRegistrar, SystemRoles {
 			address[][] memory
 		)
 	{
-		toId = toId == 0 ? idCount.sub(1) : toId;
-		uint256 arrayLength = toId.sub(fromId).add(1);
+		toId = toId == 0 ? idCount - 1 : toId;
+		uint256 arrayLength = toId - fromId + 1;
 		bytes32[] memory idArray = new bytes32[](arrayLength);
 		address[][] memory idOrgs = new address[][](arrayLength);
 		address[][] memory addressArrays = new address[][](arrayLength);

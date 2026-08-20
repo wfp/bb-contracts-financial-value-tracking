@@ -1,0 +1,24 @@
+[profile.default]
+src = "contracts"
+out = "artifacts"
+libs = ["lib"]
+solc_version = "0.8.35"
+evm_version = "prague"
+optimizer = true
+optimizer_runs = 10
+via_ir = false
+ignored_warnings_from = ["lib/"]
+code_size_limit = 200_000 # TEMP: for local testing with anvil
+
+remappings = [
+    "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+    "forge-std/=lib/openzeppelin-contracts/lib/forge-std/src/",
+]
+
+[doc]
+out = "api-docs"
+
+[profile.default.fmt]
+line_length = 120
+tab_width = 4
+bracket_spacing = true

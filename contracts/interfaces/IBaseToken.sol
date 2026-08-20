@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+// SPDX-License-Identifier: AGPL-3.0-only
+pragma solidity ^0.8.35;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
@@ -108,16 +108,16 @@ interface IBaseToken is IERC20 {
 	function setGlobalAccounting(int256 _minted, int256 _burned) external;
 
 	/**
-     * @dev Moves `amount` tokens from `sender` to `recipient` without using the
-     * allowance mechanism, but enforcing the caller to be the organization contract.
+	 * @dev Moves `amount` tokens from `sender` to `recipient` without using the
+	 * allowance mechanism, but enforcing the caller to be the organization contract.
 	 * This will enforce the transfer validity, and will update the `spend` accounting for the accounts
-     * Returns a boolean value indicating whether the operation succeeded.
-     * If is adjust is true, will treat accounting like an adjustment
-     * Emits a {IERC20-Transfer} event.
-
-     * Requirements:
+	 * Returns a boolean value indicating whether the operation succeeded.
+	 * If is adjust is true, will treat accounting like an adjustment
+	 * Emits a {IERC20-Transfer} event.
+	 *
+	 * Requirements:
 	 * - the caller must be the `organization()` account
-     */
+	 */
 	function forceTransfer(
 		address sender,
 		address recipient,

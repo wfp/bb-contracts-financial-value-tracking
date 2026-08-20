@@ -1,24 +1,14 @@
-// SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
-pragma abicoder v2;
+// SPDX-License-Identifier: AGPL-3.0-only
+pragma solidity ^0.8.35;
 
 import "@openzeppelin/contracts/access/AccessControl.sol";
-import "@openzeppelin/contracts/math/SafeMath.sol";
-import "@openzeppelin/contracts/math/SignedSafeMath.sol";
-import "@openzeppelin/contracts/utils/EnumerableSet.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
-import "@openzeppelin/contracts/utils/SafeCast.sol";
 import "./tokens/BaseToken.sol";
 import "./interfaces/IUniqueToken.sol";
 import "./interfaces/IOrganization.sol";
 import "./interfaces/ISystemRegistrar.sol";
 
 contract Organization is IOrganization, Pausable, AccessControl {
-	using SafeMath for uint256;
-	using SafeMath for uint128;
-	using SignedSafeMath for int256;
-	using SafeCast for uint256;
-
 	// Global transaction index counter
 	uint256 public _nextTxid = 0;
 
@@ -47,7 +37,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/**
 	 * @dev Ensures that the caller is an Organization administrator
 	 */
-	modifier onlyAdmin {
+	modifier onlyAdmin() {
 		require(isAdmin(msg.sender), "Organization: not an admin");
 		_;
 	}
@@ -101,7 +91,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		// Accounts w/ `ORG_ADMIN_MANAGER_ROLE` can grant/revoke `ORG_ADMIN` accounts
 		_setRoleAdmin(ORG_ADMIN_ROLE, ORG_ADMIN_MANAGER_ROLE);
 		// By default, the contract creator is an `ORG_ADMIN_MANAGER`
-		_setupRole(ORG_ADMIN_MANAGER_ROLE, _sender);
+		_grantRole(ORG_ADMIN_MANAGER_ROLE, _sender);
 
 		registrar = ISystemRegistrar(_registrar);
 	}
@@ -146,8 +136,8 @@ contract Organization is IOrganization, Pausable, AccessControl {
 	/// @inheritdoc IOrganization
 	function getTokensAt(uint256 from, uint256 to) public view override returns (address[] memory) {
 		require(to <= _tokens.length, "Organization: index out of bounds");
-		to = to == 0 ? getTokensCount().sub(1) : to;
-		uint256 arrayLength = to.sub(from).add(1);
+		to = to == 0 ? getTokensCount() - 1 : to;
+		uint256 arrayLength = to - from + 1;
 		address[] memory addressArray = new address[](arrayLength);
 		for (uint256 i = 0; i < arrayLength; i += 1) {
 			addressArray[i] = _tokens[from];
@@ -164,14 +154,14 @@ contract Organization is IOrganization, Pausable, AccessControl {
 		returns (
 			uint256[] memory valid_from,
 			uint256[] memory valid_until,
-			string[] memory metadata,
+			string[] memory metadata_arr,
 			address[] memory tokenAddresses
 		)
 	{
 		require(to <= _tokens.length, "Organization: index out of bounds");
 
-		to = to == 0 ? getTokensCount().sub(1) : to;
-		uint256 arrayLength = to.sub(from).add(1);
+		to = to == 0 ? getTokensCount() - 1 : to;
+		uint256 arrayLength = to - from + 1;
 		uint256[] memory validFromArray = new uint256[](arrayLength);
 		uint256[] memory validToArray = new uint256[](arrayLength);
 		string[] memory metadataArray = new string[](arrayLength);
@@ -274,13 +264,13 @@ contract Organization is IOrganization, Pausable, AccessControl {
 				BaseToken(token).forceTransfer(msg.sender, to, amount, true, false),
 				"Organization: failed to send"
 			);
-			value = uint256(value).add(amount);
+			value += amount;
 		}
 
 		// solhint-disable-next-line reentrancy
 		_transactions[_nextTxid] = _getTransactionAccountHash(msg.sender, to);
 		emit Transfer(msg.sender, to, _nextTxid, value);
-		_nextTxid = _nextTxid.add(1);
+		_nextTxid += 1;
 	}
 
 	/// @inheritdoc IOrganization
@@ -312,7 +302,7 @@ contract Organization is IOrganization, Pausable, AccessControl {
 					"Organization: failed to adjust"
 				);
 			}
-			totalAdjusted = totalAdjusted.add(amount);
+			totalAdjusted += amount;
 		}
 		emit Adjusted(from, to, txid, totalAdjusted);
 	}

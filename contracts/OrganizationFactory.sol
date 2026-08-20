@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: BSD-2
-pragma solidity >=0.7.0 <0.8.0;
+// SPDX-License-Identifier: AGPL-3.0-only
+pragma solidity ^0.8.35;
 
 import "./interfaces/IOrganizationFactory.sol";
 import "./interfaces/ISystemRegistrar.sol";

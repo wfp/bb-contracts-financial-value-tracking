@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2
+// SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2017 Peter Czaban, Parity Technologies Ltd.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,7 +14,7 @@
 // limitations under the License.
 
 // An owned validator set contract where the owner can add or remove validators.
-pragma solidity >=0.7.0 <0.8.0;
+pragma solidity ^0.8.35;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
 
@@ -107,7 +107,7 @@ abstract contract BaseOwnedSet is Ownable, IValidatorSet {
 		_;
 	}
 
-	constructor(address[] memory _initial) {
+	constructor(address[] memory _initial) Ownable(msg.sender) {
 		pending = _initial;
 		uint256 initialLen = _initial.length;
 		for (uint256 i = 0; i < initialLen; i++) {
